@@ -1,30 +1,31 @@
-# HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt giao; đọc file này TRƯỚC, rồi QUY_TAC.md)
+# HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- 0.0.1: Đợt 0 đã VIẾT mã (chưa biên dịch, chưa chạy). Môi trường Claude có cargo 1.97 nhưng không có mạng nên không tải được thư viện.
-- Đã giao: khung Rust (cửa sổ không viền, 3 theme, thanh tab + 6 chấm, tooltip, cấu hình, phím 1-6 và `), build.yml. Chi tiết: TIEN_DO_FIX mục cuối.
+- v0.8.37 (lượt kế: 0.8.38): ANDROID A1 - khung chạy Android + workflow GitHub `android.yml` (src/lib.rs mới, runner.rs `run_android`, Cargo.toml). Chưa biên dịch. v0.8.36: chỉ tài liệu kế hoạch Android. v0.8.35: logo 2 nguồn truyện ảnh thật.
 
-## 2. Việc còn lại (ưu tiên)
-1. Người dùng build Đợt 0 (GitHub Actions) và báo lỗi biên dịch; sửa API egui/eframe 0.33 nếu sai.
-2. Đợt 0 còn thiếu: icon SVG gốc, ô Tìm nhanh (Đợt 2), Tải lại / Công cụ / Mini-Player (khi có chức năng).
-3. Đợt 1: phát nhạc + Thư viện nhạc + Đang phát (KE_HOACH_BUILD mục 3). Chỉ bản PC.
+## 2. Việc còn lại
+Yêu cầu gốc: dựng lại code app cũ sang Rust, nhẹ như MotlySCL; chat cực ngắn, dễ hiểu.
+0. ANDROID (B21, KE_HOACH_BUILD): A1 đã viết, chờ build thử trên GitHub Actions (người dùng gửi lỗi). Kế: A2 bố cục chạm / điện thoại; A3 COMIC + đăng nhập; A4 âm thanh nền; A5 Google Drive CHỜ khóa API.
+1. Chờ người dùng build PC + thử (ảnh chụp), sửa tiếp. Lỗi biên dịch thì sửa trước.
+2. Chip đếm cảm xúc chưa tự tăng sau khi thả (TIEN_DO v0.8.30).
+3. Chưa có số track trong dữ liệu bài (scan.rs); chưa kiểm tra "Áp dụng lời này" lưu .lrc.
+4. HOÃN (B20): Cắt, Ghép, Sắp xếp, Soi phổ riêng; đồng bộ chương đã đọc hai chiều.
 
 ## 3. Lỗi / nghi vấn đang mở
-- Biên dịch: Chưa xác minh (API egui 0.33 viết theo trí nhớ).
-- Font tiếng Việt: nạp Segoe UI Windows nếu có; font mặc định egui đủ dấu hay không: Cần kiểm tra.
-- Đăng nhập COMIC: HOÃN (đợt 4b). Giấy phép / tính năng thư viện (FLAC, AAC): Cần kiểm tra khi thêm.
+- Chưa biên dịch v0.8.27-0.8.37. Nghi API: lofty 0.22, windows-sys 0.59, image 0.25, egui 0.33, `windows` 0.54, rodio 0.20.
+- Android: nghi lỗi biên dịch (cpal/oboe, `directories`, mã Windows còn sót); cargo-apk release + khóa debug Chưa xác minh.
+- Ghi tag / bìa vào bài đang phát bị Windows khóa => báo lỗi.
+- Cách đếm phiên bản (B6 Z tối đa 20) Cần người dùng xác nhận.
 
 ## 4. Quyết định gần đây
-- Giao file: CHỈ `update.py` (bỏ vào thư mục gốc dự án, bấm đúp -> ghi đè + zip vào D:\Tools\Script). Người dùng dùng GitHub Desktop, chưa biết đẩy mã: hướng dẫn từng bước.
-- Rust native (egui), không dùng mã MotlySCL; bỏ tải nhạc, chớp tắt, 3D, Fluid, Mica; GIỮ Sửa tag, Soi phổ, Cắt, Ghép, Sắp xếp, Thể loại, Lời, Trung tâm âm thanh; BỎ phổ tần trực tiếp, Lịch sử, Worker. Phím 1-6 theo chấm, 7 Công cụ. App riêng, dữ liệu riêng.
-- Quy tắc B4: không biết giao diện thì xem `.doc/hinh-anh-app-cu/`, không có thì hỏi người dùng.
-- CẦN DUYỆT: dùng `eframe` (ngoài danh sách B2), xem THIRD_PARTY_NOTICES.md.
+- B19-B21. Thanh tab: [chấm Mini, chấm Cấu hình] [4 chấm trang] [phiên bản].
 
 ## 5. Kiểm thử
-- Chưa chạy gì. Sau khi build: mở app, thử 3 theme, bấm 6 chấm / phím 1-6, kéo cửa sổ, nút thu nhỏ/phóng to/đóng, đo Task Manager đứng yên (CPU ~0%).
+- v0.8.11 build chạy được (người dùng xác nhận). v0.8.37 chưa biên dịch.
 
-## 6. Việc cần người dùng làm
-- Duyệt `eframe`; đẩy mã lên GitHub chạy build; báo lỗi / số Task Manager.
+## 6. Người dùng cần làm
+- Chép update.py vào justk-rs, bấm đúp; chạy build.bat (PC) - gửi lỗi nếu có.
+- Android: đưa mã lên GitHub, tab Actions > "android" > Run workflow; gửi lỗi (hoặc tải file .apk ở Artifacts).
 
 ## 7. Phiên mới nên đọc
-- HANDOFF -> QUY_TAC (A và B) -> KE_HOACH_BUILD -> phần liên quan của DAC_TA_* / BAN_DO / CAU_TRUC. Ảnh giao diện cũ: `.doc/hinh-anh-app-cu/`.
+- HANDOFF -> QUY_TAC (B2, B3, B6, B21) -> KE_HOACH_BUILD mục Android -> src/lib.rs, platform/runner.rs. Hoàn tác: zip V0_8_36.

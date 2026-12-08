@@ -1,4 +1,11 @@
+pub mod edge_nav;
 pub mod icon;
+pub mod playbar;
+pub mod quick;
+pub mod src_logo;
+pub mod svg;
 pub mod tabbar;
+pub mod top_menus;
 pub mod theme;
 pub mod tooltip;
+pub mod text;

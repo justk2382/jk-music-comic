@@ -1,0 +1,16 @@
+pub mod artist_store;
+pub mod artists;
+pub mod bulk;
+pub mod cache;
+pub mod cover;
+pub mod covsearch;
+pub mod favs;
+pub mod lyrics;
+pub mod lrclib;
+pub mod playlists;
+pub mod scan;
+pub mod speccache;
+pub mod techcache;
+pub mod tagwrite;
+pub mod techscan;
+pub mod thumbs;

@@ -142,11 +142,11 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - Mục tiêu tài nguyên (MỤC TIÊU, chưa đo): đứng yên CPU ~0%, phát nhạc < 2%, cuộn danh sách / lưới < 8%, RAM đứng yên gần app mẫu MotlySCL (vài chục MB), có lưới Khám phá không quá ~150 MB. Mọi mốc phải được ĐO bằng Task Manager trước khi nói "đạt".
 - Nói chuyện cực ngắn gọn, dễ hiểu cho người không biết code. Tiếng Việt.
 
-## B2. Công nghệ (lấy cách làm của MotlySCL, KHÔNG chép mã)
+## B2. Công nghệ (lấy cách làm của MotlySCL; ĐƯỢC chép / chỉnh mã MotlySCL, xem điều "Giấy phép" bên dưới)
 - Giao diện: `egui` + `egui_glow` (OpenGL) + `winit` + `glutin`. KHÔNG WebView, KHÔNG Tauri, KHÔNG Electron, KHÔNG HTML/CSS/JS.
 - Âm thanh: `rodio` / `symphonia` (giải mã), `cpal` (thiết bị). Cần thêm FLAC / AAC-M4A / ALAC / WAV: Cần kiểm tra tính năng bật trong Cargo.toml. EQ, ReplayGain, crossfade, gapless: tự viết nguồn âm (Source) tùy biến.
 - Mạng: `reqwest` (rustls) + `tokio`. Ảnh: `image` + cache LRU (`lru`). Cấu hình: `serde_json` + `directories`. Windows: `souvlaki` (phím media), `tray-icon` (khay), `windows-sys`.
-- Giấy phép: MotlySCL là GPL-3.0. Người dùng quyết định KHÔNG dùng mã MotlySCL, chỉ lấy cùng công nghệ => không chép file / hàm từ MotlySCL. Mỗi thư viện thêm vào phải ghi giấy phép (THIRD_PARTY_NOTICES.md) và không được thêm ngoài danh sách B2 khi chưa duyệt.
+- Giấy phép (SỬA 2026-12-05 theo yêu cầu người dùng): người bạn của người dùng chia sẻ MotlySCL (GPL-3.0) để giúp làm app ít tốn tài nguyên => ĐƯỢC tận dụng tối đa mã MotlySCL (chép / chỉnh sửa file, hàm) để tiết kiệm token và tránh lỗi. Điều kiện: ghi rõ nguồn trong THIRD_PARTY_NOTICES.md và header file; giữ thông báo bản quyền; nếu phát hành app cho người khác thì phải theo GPL-3.0 (mở mã nguồn). Mỗi thư viện thêm vào vẫn ghi giấy phép và không thêm ngoài danh sách B2 khi chưa duyệt (thư viện MotlySCL đang dùng cũng coi là đã duyệt: rodio, cpal, lru, image, souvlaki, tray-icon, windows-sys, reqwest, tokio...).
 - Build: GitHub Actions (cargo build --release, Windows). Claude không biên dịch ra .exe Windows trong phiên chat (Chưa xác minh môi trường cargo của Claude): phải kiểm tra cú pháp bằng `cargo check` nếu có, nếu không ghi rõ "chưa biên dịch".
 
 ## B3. Quy tắc hiệu năng (bắt buộc, thay cho B7 của bản web)
@@ -157,6 +157,13 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 5. Không có animation vô hạn, không hiệu ứng chớp tắt, không bóng / mờ nhiều lớp. Chuyển động chỉ khi người dùng thao tác và có thiết lập tắt (A5).
 6. Việc nặng (quét thư viện, đọc tag, soi phổ, mạng) chạy luồng nền, gửi kết quả qua kênh (`crossbeam-channel`); luồng giao diện không chờ I/O.
 7. Mỗi lượt giao ghi một dòng "Ảnh hưởng CPU / RAM" vào TIEN_DO_FIX.md; nếu đụng mục 1-4 thì hướng dẫn thử có bước đo Task Manager (đứng yên, phát nhạc, cuộn Thư viện, cuộn Khám phá).
+8. (2026-12-06, người dùng duyệt) TÍNH MỘT LẦN, LƯU RA ĐĨA: mọi kết quả tính nặng (giải mã, FFT / soi phổ, quét thư mục, đọc tag, ảnh thu nhỏ) PHẢI lưu ra đĩa, khóa theo đường dẫn + dung lượng + ngày sửa file (kèm số phiên bản cấu trúc); lần sau và sau khi tắt mở app chỉ đọc lại, không tính lại. Cache trong bộ nhớ (LRU) KHÔNG thay cho cache đĩa. Mẫu: library/speccache.rs, library/thumbs.rs, ui/artist/artist_photo.rs, library/techcache.rs.
+9. KHÔNG xả cache khi đổi tab / đổi trang; chỉ xả khi ẩn cửa sổ / thu nhỏ (release_memory). Trần cache phải đủ giữ toàn bộ thứ đang nhìn thấy cộng vùng đệm.
+10. QUÉT LẠI PHẢI TĂNG DẦN: không xóa dữ liệu / bìa đang có rồi quét từ đầu; chỉ xử lý mục mới hoặc đã đổi (so ngày sửa + dung lượng); không có gì đổi thì không dựng lại gì (không tăng `ver`, không ghi cache).
+11. Mỗi tính năng có tính toán nặng phải ghi vào TIEN_DO_FIX một dòng "Tính khi nào / lưu ở đâu / khi nào tính lại / ảnh hưởng CPU" cùng lượt giao.
+12. Cứ khoảng 5 lượt giao có MỘT lượt chỉ RÀ HIỆU NĂNG TOÀN APP (không thêm tính năng): đọc lại từng trang theo B3.1-B3.6 và mục 8-10. Khung đo trong app: Ctrl+Shift+P (platform/perf.rs) hiện CPU, khung/giây, ms mỗi khung; người dùng chụp số đo gửi kèm.
+
+13. (2026-12-06, v0.5.0) ĐO CPU bằng chu kỳ CPU (QueryProcessCycleTime / QueryThreadCycleTime), KHÔNG dùng GetProcessTimes (đo thiếu khi luồng hay ngủ-thức). Việc quét nền chỉ giữ dữ liệu cần (cuốn chiếu), không giữ cả bài trong RAM; soi nền nhường cho soi người dùng đang chờ.
 
 ## B4. Giao diện (giữ từ app cũ)
 - Một chủ đề chính: xám trong (nền xám trắng, chữ tối) làm mặc định; thêm Tối và Sáng. KHÔNG blur thật, KHÔNG Mica, KHÔNG Fluid, KHÔNG 3D. Nền xám trong là màu rgba / màu đặc; cửa sổ trong suốt chỉ thử sau, mặc định xám đặc.
@@ -174,11 +181,101 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - Không thêm tính năng, hiệu ứng, thư viện ngoài yêu cầu. Không tạo file sao lưu `*.bak` / thư mục `_backup_update`.
 
 ## B6. Giao việc, phiên bản, tài liệu
-- Phiên bản ghi ở `Cargo.toml` + hiện cạnh logo, dạng X.Y.Z; Z tối đa 20 rồi tăng Y, Y tối đa 9 rồi tăng X (như luật bản cũ). Bản khởi đầu 0.0.1.
-- Mỗi lượt giao: CHỈ MỘT file `update.py` (người dùng bỏ vào thư mục gốc dự án `justk-rs`, bấm đúp: nó ghi đè các file thay đổi rồi tự tạo `ma_nguon_justk_rs_V<phiên bản>.zip` vào `D:\Tools\Script` (nếu không có thư mục đó thì ra Desktop), loại `target/`, `data/`, `.git/`); không gửi zip hay file lẻ khác. Người dùng không rành GitHub: hướng dẫn từng bước bằng GitHub Desktop khi cần build; cập nhật BAN_DO_APP, CAU_TRUC, TIEN_DO_FIX (nối thêm), HANDOFF (ghi đè) theo Phần A. App mới là app RIÊNG với dữ liệu riêng; KHÔNG đọc / ghi `data/` của app JUST.K cũ (app cũ giữ nguyên, không xóa). Không bao giờ xóa hay ghi đè dữ liệu người dùng của chính app mới khi chưa xác nhận.
-- Mỗi lượt gom 2-3 việc vừa đủ; "tiếp tục" = làm bước kế tiếp trong HANDOFF; xong thì dừng, báo cáo ngắn, chờ chỉ đạo. Chỉ coi là xong khi người dùng thử trên Windows và xác nhận.
+- Phiên bản ghi ở `Cargo.toml` + hiện cạnh logo, dạng X.Y.Z; Z tối đa 20 rồi tăng Y, Y tối đa 9 rồi tăng X (như luật bản cũ). Bản khởi đầu 0.0.1. LÀM RÕ (2026-12-06, theo luật bản cũ B5): mỗi lần giao Z + 1; khi Z đã đạt 20 thì lần giao kế tiếp tăng Y thêm 1 và đặt Z về 0 (0.0.20 -> 0.1.0); khi Y = 9 và Z = 20 thì tăng X (0.9.20 -> 1.0.0). Không tự nhảy bậc. Đính chính: các bản ghi 0.0.21 ... 0.0.92 là SAI; đếm lại theo luật thì lượt thứ 92 là 0.4.8, nên bản này là 0.4.9 (0.0.1-0.0.20 = 20 lượt, mỗi Y = 21 lượt). Mọi chỗ ghi "v0.0.xx" trong TIEN_DO_FIX là lịch sử, giữ nguyên.
+- Mỗi lượt giao: CHỈ MỘT file `update.py` (người dùng bỏ vào thư mục gốc dự án `justk-rs`, bấm đúp: nó ghi đè các file thay đổi rồi tự tạo `ma_nguon_justk_rs_V<phiên bản>.zip` vào `D:\Tools\Script` (nếu không có thư mục đó thì ra Desktop), loại `target/`, `data/`, `.git/`); không gửi zip hay file lẻ khác. update.py luôn chứa ĐẦY ĐỦ thư mục `src/` và tự XÓA mã cũ không còn trong bản mới (file nằm trong `src/` mà không có trong update.py bị xóa; chỉ xóa khi update.py có `src/main.rs`). Build / chạy thử trên máy người dùng: `chay.bat` (cargo run, thử nhanh) và `build.bat` (cargo build --release, ra target\\release\\justk-rs.exe); lỗi biên dịch người dùng chép từ cửa sổ gửi lại. update.py cũng tự XÓA các file `ma_nguon_justk_rs_V*.zip` của phiên bản cũ (ở thư mục xuất và thư mục dự án), chỉ giữ bản zip mới nhất vừa tạo; GitHub Actions chỉ là phương án dự phòng; cập nhật BAN_DO_APP, CAU_TRUC, TIEN_DO_FIX (nối thêm), HANDOFF (ghi đè) theo Phần A. App mới là app RIÊNG với dữ liệu riêng; KHÔNG đọc / ghi `data/` của app JUST.K cũ (app cũ giữ nguyên, không xóa). Không bao giờ xóa hay ghi đè dữ liệu người dùng của chính app mới khi chưa xác nhận.
+- Mỗi lượt gom 4-5 việc (người dùng yêu cầu 2026-12-05, thay cho 2-3 việc); "tiếp tục" = làm bước kế tiếp trong HANDOFF; xong thì dừng, báo cáo ngắn, chờ chỉ đạo. Chỉ coi là xong khi người dùng thử trên Windows và xác nhận.
 
 ## B7. Quyết định của người dùng (2026-12-05)
-- Dựng lại từ đầu bằng công nghệ của MotlySCL (Rust native, egui), không dùng app MotlySCL làm sườn, giao diện theo app JUST.K hiện tại.
+- Dựng lại từ đầu bằng công nghệ của MotlySCL (Rust native, egui), giao diện và bố cục theo app JUST.K hiện tại (không lấy giao diện MotlySCL). Về MÃ: ĐƯỢC chép / chỉnh file, hàm từ MotlySCL (B2, B8.8), ghi nguồn vào THIRD_PARTY_NOTICES.md và header file.
 - Bỏ: tải nhạc (Telegram), hiệu ứng chớp tắt, 3D, Fluid, Mica. Giữ nền xám trong (không cần blur / xuyên suốt).
 - Đã chốt 2026-12-05: GIỮ Sửa tag, Soi phổ lossless, Cắt, Ghép, Sắp xếp thư viện, Thể loại, Lời / Karaoke, Trung tâm âm thanh (EQ, ReplayGain, Crossfade, Gapless, đổi thiết bị). BỎ: phổ tần trực tiếp, trang Lịch sử, Worker / điện thoại / Android. Tạm chỉ làm bản PC. Đăng nhập COMIC hoãn đến khi bản PC ổn định. Phím số 1-6 theo 6 chấm, 7 = Công cụ. App riêng, dữ liệu riêng.
+- (2026-12-06, nhắc lại) DỰNG TỪ CODE CŨ, KHÔNG THIẾT KẾ LẠI: mỗi số đo (cỡ chữ, khoảng cách, màu, phạm vi pha màu, vị trí gạch chân, danh sách khối kéo được của Tùy chỉnh giao diện...) phải tra trong code app cũ (css / js), ảnh chỉ để kiểm tra lại; không so nhầm ảnh app cũ (3.3.12) với app Rust (0.0.x).
+- (2026-12-06) QUY TẮC LÀM GIAO DIỆN: làm GIỐNG Y TRANG layout / UI / UX 100% của app cũ bằng cách ĐEM CODE app cũ (justkapp.zip: web/pages/*.html, web/css/**, web/js/**, modules/**) sang Rust, tra thông số trong code (kích thước, màu, khoảng cách, chữ, phím, logic) thay vì đoán; làm vậy cho trang Đang phát và cho mọi trang khác về sau. Chỉ hỏi người dùng khi code app cũ không có đáp án.
+
+## B8. Bài học từ MotlySCL (được chép mã, xem B2 đã sửa; GPL-3.0) - ghi 2026-12-05
+1. KHÔNG dùng `eframe` làm khung chạy lâu dài: nó ép vòng lặp `winit` sang `ControlFlow::Poll` khi có yêu cầu vẽ lại, đốt CPU (bản v0.0.2 đo được ~20% khi rê chuột, chưa xác nhận nguyên nhân). Mục tiêu: tự viết khung chạy bằng `winit` + `glutin` + `egui-winit` + `egui_glow` (đều trong danh sách B2), dựa trên ví dụ chính thức của egui (MIT/Apache) chứ không dựa mã MotlySCL. `eframe` chỉ là tạm thời cho tới khi khung mới chạy được.
+2. Khung chạy chỉ dùng `ControlFlow::Wait` hoặc `WaitUntil`; KHÔNG BAO GIỜ `Poll`. Yêu cầu vẽ lại của egui (`set_request_repaint_callback`) chuyển thành giờ hẹn gửi qua `EventLoopProxy`; giữ giờ hẹn gần nhất.
+3. Khi cửa sổ ẩn xuống khay hoặc thu nhỏ: chặn mọi yêu cầu vẽ lại, xả texture / bộ đệm ảnh trong GPU, thu gọn working set một lần, luồng giao diện ngủ chờ sự kiện (mục tiêu ~0% CPU, vài MB RAM).
+4. OpenGL gọn: không depth, không stencil, không trong suốt (cửa sổ xám đặc), đồng bộ dọc `SwapInterval::Wait(1)`. Cần kiểm tra trên máy người dùng giữa WGL và EGL/GLES.
+5. Build nhỏ: tắt tính năng mặc định của egui / thư viện, chỉ bật đúng cái dùng (ví dụ chỉ định dạng nhạc và ảnh cần thiết); cân nhắc `opt-level = "s"`; `panic = "unwind"` + `catch_unwind` quanh giải mã nhạc để file lỗi không làm chết app (thay `panic = "abort"` hiện tại).
+6. Ảnh bìa: giải mã ở luồng nền, thu nhỏ, giữ bằng `lru` có trần (đã có ở B3). Việc nặng chạy luồng nền, giao tiếp bằng `crossbeam-channel` (đã có ở B3).
+7. Mốc tham khảo của họ (họ tự công bố, Chưa xác minh): ẩn khay 2-5 MB RAM / 0% CPU; cửa sổ phát nhạc dưới 80 MB. Dùng làm mục tiêu so sánh, vẫn phải đo bằng Task Manager (B3.7).
+8. (SỬA) Được chép / chỉnh mã MotlySCL (B2). Trước khi viết một chức năng mới (cache ảnh, thumbnail, tray, phím media, EQ, ReplayGain, crossfade, gapless, quét thư viện...), TRA mã MotlySCL (thư mục `desktop/src/` của zip MotlySCL-1.7.1 người dùng đã đưa) xem đã có cách làm chưa; ghi nguồn vào TIEN_DO_FIX.
+9. (2026-12-05, v0.0.4) Đã thay `eframe` bằng khung chạy tự viết `src/platform/runner.rs` (xem B8.1-B8.4); `eframe` KHÔNG còn trong dự án. Mục B2 "Giao diện" áp dụng với `egui` + `egui_glow` + `winit` + `glutin`.
+10. (2026-12-05, v0.0.4) Kết quả đo khung chạy mới (bản release, người dùng gửi): rê chuột ~2,7-3,2% (trước 28,7%), đứng yên ~0%. Khung chạy tự viết hiệu quả; giữ nguyên.
+- (2026-12-06, v0.0.53) CPU khi đổi bài: không soi lại bài đã nhớ (techcache.json); việc soi phổ chạy luồng mức nền, nghỉ giữa gói, chỉ sau khi nghe vài giây; phổ đồ chỉ vẽ khi người dùng đang xem. Gạch dọc và thanh tìm kiếm là khối Tùy chỉnh giao diện (n.vdiv, t.search).
+- (2026-12-06, v0.0.54) Không quét / soi phổ khi đang nghe nhạc: chỉ quét MỘT lần sau khi thêm / quét nhạc rồi nhớ cache; bài đã nhớ không soi lại. Bỏ gạch dọc giữa bìa và khung phải.
+- (2026-12-06, v0.0.57) NGƯỜI DÙNG CHỌN LÀM MICA XÁM TRONG SUỐT NHẸ: thay đổi điểm "BỎ Mica" ở B1, B4, B7 và B8.4 (cửa sổ trong suốt) CHỈ cho Mica. Cách làm theo app cũ (modules/window/win_backdrop.py + css/core/d3.css): chỉ Windows 11 build >= 22621; DWM nền MAINWINDOW (kiểu 2) + kéo khung ra toàn cửa sổ; nền xám 205,208,216 độ đặc 0.66 cho cửa sổ / thanh tab / thanh phát; KHUNG TRANG bên trong giữ màu đặc. Vẫn KHÔNG blur thật, Acrylic, backdrop-filter, không chồng nhiều lớp mờ (B3.5). Có công tắc Cài đặt (cfg.mica, mặc định bật, áp dụng khi mở lại app); Windows 10 hoặc lỗi DWM tự lùi về nền xám đặc. Phải đo CPU / RAM (B3.7).
+- (2026-12-06, v0.0.58) ĐÍNH CHÍNH v0.0.57: Mica trong giống app cũ thì khung trang và thanh phát cũng xám trong suốt ~66% (không giữ đặc). Dùng `theme::frame_fill`.
+- (2026-12-06, v0.0.59) Nền cửa sổ dùng Acrylic (DWMSBT 3) như kiểu Kính trong suốt app cũ để thấy mờ cả cửa sổ phía sau; lỗi thì lùi Mica rồi nền đặc. Sửa điểm "không Acrylic" ở v0.0.57; vẫn không dùng backdrop-filter / chồng nhiều lớp mờ.
+- (2026-12-06, v0.0.60) Cài đặt mới theo app cũ: Độ phủ tối của kính (0-60%, mặc định 0) và Hiện số thời gian hai đầu thanh tua (mặc định bật).
+
+## B9. Trang Cài đặt (2026-12-06, v0.0.61)
+- Cài đặt là MỘT cửa sổ có cột mục bên trái và nội dung bên phải, chia mục theo chức năng / trang (không cần giống hệt app cũ). Hiện có: nhóm NHẠC = Đang phát, Thư viện nhạc, Thanh phát; nhóm CHUNG = Giao diện chung, Cửa sổ, Phím tắt. Sau này thêm nhóm COMIC khi làm trang đọc truyện.
+- Quy định: (1) thiết lập thuộc MỘT trang thì nằm đúng mục của trang đó; (2) thiết lập dùng chung từ hai trang trở lên (giao diện, kính, cỡ giao diện, cửa sổ, khay, phím tắt) nằm nhóm CHUNG; (3) một cài đặt chỉ MỘT ô nhập chính, đặt ở đúng một mục; (4) thêm cài đặt mới phải chọn mục theo (1)-(2), có tooltip (A5.1), ghi vào DAC_TA_TINH_NANG / DAC_TA_TOOLTIP_ICON cùng lượt; (5) Âm thanh nằm ở Trung tâm âm thanh (nút bánh răng thanh phát), Cài đặt chỉ ghi chú trỏ tới; (6) code ở src/ui/settings/settings_win.rs, danh sách mục là hằng `NAV`.
+- (v0.0.61) Mica trong suốt hơn: độ đục mặc định (độ phủ 0%) cửa sổ ~14%, khung / thanh phát ~22%; độ phủ tối kéo lên đến 60%. Dải mờ mép khung lời không phủ màu đặc khi Mica (mờ chữ theo mép). Icon dòng lời trống là ♫ (hai dấu).
+- (2026-12-06, v0.0.62) Tìm kiếm luôn so khớp KHÔNG DẤU qua `core::fold::fold` (mọi ô tìm mới phải dùng hàm này, không tự to_lowercase). Cỡ chữ / độ đậm từng khung chỉnh được ngay trong Tùy chỉnh giao diện (và cỡ chữ vẫn ở Cài đặt).
+- (2026-12-06, v0.5.2, người dùng yêu cầu) COMIC làm theo BƯỚC NHỎ: mỗi lượt giao chỉ một bước (Khám phá; cửa sổ truyện; bình luận; tìm kiếm + Theo dõi; Trình đọc) để không hết token giữa chừng và luôn giao được update.py; điều này thay cho "mỗi lượt gom 4-5 việc" ở B6 riêng cho phần COMIC. Cuộn lưới bìa là lý do dựng lại bằng Rust nên mọi trang COMIC phải theo B3 (ảo hóa, bìa thu nhỏ ở nền, cache đĩa, LRU có trần).
+
+
+## B10. Chế độ Tùy chỉnh giao diện theo từng trang (2026-12-07, người dùng yêu cầu)
+1. MỌI trang build mới (và trang đã có) PHẢI có chế độ Tùy chỉnh giao diện riêng của trang đó (Shift + `). Làm trang mới mà chưa có chế độ này thì CHƯA coi là xong, không được giao.
+2. Menu của chế độ Tùy chỉnh CHỈ hiện thiết lập của TRANG ĐANG MỞ cộng thiết lập CHUNG (kính, cỡ giao diện, thanh tab, thanh phát...). Chuyển trang nào thì menu đổi theo thiết lập của trang đó.
+3. Mọi thiết lập GIAO DIỆN (UI, font: cỡ chữ, độ đậm chữ, màu, độ rộng, khoảng cách, hiệu ứng rê chuột...) nằm trong Tùy chỉnh giao diện của trang sở hữu nó, KHÔNG để ở trang Cài đặt. Cài đặt chỉ giữ thiết lập hành vi / hệ thống (thư mục nhạc, khay, khóa cửa sổ, giới hạn khung hình, phím tắt, âm thanh...). Thiết lập cũ ở Cài đặt phải được chuyển sang Tùy chỉnh (không để trùng hai nơi, B9.3).
+4. Mỗi khung / khối trong một trang chỉnh được ĐỘC LẬP: cỡ chữ và độ đậm chữ (Mỏng / Thường / Đậm) riêng từng khối, và có thêm lựa chọn chỉnh CẢ TRANG một lần. Có nút Đặt lại khối / Đặt lại trang. Giá trị lưu trong cấu hình, mặc định khai báo một nơi (config/defaults.rs).
+5. Khối mới thêm vào trang phải đăng ký vào hệ thống khối (Free::xf / xf_wh) để có sẵn các tùy chọn trên, kèm tooltip (A5.1) và ghi vào DAC_TA_TOOLTIP_ICON cùng lượt.
+6. Thực hiện theo bước nhỏ (B9, 2026-12-06 v0.5.2): mỗi lượt một trang hoặc một nhóm thiết lập; ghi trang nào đã chuyển xong ở KE_HOACH_BUILD.
+
+## B11. Văn bản tiếng Việt (2026-12-07, người dùng yêu cầu)
+- Font của app không ghép dấu rời: mọi chuỗi đưa vào app từ file / tag / mạng / lời bài hát PHẢI qua `core::nfc::nfc_vi` ở đầu vào (một lần, không trong vòng vẽ). Khu vực mới có dữ liệu chữ phải kiểm tra điều này trong cùng lượt.
+
+## B12. Bỏ Trang chủ / Lịch sử; Esc và Backspace (2026-12-07, người dùng yêu cầu)
+1. BỎ trang Trang chủ và trang Lịch sử đọc (app sẽ không dùng). Thanh tab chỉ còn 5 chấm = trang 1-5 (Đang phát, Thư viện nhạc, Khám phá, Theo dõi, Chương đang đọc); phím 1-5 theo 5 chấm. Điều này THAY mọi chỗ ghi "6 chấm / phím 1-6 / Trang chủ" ở B1, B4, B7 và các file MD khác (giữ nguyên làm lịch sử). Số trang trong code giữ nguyên (1-5), chỉ số 0 đã nghỉ; mở app luôn vào trang 1-5.
+2. Esc đóng bảng theo THỨ TỰ MỞ: bảng mở sau cùng đóng trước, mỗi lần bấm Esc đóng ĐÚNG MỘT bảng. Danh sách bảng và thứ tự do `src/input/esc.rs` giữ (Cài đặt, Trung tâm âm thanh, Tìm nhanh, Tìm truyện, menu thả xuống, trang Nghệ sĩ, cửa sổ truyện, chế độ Tùy chỉnh). Bảng / lớp phủ MỚI phải đăng ký vào `Ov` + `Stack::sync` (app.rs) và dùng `esc::hit(ctx, Ov::...)` thay vì tự bắt phím Esc.
+3. Backspace = quay lại trang đã xem trước đó ở MỌI trang (nhớ tối đa 60 trang, app.rs `hist`); đang mở cửa sổ truyện / trang Nghệ sĩ thì Backspace đóng nó trước. Không bắt khi đang gõ chữ hoặc có bảng mở.
+4. COMIC: Theo dõi và tiến độ đọc phải ĐỒNG BỘ với website như app cũ (cm_lib_web.py `cm_fav_sync`, `cm_web_sync`; cm_push_web.py đẩy Theo dõi / chương đã đọc lên website; cm_hist_sync.py là kho Worker / điện thoại: KHÔNG làm). Lịch sử đọc chỉ là DỮ LIỆU tiến độ (chấm Mới, chương đã đọc), không có trang riêng.
+
+## B13. Làm mới trang COMIC như trình duyệt (2026-12-07, người dùng yêu cầu)
+1. Đơn giản như lướt web: VÀO trang Khám phá / Theo dõi là cập nhật ngay (như bấm vào trang chủ website); đang xem muốn cập nhật thì bấm F5 (như tải lại trang trình duyệt). Dữ liệu đã nhớ vẫn hiện sẵn, bản mới nạp ở nền rồi thay vào.
+2. KHÔNG làm nút làm mới / nút đồng bộ riêng, KHÔNG làm ngưỡng thời gian "cũ hơn N phút mới làm mới", KHÔNG chữ báo "đã đồng bộ"; chỉ báo khi có LỖI. Trang COMIC mới về sau theo đúng cách này (phím F5 khai báo ở src/input/keymap.rs `REFRESH_KEY`).
+3. Điều này THAY cách làm ở v0.6.18 (nút "Đồng bộ website", tự chạy một lần mỗi lần mở app) và ngưỡng 5 phút ở Khám phá (v0.6.1); giữ nguyên làm lịch sử.
+4. (v0.6.20) ĐĂNG NHẬP KIỂU APP CŨ: người dùng KHÔNG phải dán Cookie. Cần đăng nhập thì bấm "Đăng nhập website" (trang Theo dõi) mở khung website nhúng, đăng nhập MỘT lần, bấm "Xong, đóng khung website"; hồ sơ trình duyệt nhúng nhớ lại. Mọi yêu cầu cần đăng nhập (GET và POST) tự đi qua khung nhúng khi website báo "cần đăng nhập" / "hết hạn" (comic/api.rs `get`, `post_form`; platform/webfetch.rs `fetch`, `post`, `login`). Dán Cookie ở Kết nối website chỉ còn là cách dự phòng. Không bắt người dùng làm thao tác kỹ thuật (A8).
+
+## B14. Trình đọc COMIC: toàn màn hình chỉ bằng phím F (2026-12-07, người dùng yêu cầu)
+1. Bấm chương để đọc thì Trình đọc mở TRONG cửa sổ app, KHÔNG tự toàn màn hình. Điều này THAY app cũ (cm_app.js `fs()`: mở chương là toàn màn hình, Esc mới ra); giữ nguyên làm lịch sử.
+2. Chỉ khi người dùng bấm phím F trong Trình đọc (hoặc nút "Toàn màn hình" trên thanh trên) thì cả app mới toàn màn hình; bấm F lần nữa để thu lại. Phím khai báo ở src/input/keymap.rs (`READER_FULL_KEY`), liệt kê ở Cài đặt > Phím tắt.
+3. Esc trong Trình đọc: đang toàn màn hình thì thoát toàn màn hình trước (đúng MỘT bước), bấm Esc tiếp mới đóng Trình đọc (B12.2). Đóng Trình đọc khi đang toàn màn hình thì tự thu về cửa sổ thường.
+4. Trình đọc phải có bảng Tùy chỉnh (B10): Độ rộng trang, Khoảng cách trang, Độ sáng (ComicUi rw / rg / rb).
+
+5. (2026-12-07, v0.7.6, người dùng yêu cầu) HAI KIỂU PHÓNG TO: F = toàn màn hình CẢ DESKTOP (phủ kín màn hình, không thanh tab / thanh phát / viền / góc bo); Shift + F = TOÀN APP (phủ kín cửa sổ app, không còn viền phía sau, cửa sổ không đổi). Hai kiểu loại trừ nhau; Esc thu lại đúng MỘT bước rồi mới đóng Trình đọc. Điều này làm rõ B14.2-B14.3 (không thay đổi ý B14.1). Tốc độ cuộn Trình đọc là thiết lập HÀNH VI nên nằm ở Cài đặt > COMIC > Trình đọc truyện (B10.3), một ô nhập chính.
+6. (2026-12-07, v0.7.7, ĐÍNH CHÍNH mục 5) KHÔNG có Shift + F / chế độ "toàn app". Chế độ đọc thường phải tự phủ kín khung trang (không viền, không góc bo phía sau), vẫn giữ thanh tab + thanh phát; chỉ có F = toàn màn hình cả desktop. Phần tốc độ cuộn ở mục 5 vẫn đúng.
+
+## B15. Bỏ trang "Chương đang đọc" (2026-12-07, người dùng yêu cầu)
+- Thanh tab chỉ còn 4 chấm = trang 1-4 (Đang phát, Thư viện nhạc, Khám phá, Theo dõi); phím 1-4. Điều này THAY mọi chỗ ghi "5 chấm / phím 1-5 / trang 5" ở B12.1 và các file MD khác (giữ nguyên làm lịch sử). Trình đọc không phải trang riêng, mở từ cửa sổ truyện.
+- Trình đọc nhớ vị trí đọc dở (data/comic_cache/read_pos.json) và tải trước chương sau; không thêm cài đặt.
+
+## B16. Tên miền tài khoản (2026-12-07, người dùng yêu cầu)
+- Người dùng chỉ đăng nhập và đọc ở goctruyentranhvui41.com; 30 / 24 / 31 KHÔNG có phiên đăng nhập. Mọi việc gắn với tài khoản (đăng nhập khung nhúng, báo đã đọc, theo dõi, bình luận, localStorage `read_chapter`) PHẢI đi qua `api::host()` = HOSTS[0] (41), không dùng tên miền "chạy được gần nhất". Tên miền khác chỉ để dự phòng khi ĐỌC dữ liệu công khai.
+
+## B17. Chỉ dùng một tên miền Góc Truyện (2026-12-08, người dùng yêu cầu)
+- Mọi yêu cầu Góc Truyện (đọc danh sách, truyện, ảnh, theo dõi, bình luận) chỉ đi qua goctruyentranhvui41.com (`api::HOSTS[0]`). KHÔNG tự thử goctruyentranhvui31 / 30 / 24, không dùng tên miền cũ trong host.txt. Điều này THAY câu "tên miền khác chỉ để dự phòng khi đọc dữ liệu công khai" ở B16 (giữ nguyên làm lịch sử).
+
+- (2026-12-08, v0.8.15, người dùng duyệt) Thêm thư viện `windows` 0.54 (Microsoft, MIT/Apache-2.0) CHỈ cho WASAPI Exclusive (src/audio/wasapi_x.rs); không dùng cho việc khác.
+
+- (2026-12-08, v0.8.16, CẦN NGƯỜI DÙNG DUYỆT) Thêm thư viện `lofty` 0.22 (MIT/Apache-2.0) CHỈ để ghi tag vào file nhạc (src/library/tagwrite.rs): symphonia chỉ đọc, không ghi được. Không dùng cho việc khác. Nếu không duyệt: gỡ dòng lofty ở Cargo.toml, xóa tagwrite.rs và các chỗ gọi trong bulk.rs.
+
+## B18. COMIC mặc định vào Góc Truyện (2026-12-08, người dùng yêu cầu)
+- Bấm vào trang Khám phá hoặc Theo dõi (từ trang khác, hoặc mở app đang ở đó) luôn mở Góc Truyện Tranh (`api::HOSTS[0]`). Đổi sang HentaiVnx bằng Tab / nút H chỉ có hiệu lực trong lúc còn ở COMIC; rời COMIC rồi vào lại thì về Góc Truyện (app.rs `cm_in`). Điều này THAY việc nhớ nguồn qua source.txt khi mở lại (giữ nguyên làm lịch sử).
+
+## B19. Đợt 5 làm theo bước nhỏ (2026-12-08, người dùng yêu cầu)
+- Công cụ hàng loạt (bảng bìa, thể loại, xóa cụm chữ, tìm lời) làm MỖI LƯỢT MỘT BƯỚC theo KE_HOACH_BUILD "Kế hoạch chia nhỏ Đợt 5" để luôn giao được update.py trước khi hết token; thay cho "gom 4-5 việc" (B6) riêng cho phần này. Bố cục các bảng này không cần giống app cũ, thiết kế cho hợp app Rust (app cũ bị đánh giá khó dùng, rối). Nguồn tìm ảnh / thông tin bài: ưu tiên Apple Music, Tidal, Qobuz (Deezer chỉ bổ sung); kết quả không liên quan phải bị lọc.
+
+- (2026-12-08, v0.8.22, NGƯỜI DÙNG ĐÃ DUYỆT) Thư viện `lofty` 0.22: được dùng để ghi tag (B17 "cần duyệt" đã được duyệt). Người dùng KHÔNG có tài khoản / khóa Tidal, Qobuz: tìm bìa / thông tin chỉ dùng Apple Music (iTunes) + Deezer bổ sung; thay phần "Tidal, Qobuz" ở B19.
+
+## B20. Phạm vi công cụ (2026-12-08, người dùng chốt)
+- SỬA TAG làm ngay trong trang Thư viện nhạc (panel bên phải + các bảng bìa / thể loại / xóa cụm chữ / tìm lời). KHÔNG làm trang Sửa tag riêng.
+- SOI PHỔ: không làm trang riêng. Tab "Xem phổ" ở trang Đang phát ĐỔI TÊN thành "Thông tin" (nội dung giữ nguyên).
+- Cắt nhạc, Ghép nhạc, Sắp xếp thư viện: HOÃN (người dùng: "còn lâu"), không làm cho tới khi người dùng yêu cầu. Điều này THAY mọi chỗ ghi các mục này là việc còn lại của Đợt 5 (giữ nguyên làm lịch sử).
+
+## B21. Bản Android (2026-12-08, người dùng chọn)
+- Làm bản Android bằng CHÍNH mã Rust / egui (không WebView, không Capacitor), theo KE_HOACH_BUILD mục "Kế hoạch Android" A1-A5, mỗi lượt một bước. Mã riêng Android đặt trong `src/platform/android/`; không làm hỏng bản PC. APK build bằng GitHub Actions. Yêu cầu bắt buộc: đồng bộ nhạc Google Drive và lịch sử đọc / Theo dõi truyện (qua tài khoản website).

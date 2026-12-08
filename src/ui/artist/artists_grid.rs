@@ -1,0 +1,117 @@
+//! Thuộc: Thư viện nhạc, tab "Nghệ sĩ". Làm: gom nghệ sĩ từ thư viện, vẽ lưới ảnh tròn + số bài (ảo hóa theo hàng), ô tìm không dấu, sắp xếp Tên A-Z / Nhiều bài nhất, trả tên nghệ sĩ khi bấm. Không làm: trang chi tiết (artist_page.rs), tra internet.
+//! Dựng lại từ web/js/artist/artists_grid.js + web/css/artist/artist.css (lưới minmax 148, gap 22x16, ảnh tròn tối đa 124).
+use super::artist_photo::Photos;
+use crate::core::fold::fold;
+use crate::library::artists::split_artists;
+use crate::player::Player;
+use crate::ui::common::{theme::{bold, plain, semi, Palette}, tooltip::tip};
+use egui::{pos2, vec2, Align2, Color32, ComboBox, Image, Rect, RichText, ScrollArea, Sense, TextEdit, Ui};
+use egui::load::SizedTexture;
+use std::collections::HashMap;
+
+struct Item { name: String, key: String, n: usize }
+
+#[derive(Default)]
+pub struct ArtistsGrid {
+    list: Vec<Item>, ver: u32, built: bool,
+    q: String, sort: u8, // 0 = Tên A-Z, 1 = Nhiều bài nhất
+    view: Vec<usize>, view_q: String, view_sort: u8, view_ver: u32,
+    photos: Option<Photos>, pver: u32,
+}
+
+const SORTS: [&str; 2] = ["Tên A–Z", "Nhiều bài nhất"];
+const COL_MIN: f32 = 148.0;
+const GAP_X: f32 = 16.0;
+const ROW_H: f32 = 196.0;
+
+impl ArtistsGrid {
+    /// Ẩn cửa sổ / rời tab: xả ảnh.
+    /// (số nghệ sĩ đang hiện, tổng số nghệ sĩ); (0, 0) khi lưới chưa dựng.
+    pub fn counts(&self) -> (usize, usize) { (self.view.len(), self.list.len()) }
+    pub fn release(&mut self) { if let Some(p) = self.photos.as_mut() { p.clear(); } }
+
+    fn build(&mut self, p: &Player) {
+        let mut m: HashMap<String, usize> = HashMap::new();
+        let mut list: Vec<Item> = vec![];
+        for t in &p.tracks {
+            for a in split_artists(&t.artist) {
+                let k = fold(&a);
+                if k.is_empty() { continue; }
+                match m.get(&k) { Some(&i) => list[i].n += 1, None => { m.insert(k.clone(), list.len()); list.push(Item { name: a, key: k, n: 1 }); } }
+            }
+        }
+        self.list = list; self.ver = p.ver; self.built = true; self.view_ver = u32::MAX;
+    }
+
+    fn refilter(&mut self) {
+        let q = fold(self.q.trim());
+        let mut v: Vec<usize> = (0..self.list.len()).filter(|&i| q.is_empty() || self.list[i].key.contains(&q)).collect();
+        if self.sort == 1 { v.sort_by(|&a, &b| self.list[b].n.cmp(&self.list[a].n).then_with(|| self.list[a].key.cmp(&self.list[b].key))); }
+        else { v.sort_by(|&a, &b| self.list[a].key.cmp(&self.list[b].key)); }
+        self.view = v; self.view_q = self.q.clone(); self.view_sort = self.sort; self.view_ver = self.ver;
+    }
+
+    /// Vẽ tab Nghệ sĩ. Trả Some(tên) khi người dùng bấm một nghệ sĩ.
+    pub fn ui(&mut self, ui: &mut Ui, pal: &Palette, p: &Player) -> Option<String> {
+        let ctx = ui.ctx().clone();
+        let ph = self.photos.get_or_insert_with(|| Photos::with_cap(&ctx, 160, 192));
+        let pv = crate::library::artist_store::photo_ver();
+        if pv != self.pver { ph.clear(); self.pver = pv; } // v0.4.15: chỉ nạp lại ảnh khi ảnh nghệ sĩ THẬT SỰ đổi (trước đây xả hết mỗi lần vào tab => giải mã lại hàng chục ảnh, ~15% CPU)
+        ph.poll(&ctx);
+        if !self.built || self.ver != p.ver { self.build(p); }
+        if self.view_ver != self.ver || self.view_q != self.q || self.view_sort != self.sort { self.refilter(); }
+
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(if self.list.is_empty() { String::new() } else { format!("{} nghệ sĩ", self.list.len()) }).font(plain(13.0)).color(pal.dim));
+            ui.add_space(10.0);
+            let r = ui.add(TextEdit::singleline(&mut self.q).hint_text("Tìm nghệ sĩ…").desired_width(220.0));
+            tip(r, "Gõ để lọc danh sách nghệ sĩ theo tên (không cần gõ dấu)");
+            let mut pick = self.sort;
+            let r = ComboBox::from_id_salt("art_grid_sort").selected_text(SORTS[self.sort as usize]).show_ui(ui, |ui| { for (k, n) in SORTS.iter().enumerate() { ui.selectable_value(&mut pick, k as u8, *n); } });
+            tip(r.response, "Chọn cách sắp xếp nghệ sĩ");
+            self.sort = pick;
+        });
+        ui.add_space(8.0);
+        if self.view.is_empty() {
+            ui.label(RichText::new(if self.list.is_empty() { "Thư viện chưa có bài nào, nên chưa có nghệ sĩ." } else { "Không có nghệ sĩ nào khớp ô tìm." }).font(plain(13.0)).color(pal.dim));
+            return None;
+        }
+        let aw = ui.available_width() - 14.0;
+        let cols = (((aw + GAP_X) / (COL_MIN + GAP_X)).floor() as usize).max(1);
+        let cw = (aw - GAP_X * (cols - 1) as f32) / cols as f32;
+        let rows = (self.view.len() + cols - 1) / cols;
+        let mut out: Option<String> = None;
+        let photos = self.photos.as_mut().unwrap();
+        ui.spacing_mut().item_spacing.y = 0.0;
+        ScrollArea::vertical().id_salt("art_grid_scroll").auto_shrink([false, false]).show_rows(ui, ROW_H, rows, |ui, range| {
+            for r in range {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = GAP_X;
+                    for c in 0..cols {
+                        let Some(&i) = self.view.get(r * cols + c) else { break };
+                        let it = &self.list[i];
+                        let (rect, resp) = ui.allocate_exact_size(vec2(cw, ROW_H), Sense::click());
+                        if resp.hovered() { ui.painter().rect_filled(rect, 14.0, Color32::from_white_alpha(if pal.dark { 18 } else { 60 })); ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
+                        let d = (cw - 16.0).min(124.0);
+                        let av = Rect::from_center_size(pos2(rect.center().x, rect.top() + 12.0 + d * 0.5), vec2(d, d));
+                        match photos.get(&it.name) {
+                            Some(t) => { let a = t.size_vec2().x / t.size_vec2().y.max(1.0); let uv = if a > 1.0 { let m = (1.0 - 1.0 / a) / 2.0; Rect::from_min_max(pos2(m, 0.0), pos2(1.0 - m, 1.0)) } else { let m = (1.0 - a) / 2.0; Rect::from_min_max(pos2(0.0, m), pos2(1.0, 1.0 - m)) };
+                                Image::new(SizedTexture::new(t.id(), t.size_vec2())).uv(uv).fit_to_exact_size(av.size()).corner_radius(d * 0.5).paint_at(ui, av); }
+                            None => {
+                                ui.painter().circle_filled(av.center(), d * 0.5, Color32::from_white_alpha(if pal.dark { 20 } else { 70 }));
+                                let ch = it.name.trim().chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_else(|| "?".to_string());
+                                ui.painter().text(av.center(), Align2::CENTER_CENTER, ch, bold(42.0), pal.dim.gamma_multiply(0.8));
+                            }
+                        }
+                        let ty = av.bottom() + 10.0;
+                        ui.painter_at(Rect::from_min_max(pos2(rect.left() + 4.0, ty), pos2(rect.right() - 4.0, ty + 22.0))).text(pos2(rect.center().x, ty), Align2::CENTER_TOP, &it.name, semi(14.0), pal.text);
+                        ui.painter().text(pos2(rect.center().x, ty + 22.0), Align2::CENTER_TOP, format!("{} bài", it.n), plain(12.0), pal.dim);
+                        if resp.clicked() { out = Some(it.name.clone()); }
+                        if resp.hovered() { tip(resp, &format!("Mở trang nghệ sĩ {}", it.name)); } // v0.4.16: chỉ tạo chuỗi tooltip cho ô đang rê chuột (trước: mọi ô mỗi khung hình)
+                    }
+                });
+            }
+        });
+        out
+    }
+}

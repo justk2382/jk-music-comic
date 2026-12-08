@@ -6,12 +6,13 @@
 - Phạm vi: DAC_TA_TINH_NANG.md. Bỏ: tải nhạc, hiệu ứng chớp tắt, 3D, Fluid, Mica / blur.
 
 ## 2. Công nghệ (QUY_TAC.md B2)
-Rust, egui 0.33 + egui_glow + winit + glutin (OpenGL), rodio / symphonia + cpal, tokio + reqwest (rustls), image + lru, serde_json, directories, souvlaki, tray-icon. Không WebView. Không chép mã MotlySCL (GPL-3.0).
+Rust, egui 0.33 + egui_glow + winit + glutin (OpenGL), rodio / symphonia + cpal, tokio + reqwest (rustls), image + lru, serde_json, directories, souvlaki, tray-icon. Không WebView. ĐƯỢC chép / chỉnh mã MotlySCL (GPL-3.0; điều kiện ở QUY_TAC B2: ghi nguồn, giữ bản quyền, mở mã nếu phát hành).
 
 ## 3. Các đợt (mỗi đợt chạy được, có số đo; chạy song song app cũ, không đụng data)
 | Đợt | Nội dung | Xong khi |
 |---|---|---|
 | 0 | Khung dự án: Cargo, cửa sổ egui, theme xám trong / Tối / Sáng, thanh tab + 6 chấm + nút cửa sổ, hệ icon SVG, hệ tooltip, đọc / ghi cấu hình, workflow GitHub Actions build Windows | Mở được cửa sổ rỗng đúng giao diện; RAM, CPU đứng yên đã đo |
+| 0.5 | **Khung chạy mới** thay `eframe` (QUY_TAC B8): `winit` + `glutin` + `egui-winit` + `egui_glow`, chỉ `Wait` / `WaitUntil`, vẽ lại theo giờ hẹn, ngừng vẽ khi thu nhỏ / ẩn, GL không depth / stencil | CPU rê chuột và đứng yên hạ rõ so với v0.0.3; đo Task Manager |
 | 1 | Phát nhạc cơ bản (MP3, FLAC, M4A, WAV...), thanh phát, **Thư viện nhạc** (đọc `justk_music.json`, quét thư mục luồng nền, tag, cây thư mục, danh sách ảo hóa, thumbnail LRU), **Đang phát** | Phát được thư viện thật của người dùng; cuộn 300+ bài CPU < 8%; đo RAM |
 | 2 | Trung tâm âm thanh (thiết bị, Equalizer, ReplayGain, Crossfade, Gapless), Mini-Player, khay, phím media, Danh sách phát, Đã thích, Nghệ sĩ, Album, Tìm nhanh (Ctrl+K) | Nghe liên tục không vỡ tiếng, đổi thiết bị được |
 | 3 | **Trang chủ** (hero, hai hàng bìa, cột bên) | Vừa một trang, không chớp, CPU đứng yên ~0% |
@@ -38,3 +39,66 @@ Luồng giao diện (egui) chỉ vẽ và nhận sự kiện; luồng nền (tok
 
 ## 7. Tiêu chí hoàn tất toàn dự án
 Đủ tính năng ở DAC_TA_TINH_NANG.md (trừ mục BỎ), đủ icon / tooltip ở DAC_TA_TOOLTIP_ICON.md, đo Task Manager đạt mục tiêu QUY_TAC B1 ở 4 tình huống (đứng yên, phát, cuộn Thư viện, cuộn Khám phá), người dùng xác nhận trên Windows.
+
+## 8. Bổ sung 2026-12-05: học từ MotlySCL
+Xem QUY_TAC B8. Điểm then chốt: tự viết khung chạy thay `eframe` (Đợt 0.5) vì `eframe` dùng `Poll` khi có yêu cầu vẽ lại. Rủi ro: viết khung chạy khó, phải sửa vài vòng lỗi build; phương án lùi: giữ `eframe` và giảm số lần vẽ lại. Đo nguyên nhân bằng dòng chẩn đoán v0.0.3 (khung/giây, ms/khung) để xác nhận trước khi viết.
+
+## 9. Bổ sung 2026-12-06 (v0.0.57)
+Mica xám trong suốt nhẹ được làm lại theo yêu cầu người dùng (đổi mục "Bỏ Mica" ở trên, chi tiết QUY_TAC B7). Việc kế tiếp: menu chuột phải ảnh bìa nhỏ ở Thanh phát (xem TIEN_DO_FIX "Thêm việc vào kế hoạch").
+
+## 10. Bổ sung 2026-12-06 (v0.5.2): chia Đợt 4 (COMIC) thành bước nhỏ
+4.1 lưới Khám phá (đã làm v0.5.2, chưa biên dịch) · 4.2 cửa sổ truyện · 4.3 bình luận (xem; gửi cần đăng nhập, hoãn) · 4.4 tìm truyện + Theo dõi cục bộ + Tùy chỉnh giao diện COMIC · 4.5 Trình đọc. Mỗi bước giao riêng một update.py. Rủi ro mới: website có thể chặn client ngoài (403), cần thử trên máy người dùng ở 4.1.
+
+
+## Kế hoạch Tùy chỉnh giao diện theo trang (2026-12-07, theo QUY_TAC B10)
+- T1 Độ đậm chữ riêng từng khối + tùy chọn cả trang (Đang phát, Thanh phát, Thanh tab, Thư viện, Nghệ sĩ) trong Tùy chỉnh (free_layout.rs).
+- T2 Chuyển thiết lập giao diện từ Cài đặt sang Tùy chỉnh: nhóm Đang phát, Thư viện, Nghệ sĩ, Thanh phát (cỡ chữ, màu theo bìa, hiện số thời gian...); nhóm CHUNG (kính, độ phủ tối, cỡ giao diện) vào mục chung của menu Tùy chỉnh.
+- T3 Menu Tùy chỉnh lọc theo trang đang mở (trang + chung).
+- T4 Bảng Tùy chỉnh COMIC: Trang chủ (độ rộng bìa, chiều cao bìa, khoảng cách thẻ, hiệu ứng rê chuột, cỡ chữ), Theo dõi, Trang truyện (theo cm_tune.js app cũ); Trình đọc khi có Trình đọc.
+- T5 Dọn trang Cài đặt: chỉ còn thiết lập hành vi / hệ thống.
+
+- (v0.6.13) T1 đã làm (chưa biên dịch / chưa người dùng xác nhận).
+
+- (v0.6.14) T2 đã làm (chưa biên dịch); T3 làm một phần (trang nhạc); T5 làm phần Cài đặt nhạc. Còn T4 COMIC.
+
+- (v0.6.15) T4 đã làm cho Khám phá + cửa sổ truyện (chưa biên dịch). Theo dõi / Lịch sử / Trình đọc: làm bảng Tùy chỉnh cùng lúc dựng trang (B10.1).
+
+- (v0.6.16) Theo dõi bản cục bộ đã dựng (chưa biên dịch). Còn: chấm Mới, đồng bộ từ website, Lịch sử, Trình đọc.
+- (v0.6.17) BỎ Trang chủ và trang Lịch sử đọc khỏi kế hoạch (QUY_TAC B12). Việc COMIC còn: đồng bộ Theo dõi + tiến độ đọc với website theo logic app cũ (cm_fav_sync / cm_web_sync / cm_push_web), chấm Mới, Trình đọc (kèm bảng Tùy chỉnh), T5 dọn Cài đặt, T1 cho COMIC. Đã làm: Esc theo thứ tự bảng, Backspace quay lại trang đã xem.
+- (v0.6.18) Đã làm bước 1 đồng bộ Theo dõi (kéo + đẩy, comic/sync.rs; chưa biên dịch). Kế tiếp: bước 2 = cm_web_sync (chương đã đọc, chấm Mới), bước 3 = đẩy chương đã đọc khi có Trình đọc; rồi Trình đọc, T5, T1.
+- (v0.6.19) Đổi cách làm mới COMIC thành "vào trang + F5" (B13), bỏ nút Đồng bộ. Kế tiếp vẫn: bước 2 cm_web_sync (chương đã đọc, chấm Mới).
+- (v0.6.20) Đăng nhập qua khung website nhúng (không dán Cookie). Kế tiếp: bước 2 cm_web_sync (chương đã đọc, chấm Mới; localStorage đọc được qua cùng khung nhúng).
+- (v0.7.0) T4 Theo dõi: thẻ + bảng Tùy chỉnh đã dựng lại giống app cũ (chưa biên dịch). Còn: chấm đã đọc (bước 2), chấm Mới, Trình đọc.
+- (v0.7.1) Đồng bộ bước 2 một phần: chương đã đọc (read_chapter) đã làm (chưa biên dịch). Còn: history_info, chấm Mới, bước 3 (cần Trình đọc).
+- (v0.7.2) Trình đọc bước 1 đã làm (chưa biên dịch) + toàn màn hình chỉ bằng phím F (QUY_TAC B14). Còn: chấm Mới + history_info, đọc chương liên tục, nhớ vị trí cuộn.
+
+
+- (v0.8.16) Đợt 5 (Công cụ): làm xong phần Công cụ hàng loạt trong Thư viện (Tải bìa, Điền thể loại, Xóa cụm chữ). Còn lại của Đợt 5: trang Sửa tag riêng (chọn nhiều bài, sửa từng tag, bìa), Soi phổ, Cắt, Ghép, Sắp xếp.
+
+## Kế hoạch chia nhỏ Đợt 5 > Công cụ hàng loạt (2026-12-08, người dùng yêu cầu: mỗi lượt một bước để không hết token)
+- B1 (v0.8.20, đã làm, chưa biên dịch): bảng Tìm ảnh bìa Online cho MỘT bài, lọc rác, nhiều ảnh, Apple Music + Deezer.
+- B2: chọn NHIỀU bài trong danh sách (tick / Shift) + Tìm ảnh bìa cho nhiều bài (bảng "Tải bìa hàng loạt" có cột Hiện tại / Đề xuất / Trước / Sau / Kết quả; bấm một bài mở lưới chọn ảnh khác, có "Quay lại bảng").
+- B3: bảng Điền thể loại thiết kế lại gọn (thể loại tìm thấy: tick + Áp dụng; bài không tìm thấy: gán tay theo nhóm nghệ sĩ).
+- B4: bảng Xóa cụm chữ khỏi tên bài (hiện khi tick 1 hoặc nhiều bài).
+- B5: tìm lại logic Tìm lời cho đúng bài (Apple Music / Tidal / Qobuz); Tidal / Qobuz cần khóa API: hỏi người dùng khi tới bước này.
+
+- (v0.8.21) B2 đã làm (chưa biên dịch): chọn nhiều bài + panel nhiều bài (đã gồm nút Điền thể loại và Xóa cụm chữ chạy trên bài đã chọn) + bảng Tải bìa có ảnh Hiện tại / Đề xuất + chọn ảnh khác. Còn: B3 thiết kế lại bảng Điền thể loại (gán tay nhóm nghệ sĩ), B4 chỉnh bảng Xóa cụm chữ cho hợp (hiện chỉ dùng lại bảng cũ), B5 Tìm lời.
+
+- (v0.8.22) B3 đã làm (chưa biên dịch): bảng Điền thể loại 2 phần. Người dùng: duyệt lofty; không có Tidal / Qobuz => chỉ Apple Music + Deezer. Còn: B4 chỉnh bảng Xóa cụm chữ, B5 Tìm lời (Apple Music + Deezer, lọc rác).
+
+- (v0.8.23) B4 đã làm (chưa biên dịch): bảng Xóa cụm chữ xem trước tức thì. Còn B5: Tìm lời (Apple Music + Deezer, lọc rác).
+
+- (v0.8.24) B5 đã làm (chưa biên dịch): Tìm lời lọc đúng tên + nghệ sĩ (`relevant`). Xong 5 bước chia nhỏ Đợt 5 > Công cụ hàng loạt; còn trang Sửa tag, Soi phổ, Cắt, Ghép, Sắp xếp.
+
+- (v0.8.25) QUY_TAC B20: Đợt 5 coi như XONG phần công cụ trong Thư viện. Bỏ khỏi kế hoạch: trang Sửa tag riêng, Soi phổ riêng. Hoãn: Cắt, Ghép, Sắp xếp.
+
+## Kế hoạch Android (2026-12-08, người dùng chọn: đưa CHÍNH app Rust lên Android)
+Tiêu chí người dùng: đồng bộ nhạc Google Drive + lịch sử đọc / Theo dõi truyện. Làm theo bước nhỏ, mỗi lượt một bước.
+- A1. Khung chạy Android: `android-activity` + `winit` (Android) + `glutin` GLES, cùng mã giao diện egui; build APK bằng GitHub Actions (cargo-ndk), app PC giữ nguyên.
+- A2. Bố cục điện thoại / máy tính bảng: chạm, cuộn bằng tay, cỡ chữ lớn, không thanh tab Windows (không thu nhỏ / phóng to / Mica / khay).
+- A3. COMIC: Khám phá, Theo dõi, Trình đọc; đăng nhập website trong khung nhúng Android => Theo dõi + lịch sử đọc đồng bộ qua tài khoản goctruyentranhvui41 (B16-B17), PC và điện thoại khớp nhau.
+- A4. Âm thanh Android: phát nền (dịch vụ chạy nền + thông báo phát nhạc), dùng lại bộ giải mã symphonia.
+- A5. Nhạc Google Drive: thư mục chia sẻ công khai + khóa Drive API. CHỜ người dùng có khóa (đang làm lại SIM). Không làm trước khi có khóa.
+- Bỏ trên Android: Sửa tag, Cắt / Ghép, WASAPI Exclusive, tải nhạc.
+
+- (v0.8.37) A1 đã viết (chưa biên dịch): src/lib.rs + `run_android` + .github/workflows/android.yml. Kế tiếp: A2 (sau khi người dùng gửi kết quả build Actions).
