@@ -341,7 +341,7 @@ impl App {
         if self.explore.detail_open() || self.follow.detail_open() || self.reader.is_open() { if let Some(f) = ctx.memory(|m| m.focused()) { let keep: Option<egui::Id> = ctx.data(|d| d.get_temp(egui::Id::new("cm_compose_focus"))); if keep != Some(f) { ctx.memory_mut(|m| m.surrender_focus(f)); } } } // v0.7.10: bỏ tiêu điểm "ma" của nút / thẻ, NHƯNG giữ ô gõ bình luận (trước đó mất tiêu điểm mỗi khung hình nên gõ không ăn chữ)
         // Backspace (app cũ nav_back.js / cm_app.js): đang mở cửa sổ truyện = đóng nó (lên một cấp); không thì về trang đã xem trước đó (mọi trang, kể cả COMIC). Không bắt khi đang gõ / có hộp thoại.
         let bs = !ctx.wants_keyboard_input() && !self.mini && !self.settings_open && !self.audio_open && !self.quick.open && !self.csearch.open && !self.now.fr.edit && !self.menus.cur_open() && !self.reader.is_open()
-            && ctx.input(|s| s.key_pressed(egui::Key::Backspace) && !s.modifiers.any());
+            && ctx.input(|s| (s.key_pressed(egui::Key::Backspace) && !s.modifiers.any()) || s.key_pressed(crate::input::keymap::BACK_KEY)); // v1.1.10: nút Back Android
         if bs && self.artist.is_none() {
             if self.explore.detail_open() { self.explore.close_detail(); }
             else if self.follow.detail_open() { self.follow.close_detail(); }

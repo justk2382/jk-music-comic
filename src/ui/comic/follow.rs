@@ -131,7 +131,7 @@ impl FollowPage {
         let sd = if self.det.is_open() { Some(ui.input_mut(|i| std::mem::take(&mut i.smooth_scroll_delta))) } else { None };
         ui.spacing_mut().item_spacing.y = 0.0;
         let (items, short, agos, read) = (&self.items, &mut self.short, &mut self.agos, &self.read);
-        ScrollArea::vertical().id_salt("cm_follow").auto_shrink([false, false]).show_rows(ui, row_h, rows, |ui, range| {
+        let so = ScrollArea::vertical().id_salt("cm_follow").auto_shrink([false, false]).show_rows(ui, row_h, rows, |ui, range| {
             for r in range {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = gap;
@@ -149,6 +149,7 @@ impl FollowPage {
                 });
             }
         });
+        if crate::input::hold::tick(ui.ctx(), so.state.offset.y <= 1.0 && !self.det.is_open(), so.inner_rect) { self.start_sync(); } // v1.1.10: Android: đè giữ 3 giây ở đầu = F5
         if let Some(d) = sd { ui.input_mut(|i| i.smooth_scroll_delta = d); }
         if let Some(it) = opened { self.det.open(&it); }
     }

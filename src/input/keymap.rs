@@ -6,6 +6,7 @@ pub const SETTINGS_KEY: Key = Key::Backtick;
 pub const EDIT_UI_KEY: Key = Key::Backtick; // Shift + `: bật / tắt Tùy chỉnh giao diện (trang Đang phát)
 pub const PLAY_PAUSE_KEY: Key = Key::Space;
 pub const CLOSE_KEY: Key = Key::Escape;
+pub const BACK_KEY: Key = Key::BrowserBack; // v1.1.10: nút Back của Android = Esc (đóng bảng mở sau cùng) rồi Backspace (về trang trước)
 pub const MINI_KEY: Key = Key::M; // M: bật / tắt Mini-Player
 pub const SEEK_BACK_KEY: Key = Key::ArrowLeft; // ←: lùi 5 giây
 pub const SEEK_FWD_KEY: Key = Key::ArrowRight; // →: tới 5 giây

@@ -193,6 +193,7 @@ impl ExplorePage {
         });
         if let Some(d) = sd { ui.input_mut(|i| i.smooth_scroll_delta = d); }
         // v0.6.8 / v0.8.5: rê chuột ~0,15 giây trên một thẻ thì tải sẵn trang truyện ở nền (không làm khi đang kéo nhanh)
+        if crate::input::hold::tick(ui.ctx(), out.state.offset.y <= 1.0 && !self.det.is_open(), out.inner_rect) && !self.busy { self.request(0, true); } // v1.1.10: Android: đè giữ 3 giây ở đầu = F5
         match hv {
             Some(id) if !fast && !self.det.is_open() => {
                 if self.hov.as_ref().map_or(true, |(h, _)| *h != id) { self.hov = Some((id, std::time::Instant::now())); }

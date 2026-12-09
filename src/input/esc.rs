@@ -22,5 +22,5 @@ impl Stack {
 
 /// True khi vừa bấm Esc VÀ `o` là bảng mở sau cùng: bảng đó tự đóng mình.
 pub fn hit(ctx: &Context, o: Ov) -> bool {
-    ctx.input(|i| i.key_pressed(Key::Escape)) && ctx.data(|d| d.get_temp::<Option<Ov>>(Id::new("esc_top"))).flatten() == Some(o)
+    ctx.input(|i| i.key_pressed(Key::Escape) || i.key_pressed(super::keymap::BACK_KEY)) && ctx.data(|d| d.get_temp::<Option<Ov>>(Id::new("esc_top"))).flatten() == Some(o)
 }

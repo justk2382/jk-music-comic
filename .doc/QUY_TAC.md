@@ -310,3 +310,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 
 ## B28. Android: trình đọc và lưới (2026-12-10, người dùng yêu cầu)
 - Android: trang đọc khít bề ngang màn hình; chấm tròn góc phải chạm để mở danh sách chương, chạm lần nữa để tắt (không dùng rê chuột); Khám phá và Theo dõi luôn 3 bìa một hàng. PC giữ nguyên.
+
+## B29. Android: nút Back và làm mới bằng đè giữ (2026-12-10, người dùng yêu cầu)
+- Nút Back hệ thống = Esc (đóng đúng MỘT bảng mở sau cùng, B12.2); không còn bảng nào thì = Backspace (về trang đã xem trước, B12.3). Bảng mới dùng `esc::hit` là tự nhận Back.
+- Khám phá / Theo dõi: danh sách ở đầu, đè giữ ngón tay đứng yên 3 giây = F5 (B13). Chỉ Android.

@@ -1891,3 +1891,10 @@
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo); chưa thử máy thật. CPU / RAM: không đổi.
 - Việc kế: người dùng dựng APK 1.1.9, kiểm 3 điểm trên. Lỗi Worker 404 mã 1042 trên điện thoại: nghi WORKER_URL trỏ nhầm Worker `justk` (cần https://justk-rs.ktdester238.workers.dev), Chưa xác minh.
 - File: src/ui/comic/{reader,explore,follow}.rs, Cargo.toml, Cargo.lock, .doc/*.
+
+## 2026-12-10 - v1.1.10: Android: nút Back hệ thống + đè giữ 3 giây để làm mới
+- Người dùng yêu cầu: (1) nút Back trên thanh 3 nút Android hoạt động như Esc (đóng bảng) và Backspace (quay lại); (2) cuộn tới đầu danh sách, đè giữ 3 giây = F5.
+- input/keymap.rs `BACK_KEY` (Key::BrowserBack); input/esc.rs `hit` nhận cả Esc và Back (mỗi lần đóng đúng MỘT bảng mở sau cùng, kể cả Trình đọc, cửa sổ truyện, Cài đặt); app.rs: không còn bảng nào thì Back = Backspace (về trang đã xem). input/hold.rs (mới): `tick` đếm 3 giây đè giữ ngón tay đứng yên (xê quá 24 px thì tính lại), thanh tiến độ mảnh mép trên; ui/comic/explore.rs, follow.rs gọi `tick` khi danh sách ở đầu và không mở cửa sổ truyện. Chỉ Android; PC không đổi.
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo); chưa thử máy thật. Chưa xác minh: winit Android có gửi nút Back thành Key::BrowserBack hay không (nếu Back vẫn không phản hồi: cần đọc log, hướng khác là bắt qua android-activity). Đè giữ xong thả tay trên một thẻ truyện có thể mở truyện đó: Chưa xác minh.
+- CPU / RAM: chỉ vẽ lại ~8 lần/giây trong lúc đè giữ; đứng yên không đổi.
+- File: src/input/{hold,keymap,esc,mod}.rs, src/app.rs, src/ui/comic/{explore,follow}.rs, Cargo.toml, Cargo.lock, .doc/*.
