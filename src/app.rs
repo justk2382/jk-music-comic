@@ -55,6 +55,8 @@ pub struct App {
     m_cur: Option<usize>, // bài đã báo cho ô media Windows
     m_play: bool,
     tray: Option<Tray>,
+    #[cfg(target_os = "android")]
+    upd: crate::platform::update::Upd, // tự cập nhật (v0.8.50)
     menus: crate::ui::common::top_menus::TopMenus, // menu thả xuống Cấu hình ở thanh tab
     tint_last: Option<egui::Color32>, // màu bìa gần nhất dùng để pha nền (giữ khi bài mới chưa nạp xong bìa)
     mini: bool, // đang ở chế độ Mini-Player
@@ -81,7 +83,7 @@ impl App {
         let (tx, rx) = engine::spawn(ctx.clone());
         let mut app = Self {
             player: Player::new(tx, rx, cfg.volume, cfg.shuffle, Repeat::from_u8(cfg.repeat)),
-            tab_fix: false, cm_in: false, last_src: crate::comic::src::cur(), meter: Default::default(), saved: cfg.clone(), cfg, settings_open: false, audio_open: false, scan_rx: None, tech_rx: None, tech_pg: None, lib: LibPage::new(), artist: None, now: NowPage::new(ctx), thumbs, explore: ExplorePage::new(ctx), follow: crate::ui::comic::follow::FollowPage::new(ctx), page_rect: egui::Rect::NOTHING, reader: crate::ui::comic::reader::Reader::new(ctx), csearch: crate::ui::comic::search::ComicSearch::new(ctx), quick: Quick::new(), esc: Default::default(), hist: vec![], hist_skip: false, reader_page: 0, devs: vec![], ctx: ctx.clone(), media: MediaController::start(hwnd, mtx, wake), media_rx, m_cur: None, m_play: false, tray, menus: crate::ui::common::top_menus::TopMenus::new(cur_slot), tint_last: None, mini: false, normal: None, hidden: false, win_req: None, geom: None, pre_mini: None, quit: false,
+            tab_fix: false, cm_in: false, last_src: crate::comic::src::cur(), meter: Default::default(), saved: cfg.clone(), cfg, settings_open: false, audio_open: false, scan_rx: None, tech_rx: None, tech_pg: None, lib: LibPage::new(), artist: None, now: NowPage::new(ctx), thumbs, explore: ExplorePage::new(ctx), follow: crate::ui::comic::follow::FollowPage::new(ctx), page_rect: egui::Rect::NOTHING, reader: crate::ui::comic::reader::Reader::new(ctx), csearch: crate::ui::comic::search::ComicSearch::new(ctx), quick: Quick::new(), esc: Default::default(), hist: vec![], hist_skip: false, reader_page: 0, devs: vec![], ctx: ctx.clone(), media: MediaController::start(hwnd, mtx, wake), media_rx, m_cur: None, m_play: false, #[cfg(target_os = "android")] upd: crate::platform::update::Upd::new(), tray, menus: crate::ui::common::top_menus::TopMenus::new(cur_slot), tint_last: None, mini: false, normal: None, hidden: false, win_req: None, geom: None, pre_mini: None, quit: false,
         };
         app.lib.cover_px = app.cfg.cover_px.clamp(110, 260);
         app.lib.show_year = app.cfg.show_year;
@@ -229,6 +231,16 @@ impl App {
             if t < 1.0 { t = 34.0; }
             if b < 1.0 { b = 50.0; }
             and_t = t;
+            self.upd.poll(ctx);
+            if let Some((v, url)) = self.upd.new.clone() { if !self.upd.hide {
+                egui::Area::new(egui::Id::new("upd_bar")).anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -(b + 120.0))).order(egui::Order::Foreground).show(ctx, |ui| {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| { ui.horizontal(|ui| {
+                        ui.label(format!("Có bản mới v{v}"));
+                        if crate::ui::common::tooltip::tip(ui.button("Cập nhật"), "Mở trang tải bản mới, rồi bấm Cài đặt").clicked() { let _ = crate::platform::update::open_url(&url); self.upd.hide = true; }
+                        if crate::ui::common::tooltip::tip(ui.button("Để sau"), "Ẩn thông báo đến lần mở app sau").clicked() { self.upd.hide = true; }
+                    }); });
+                });
+            } }
             egui::TopBottomPanel::bottom("and_ins_b").exact_height(b).frame(egui::Frame::none()).show(ctx, |_| {});
         }
         if self.tab_fix { self.tab_fix = false; ctx.memory_mut(|m| if let Some(id) = m.focused() { m.surrender_focus(id); }); }

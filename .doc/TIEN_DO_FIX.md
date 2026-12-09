@@ -1704,3 +1704,12 @@
 - Kiểm thử: CHƯA biên dịch. Nghi API: glutin 0.32 `make_not_current_in_place`, `ctx.config()`; winit `window_handle()` sau khi hệ thống cấp cửa sổ mới (Chưa xác minh). Nếu vẫn đen: cần ghi nhật ký (logcat) hoặc tạo lại cả cửa sổ.
 - Ảnh hưởng CPU / RAM: không; không tính nặng.
 - Việc kế: chỉnh bố cục trong từng trang cho màn dọc; rồi tự cập nhật (Releases).
+
+
+### 2026-12-09 - v0.8.50: Android tự cập nhật (cách 2, người dùng chọn)
+- PHÁT HIỆN LỖI CŨ: android.yml tạo khóa ký MỚI mỗi lần dựng, nên bản sau khác chữ ký bản trước, Android sẽ không cho cập nhật đè (QUY_TAC B23 ghi sai là khóa cố định). Sửa: tạo `debug.keystore` MỘT lần, đưa vào repo (khóa debug mật khẩu android, chỉ để tự dùng); workflow chỉ tạo khi thiếu.
+- Làm: platform/update.rs (mới, chỉ Android): lúc mở app hỏi api.github.com/repos/{GITHUB_REPOSITORY}/releases/latest ở luồng nền; tag lớn hơn bản đang chạy thì app.rs hiện thanh "Có bản mới vX [Cập nhật] [Để sau]"; Cập nhật = mở link APK bằng trình duyệt (JNI Intent ACTION_VIEW), người dùng bấm Cài đặt. android.yml: quyền contents write, bước `gh release create vX justk_rs.apk --latest`. Cargo.toml: jni 0.21 (Android), quyền INTERNET (trước đó THIẾU, nay thêm), 0.8.50.
+- Giới hạn: kho GitHub phải CÔNG KHAI (riêng tư cần token, chưa làm). Android không cho cài ngầm nên vẫn bấm Cài đặt một lần.
+- Kiểm thử: CHƯA biên dịch. Nghi API: jni 0.21 (from_raw, call_method), android-activity 0.6 (vm_as_ptr, activity_as_ptr), egui 0.33 Area::anchor. option_env GITHUB_REPOSITORY chỉ có khi dựng bằng Actions.
+- Ảnh hưởng CPU / RAM: một yêu cầu mạng lúc mở app; không tính nặng.
+- Việc kế: chỉnh bố cục từng trang cho màn dọc.

@@ -289,4 +289,4 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 
 ## B23. Android: bố cục điện thoại và tự cập nhật (2026-12-09, người dùng chọn)
 - Android KHÔNG có thanh tab kiểu PC: chỉ một thanh mảnh trên cùng gồm ô Tìm nhanh (chung mọi trang) + logo nguồn truyện ở góc phải (chỉ trang Khám phá / Theo dõi, chạm = đổi nguồn). Không chấm Mini / Cấu hình / chấm trang, không nút cửa sổ. Giữ thanh phát ở đáy. Ảnh PC người dùng gửi chỉ để tham khảo bố cục 4 trang (Đang phát, Thư viện, Khám phá, Theo dõi). Đổi trang bằng vuốt ngang (v0.8.48, chọn mặc định; người dùng chưa duyệt) hoặc chạm bìa thanh phát để mở Đang phát.
-- Tự cập nhật: người dùng chọn cách 2 = app tự kiểm tra bản mới trên GitHub Releases và hiện nút cài (làm sau khi bố cục ổn; kèm sửa workflow đăng APK lên Releases). APK phải ký bằng đúng keystore cũ.
+- Tự cập nhật: người dùng chọn cách 2 = app tự kiểm tra bản mới trên GitHub Releases và hiện nút cài (làm sau khi bố cục ổn; kèm sửa workflow đăng APK lên Releases). APK phải ký bằng đúng keystore cũ: từ v0.8.50 `debug.keystore` nằm trong repo (trước đó mỗi lần dựng tạo khóa mới, sai).

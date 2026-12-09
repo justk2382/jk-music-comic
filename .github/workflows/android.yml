@@ -1,5 +1,7 @@
 name: android
 on: [workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -9,9 +11,16 @@ jobs:
         with: { targets: aarch64-linux-android }
       - uses: Swatinem/rust-cache@v2
       - run: cargo install cargo-apk
-      - name: Tao khoa ky APK (debug)
+      - name: Khoa ky APK (co dinh trong repo; chi tao neu thieu)
         run: |
-          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          [ -f debug.keystore ] || keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - run: cargo apk build --release --lib
       - uses: actions/upload-artifact@v4
         with: { name: justk-rs-android, path: target/release/apk/*.apk }
+      - name: Dang ban cap nhat len Releases (app Android tu kiem tra)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          cp target/release/apk/*.apk justk_rs.apk
+          gh release create "v$V" justk_rs.apk --title "v$V" --notes "Ban Android v$V" --latest || gh release upload "v$V" justk_rs.apk --clobber
