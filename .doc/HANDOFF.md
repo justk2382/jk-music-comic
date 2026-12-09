@@ -1,14 +1,11 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v1.1.11 (lượt 242; lượt kế: 1.1.12): bìa điện thoại to hơn; đồng bộ chương đã đọc + Theo dõi PC <-> điện thoại qua Worker /api/dsync (B30). Cần dán worker.js mới.
-- v1.1.10 (lượt 241): Android: nút Back = Esc / Backspace, đè giữ 3 giây ở đầu danh sách = F5 (B29). Nghi: winit có gửi Back thành Key::BrowserBack không (Chưa xác minh).
-- v1.1.9 (lượt 240): Android: trình đọc khít màn, chạm mở/đóng chương, 3 bìa/hàng (B28).
-- v1.1.8 (lượt 239). Lượt này: liên kết điện thoại MỘT lần (QUY_TAC B27): PC đẩy mã đăng nhập lên Worker, điện thoại tự lấy lại, hết nhập mã 10 phút.
-- v1.1.7 (lượt 238): chương 3 cột; đăng nhập bằng mã 8 số từ PC (B26).
-- v1.1.6 / 1.1.5: cửa sổ truyện màn hẹp. v1.1.4 / 1.1.3: gdrive.rs hiện lý do lỗi thật.
+- v1.1.12 (lượt 243; lượt kế: 1.1.13). Lượt này: (a) Android đè giữ làm mới 1,5 giây, thêm cho Trình đọc (tải lại hình) + Thư viện nhạc (quét lại); (b) Android: bấm truyện Theo dõi = đọc tiếp từ chương đang đọc gần nhất; (c) PC: bỏ 2 chấm Mini / Cấu hình, Mini thành icon ở Thanh phát, Cấu hình vào Cài đặt, chấm trắng + nguồn truyện + phiên bản đổi chỗ; (d) cả hai app: sửa nút "Đọc từ đầu" (trước bị tắt nhầm) + thêm nút "Đã đọc" (QUY_TAC B31).
+- v1.1.11 (lượt 242): bìa điện thoại to; đồng bộ chương đã đọc + Theo dõi PC <-> điện thoại (B30).
 
 ## 2. Việc còn lại (ưu tiên)
+00. Người dùng thử v1.1.12: biên dịch (Rust CHƯA biên dịch; nghi API `egui::Frame::popup`, `ScrollAreaOutput.state.offset`); thử PC (thanh tab, icon Mini ở Thanh phát, Cài đặt > Cấu hình, Đọc từ đầu, Đã đọc 2 cách) và Android (đè giữ 1,5 giây ở Khám phá / Theo dõi / Trình đọc / Thư viện; bấm truyện Theo dõi). Hỏi lại nếu "chương hiện tại" của nút Đã đọc phải hiểu khác (đang hiểu = chương mới nhất).
 0d. Cập nhật Worker (worker.js mới), PC mở app 1.1.11, điện thoại APK 1.1.11: đọc một chương ở PC, mở Theo dõi trên điện thoại xem chấm đỏ -> xám; bật / tắt Theo dõi hai chiều. Chưa đồng bộ vị trí đọc dở trong chương.
 0c. Dựng APK 1.1.10: thử nút Back (chương -> truyện -> trang trước) và đè giữ 3 giây.
 0b. Người dùng báo Worker 404 mã 1042 trên điện thoại: kiểm biến WORKER_URL = https://justk-rs.ktdester238.workers.dev (Chưa xác minh). Dựng APK 1.1.9, kiểm 3 điểm B28.
@@ -19,7 +16,7 @@
 3. Thời lượng MP3 thiếu (không Xing): Chưa xác minh. HentaiVN Worker; A2 màn dọc; Android đăng nhập Theo dõi, A4 âm thanh nền. PC: chip cảm xúc chưa tự tăng; "Áp dụng lời này" chưa kiểm tra.
 
 ## 3. Lỗi / nghi vấn đang mở
-- Chưa biên dịch v0.8.27-1.1.11 (trừ APK 0.8.43 / 0.8.50). Nghi API: reqwest `query` / `without_url`, `Decoder::new(BufReader<Box<dyn MediaSource>>)`, lofty 0.22, windows 0.54.
+- Chưa biên dịch v0.8.27-1.1.12 (trừ APK 0.8.43 / 0.8.50). Nghi API: reqwest `query` / `without_url`, `Decoder::new(BufReader<Box<dyn MediaSource>>)`, lofty 0.22, windows 0.54.
 - Bài Drive: hiện tên file, "Không rõ nghệ sĩ", 0:00, không bìa, không phát (lỗi probe, xem 2.0). Nguyên nhân: Chưa xác minh.
 - Tag Drive chỉ đọc 256 KB đầu file; tag nằm cuối file (hiếm) sẽ không thấy: Chưa xác minh.
 

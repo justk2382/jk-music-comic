@@ -471,3 +471,6 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.1.9) Android: reader.rs `list_tog` (chạm chấm mở / đóng chương), `pw` khít màn hình; explore.rs / follow.rs `cols` = 3.
 - (v1.1.10) Android: input/keymap.rs `BACK_KEY` + input/esc.rs `hit` + app.rs (`bs`) = nút Back; input/hold.rs `tick` (đè giữ 3 giây = F5) gọi từ ui/comic/explore.rs, follow.rs.
 - (v1.1.11) Đồng bộ PC <-> điện thoại: comic/devsync.rs (`run`, `kick`, `bump`), Worker /api/dsync; readstate.rs `export` / `merge_remote`. Android bìa to: explore.rs `LM` / `RM` / `PHONE_GAP`.
+
+- (v1.1.12) Thanh tab PC: src/ui/common/tabbar.rs (4 chấm đầu thanh, nguồn truyện sau chấm, phiên bản bên phải). Mini-Player: icon `b.mini` ở src/ui/common/playbar.rs (tham số `mini`), xử lý `mini_req` ở src/app.rs. Cấu hình: src/ui/settings/settings_win.rs (mục 8, `take_slots`) -> app.rs mở `menus.toggle(2, ...)`.
+- (v1.1.12) Nút Đã đọc / Đọc từ đầu / đọc tiếp: src/ui/comic/detail.rs (`Act::Done`, `done_menu`, `pick_done`, `mark_done`, `open_resume`, `auto`), src/comic/readstate.rs (`mark_many`, `last_idx`), src/ui/comic/follow.rs (Android gọi `open_resume`). Đè giữ 1,5 giây: src/input/hold.rs `HOLD_MS`; gọi ở reader.rs, lib_views.rs (`hold_rescan` -> lib_page.rs `rescan`), explore.rs, follow.rs.

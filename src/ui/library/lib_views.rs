@@ -149,7 +149,7 @@ impl LibPage {
         let mut aact: Option<(usize, bool)> = None;
         let mut sa = ScrollArea::vertical().id_salt("albums").auto_shrink([false, false]);
         if let Some(k) = self.jump.take() { sa = sa.vertical_scroll_offset((k / cols) as f32 * (row_h + ui.spacing().item_spacing.y)); }
-        sa.show_rows(ui, row_h, rows, |ui, range| {
+        let so = sa.show_rows(ui, row_h, rows, |ui, range| {
             for r in range {
                 let (rect, _) = ui.allocate_exact_size(vec2(w, row_h), Sense::hover());
                 for c in 0..cols {
@@ -194,6 +194,7 @@ impl LibPage {
                 }
             }
         });
+        if crate::input::hold::tick(ui.ctx(), so.state.offset.y <= 1.0, so.inner_rect) { self.hold_rescan = true; } // v1.1.12: Android: đè giữ 1,5 giây ở đầu danh sách = làm mới thư viện
         if let Some(s) = open { self.sel_album = Some(s); self.dirty = true; }
         aact
     }
@@ -340,7 +341,7 @@ impl LibPage {
         let cols = SongCols::new(ui.available_width());
         ui.add_space(4.0);
         self.song_head(ui, pal, &cols);
-        ScrollArea::vertical().id_salt("songs").auto_shrink([false, false]).show_rows(ui, rh, self.filtered.len(), |ui, range| {
+        let so = ScrollArea::vertical().id_salt("songs").auto_shrink([false, false]).show_rows(ui, rh, self.filtered.len(), |ui, range| {
             for k in range {
                 let i = self.filtered[k];
                 let t = &p.tracks[i];
@@ -422,6 +423,7 @@ impl LibPage {
                 });
             }
         });
+        if crate::input::hold::tick(ui.ctx(), so.state.offset.y <= 1.0, so.inner_rect) { self.hold_rescan = true; } // v1.1.12: Android: đè giữ 1,5 giây ở đầu danh sách = làm mới thư viện
         RowActs { play, q: qact, fav, pl, art, alb, pick }
     }
 

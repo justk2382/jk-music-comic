@@ -24,7 +24,7 @@ struct Res { slug: String, r: Result<Detail, String>, head: bool } // head = ph�
 #[derive(Clone, Copy, PartialEq)]
 enum Ic { None, Back, Heart(bool) }
 
-enum Act { Close, Retry, Fav, Cmt, Read }
+enum Act { Close, Retry, Fav, Cmt, Read, Done }
 
 pub struct DetailWin {
     item: Option<Item>,
@@ -34,6 +34,7 @@ pub struct DetailWin {
     msg: String,
     follows: Vec<Item>,
     short: Vec<Option<String>>, short_w: i32, // tên chương đã cắt "…" (tính một lần mỗi cỡ cột)
+    auto: bool, done_menu: bool, pick_done: bool, // v1.1.12: auto = mở là đọc tiếp ngay (Theo dõi trên điện thoại); nút "Đã đọc": bảng chọn / đang chờ chọn chương
     rd: Option<super::reader::ReadReq>, // v0.7.2: chương vừa bấm, app lấy để mở Trình đọc
     cmt: CmtPanel, // v0.6.3: khung bình luận bên phải (nút Bình luận)
     tx: Sender<Res>, rx: Receiver<Res>,
@@ -43,11 +44,13 @@ pub struct DetailWin {
 impl DetailWin {
     pub fn new(ctx: &Context) -> Self {
         let (tx, rx) = unbounded();
-        Self { item: None, det: None, busy: false, pf_at: None, pf_slug: String::new(), msg: String::new(), follows: vec![], short: vec![], short_w: 0, rd: None, cmt: CmtPanel::new(ctx), tx, rx, ctx: ctx.clone() }
+        Self { item: None, det: None, busy: false, pf_at: None, pf_slug: String::new(), msg: String::new(), follows: vec![], short: vec![], short_w: 0, auto: false, done_menu: false, pick_done: false, rd: None, cmt: CmtPanel::new(ctx), tx, rx, ctx: ctx.clone() }
     }
 
     pub fn is_open(&self) -> bool { self.item.is_some() }
-    pub fn close(&mut self) { self.item = None; self.pf_at = None; self.pf_slug.clear(); }
+    pub fn close(&mut self) { self.item = None; self.pf_at = None; self.pf_slug.clear(); self.auto = false; self.done_menu = false; self.pick_done = false; }
+    /// v1.1.12: mở truyện và đọc tiếp ngay từ chương đang đọc gần nhất (chưa đọc gì thì từ chương đầu).
+    pub fn open_resume(&mut self, it: &Item) { self.open(it); self.auto = true; }
     /// Hẹn tải sẵn ảnh chương sắp đọc (mỗi lần mở một truyện chỉ hẹn một lần).
     fn pf_arm(&mut self) { if let Some(it) = &self.item { if self.pf_slug != it.id { self.pf_slug = it.id.clone(); self.pf_at = Some(std::time::Instant::now()); } } }
     pub fn take_read(&mut self) -> Option<super::reader::ReadReq> { self.rd.take() }
@@ -58,6 +61,7 @@ impl DetailWin {
         self.item = Some(it.clone());
         self.pf_slug.clear(); self.pf_at = None;
         self.cmt.open = false;
+        self.auto = false; self.done_menu = false; self.pick_done = false;
         self.msg.clear();
         self.short.clear();
         self.short_w = 0;
@@ -112,6 +116,15 @@ impl DetailWin {
     pub fn ui(&mut self, ui: &mut Ui, pal: &Palette, page: Rect, covers: &mut Covers, cu: &crate::core::config::ComicUi) {
         let Some(it) = self.item.clone() else { return };
         self.poll();
+        if self.auto {
+            if !self.msg.is_empty() { self.auto = false; }
+            else if let Some(d) = self.det.as_ref().filter(|d| !d.chaps.is_empty()) {
+                self.auto = false;
+                let nums: Vec<String> = d.chaps.iter().map(|c| c.num.clone()).collect();
+                let idx = crate::comic::cache::pos_load(&it.id).and_then(|(n, _, _)| nums.iter().position(|x| *x == n)).or_else(|| crate::comic::readstate::last_idx(&it.id, &nums)).unwrap_or(0);
+                self.rd = Some(super::reader::ReadReq { slug: it.id.clone(), cid: d.id.clone(), title: if d.title.is_empty() { it.title.clone() } else { d.title.clone() }, nums, idx });
+            }
+        }
         if let Some(t) = self.pf_at { // v0.8.5: tải sẵn danh sách ảnh + 2 ảnh đầu của chương sắp đọc (Kotatsu: sau ~0,24 giây)
             if t.elapsed().as_millis() >= 240 { self.pf_at = None; if let Some(d) = &self.det { crate::comic::pf::chapter_prefetch(&it.id, d); } }
             else { ui.ctx().request_repaint_after(std::time::Duration::from_millis(250)); }
@@ -232,8 +245,9 @@ impl DetailWin {
         }
         let bw_of = |b: &(&str, &str, Ic, bool, bool)| if b.0 == "vw" { p.layout_no_wrap(b.1.to_string(), plain(12.0), Color32::WHITE).size().x + 42.0 } else { pill_w(&p, b.1, b.2 != Ic::None) };
         let mut btns: Vec<(&str, &str, Ic, bool, bool)> = vec![("fav", if fav { "Đang theo dõi" } else { "Theo dõi" }, Ic::Heart(fav), fav, true)];
-        if n > 0 { btns.push(("read", "Đọc từ đầu", Ic::None, false, false)); }
+        if n > 0 { btns.push(("read", "Đọc từ đầu", Ic::None, false, true)); btns.push(("done", if self.pick_done { "Chọn chương…" } else { "Đã đọc" }, Ic::None, self.pick_done || self.done_menu, true)); }
         btns.push(("cmt", "Bình luận", Ic::None, self.cmt.open, true));
+        let mut done_r: Option<Rect> = None;
         let (bx, mut by, bw) = if narrow { (inner.left(), y, iw) } else { (inner.left(), cv.bottom() + 8.0 + vwh, lw) };
         if narrow && !it.vw.is_empty() { btns.insert(0, ("vw", it.vw.as_str(), Ic::None, false, false)); }
         let mut i = 0;
@@ -245,19 +259,34 @@ impl DetailWin {
             for b in &btns[i..j] {
                 let w = (bw_of(b) + extra).min(bw);
                 let r = Rect::from_min_size(pos2(x, by), vec2(w, BTN_H));
+                if b.0 == "done" { done_r = Some(r); }
                 if b.0 == "vw" { p.rect_stroke(r, BTN_H / 2.0, Stroke::new(1.0, pal.line), StrokeKind::Inside); super::explore::views_c(&p, r.left() + 14.0, r.center().y + 6.0, &it.vw, 1.15, pal.text); tip(ui.interact(r, ui.id().with("cm_det_vw"), Sense::hover()), "Số lượt xem của truyện"); x += w + CH_GAP; continue; }
                 let tipt = match b.0 {
                     "fav" => if fav { "Bỏ khỏi thư viện theo dõi" } else { "Thêm vào thư viện theo dõi (lưu trên máy này)" },
                     "read" => "Đọc từ chương đầu tiên (trong Trình đọc bấm F để toàn màn hình)",
+                    "done" => if self.pick_done { "Bấm một chương trong danh sách: các chương từ đầu đến chương đó được đánh dấu đã đọc (bấm nút này để hủy)" } else { "Đánh dấu đã đọc: chọn đến chương mới nhất hoặc đến một chương tự chọn" },
                     _ => if self.cmt.open { "Đóng khung bình luận (phím Esc)" } else { "Mở khung bình luận của truyện ở bên phải" },
                 };
-                if tip(pill(ui, &p, pal, &format!("cm_det_{}", b.0), r, b.1, b.2, b.3, b.4), tipt).clicked() { if b.0 == "fav" { act = Some(Act::Fav); } else if b.0 == "cmt" { act = Some(Act::Cmt); } else if b.0 == "read" { act = Some(Act::Read); } }
+                if tip(pill(ui, &p, pal, &format!("cm_det_{}", b.0), r, b.1, b.2, b.3, b.4), tipt).clicked() { if b.0 == "fav" { act = Some(Act::Fav); } else if b.0 == "cmt" { act = Some(Act::Cmt); } else if b.0 == "read" { act = Some(Act::Read); } else if b.0 == "done" { act = Some(Act::Done); } }
                 x += w + CH_GAP;
             }
             by += BTN_H + CH_GAP;
             i = j;
         }
         if narrow { y = by + 2.0; }
+        if self.done_menu { // v1.1.12: bảng chọn của nút "Đã đọc"
+            if let (Some(r), Some(d)) = (done_r, det) {
+                let mut pickc: u8 = 0;
+                egui::Area::new(egui::Id::new("cm_done_menu")).order(egui::Order::Foreground).fixed_pos(pos2(r.left(), r.bottom() + 4.0)).show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| {
+                        if tip(ui.button("Đã đọc đến chương mới nhất"), "Đánh dấu đã đọc mọi chương, từ chương đầu đến chương mới nhất hiện có").clicked() { pickc = 1; }
+                        if tip(ui.button("Đã đọc đến chương chọn..."), "Rồi bấm một chương trong danh sách: các chương từ đầu đến chương đó được đánh dấu đã đọc").clicked() { pickc = 2; }
+                    });
+                });
+                if pickc == 1 { self.done_menu = false; mark_done(&it.id, d.chaps.iter().map(|c| c.num.clone()).collect()); }
+                if pickc == 2 { self.done_menu = false; self.pick_done = true; }
+            }
+        }
 
         // khung bình luận (mép phải cửa sổ, rộng tối đa 400): con trỏ ở trong đó thì lưới chương bên dưới không ăn lăn chuột
         let cmt_rect = Rect::from_min_max(pos2(pop.right() - 400.0_f32.min(pop.width() * 0.92), pop.top()), pop.max);
@@ -273,6 +302,7 @@ impl DetailWin {
                 let short = &mut self.short;
                 let chaps = &d.chaps;
                 let mut pick: Option<usize> = None;
+                let pickm = self.pick_done;
                 ui.scope_builder(UiBuilder::new().max_rect(area), |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
                     ScrollArea::vertical().id_salt("cm_det_chs").auto_shrink([false, false]).show_rows(ui, ch_h + CH_GAP, rows, |ui, range| {
@@ -298,13 +328,21 @@ impl DetailWin {
                                     pp.text(pos2(rc.left() + 12.0, rc.center().y), Align2::LEFT_CENTER, short[k].as_deref().unwrap_or(""), if st == 2 { bold(12.5 * f) } else { plain(12.5 * f) }, tc);
                                     if !ch.date.is_empty() && !narrow { pp.text(pos2(rc.right() - 12.0, rc.center().y), Align2::RIGHT_CENTER, &ch.date, plain(11.0 * f), dc); }
                                     if resp.clicked() { pick = Some(n - 1 - k); }
-                                    if resp.hovered() { tip(resp, &format!("Đọc {name}")); }
+                                    if resp.hovered() { tip(resp, &if pickm { format!("Đánh dấu đã đọc đến {name}") } else { format!("Đọc {name}") }); }
                                 }
                             });
                         }
                     });
                 });
-                if let Some(k) = pick { if let Some(d) = det { self.rd = Some(super::reader::ReadReq { slug: it.id.clone(), cid: d.id.clone(), title: if d.title.is_empty() { it.title.clone() } else { d.title.clone() }, nums: d.chaps.iter().map(|c| c.num.clone()).collect(), idx: k }); } }
+                if let Some(k) = pick { if let Some(d) = det {
+                    if self.pick_done { // v1.1.12: nút "Đã đọc" > chọn chương: đánh dấu đã đọc từ đầu đến chương này
+                        self.pick_done = false;
+                        let nums: Vec<String> = d.chaps.iter().take(k + 1).map(|c| c.num.clone()).collect();
+                        mark_done(&it.id, nums);
+                    } else {
+                        self.rd = Some(super::reader::ReadReq { slug: it.id.clone(), cid: d.id.clone(), title: if d.title.is_empty() { it.title.clone() } else { d.title.clone() }, nums: d.chaps.iter().map(|c| c.num.clone()).collect(), idx: k });
+                    }
+                } }
             }
         }
 
@@ -312,6 +350,7 @@ impl DetailWin {
         self.cmt.ui(ui, pal, cmt_rect, det.map(|d| d.id.as_str()));
         match act {
             Some(Act::Cmt) => self.cmt.open = !self.cmt.open,
+            Some(Act::Done) => { if self.pick_done { self.pick_done = false; } else { self.done_menu = !self.done_menu; } }
             Some(Act::Read) => { if let Some(d) = det { self.rd = Some(super::reader::ReadReq { slug: it.id.clone(), cid: d.id.clone(), title: if d.title.is_empty() { it.title.clone() } else { d.title.clone() }, nums: d.chaps.iter().map(|c| c.num.clone()).collect(), idx: 0 }); } }
             Some(Act::Close) => self.item = None,
             Some(Act::Retry) => self.request(),
@@ -319,6 +358,14 @@ impl DetailWin {
             None => {}
         }
     }
+}
+
+/// v1.1.12: đánh dấu đã đọc các chương `nums` (nhỏ -> lớn): nhớ ngay trong app (chấm đỏ -> xám, đồng bộ sang máy kia) và báo website chương cuối.
+fn mark_done(slug: &str, nums: Vec<String>) {
+    let Some(last) = nums.last().cloned() else { return };
+    crate::comic::readstate::mark_many(slug, &nums);
+    let slug = slug.to_string();
+    std::thread::spawn(move || { crate::platform::shell::below_normal(); let _ = std::panic::catch_unwind(|| crate::comic::api::track(&slug, &last)); });
 }
 
 /// Viết hoa chữ cái đầu mỗi từ (css text-transform: capitalize của .cma-meta).

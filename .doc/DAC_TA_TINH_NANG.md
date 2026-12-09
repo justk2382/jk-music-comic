@@ -177,3 +177,7 @@ App mới là app RIÊNG, dữ liệu riêng (`justk_rs`), KHÔNG đọc / ghi `
 - (v0.8.22) Điền thể loại: bảng chia 2 phần. "Tìm thấy": tick từng bài. "Không tìm thấy": gom theo nghệ sĩ chính, tick nghệ sĩ rồi bấm một thể loại có sẵn trong thư viện để gán cả nhóm, hoặc gõ riêng từng nhóm; Áp dụng ghi cả hai phần.
 
 - (v0.8.23) Xóa cụm chữ: gõ cụm chữ là danh sách xem trước hiện NGAY (Tên cũ → Tên mới, tick từng bài), không còn nút Xem trước; bấm Áp dụng (xác nhận) mới ghi đè tên bài vào file. Chạy trên bài đã chọn (hoặc cả danh sách đang xem).
+
+- (v1.1.12) Thanh tab PC: bỏ 2 chấm Mini / Cấu hình. Mini-Player = icon ở Thanh phát (phím M). Cấu hình (3 ô lưu) = Cài đặt > Cấu hình. Chấm trang đứng đầu thanh, nguồn truyện ngay sau, số phiên bản bên phải kế nút thu nhỏ.
+- (v1.1.12) Cửa sổ truyện: "Đọc từ đầu" bấm được; nút "Đã đọc" mở 2 lựa chọn: đến chương mới nhất / đến chương chọn (bấm chương trong danh sách; bấm lại nút để hủy).
+- (v1.1.12) Android: đè giữ 1,5 giây ở đầu danh sách (Khám phá, Theo dõi, Thư viện nhạc, Trình đọc) = làm mới; bấm truyện ở Theo dõi = đọc tiếp từ chương đang đọc gần nhất.

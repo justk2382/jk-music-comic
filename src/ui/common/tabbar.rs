@@ -1,4 +1,4 @@
-//! Thuộc: thanh tab trên cùng (bố cục theo app cũ). Làm: 2 chấm Mini / Cấu hình, 4 chấm trong viên thuốc, ô Tìm nhanh giữa, chấm Mini / Cấu hình (trước chấm trang), nút thu nhỏ / phóng to / đóng, kéo cửa sổ. Không làm: nội dung trang, hộp Tìm nhanh (quick.rs).
+//! Thuộc: thanh tab trên cùng (bố cục theo app cũ). Làm: 4 chấm trang trong viên thuốc (v1.1.12: bỏ 2 chấm Mini / Cấu hình), nguồn truyện ngay sau viên thuốc, ô Tìm nhanh giữa, số phiên bản, nút thu nhỏ / phóng to / đóng, kéo cửa sổ. Không làm: nội dung trang, hộp Tìm nhanh (quick.rs).
 use super::{icon::{paint, Icon}, theme::Palette, tooltip::tip};
 use crate::core::config::NowUi;
 use crate::ui::now::free_layout::Free;
@@ -12,7 +12,7 @@ const PAGE_TIPS: [&str; 5] = [
 
 /// Việc người dùng vừa bấm trên thanh.
 #[derive(Default)]
-pub struct Acts { pub toggle_max: bool, pub quick: bool, pub slots: Option<Rect> } // slots = ô nút vừa được bấm (menu thả xuống hiện ngay dưới)
+pub struct Acts { pub toggle_max: bool, pub quick: bool }
 
 /// Nút icon tại (x, cy); trả về true nếu bấm.
 fn ib(ui: &mut Ui, id: &str, x: f32, cy: f32, ic: Icon, glyph: f32, col: Color32, t: &str) -> bool {
@@ -23,7 +23,7 @@ fn ib(ui: &mut Ui, id: &str, x: f32, cy: f32, ic: Icon, glyph: f32, col: Color32
     tip(resp, t).clicked()
 }
 
-pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &mut bool, mini: &mut bool, fr: &mut Free, nu: &NowUi, scan: Option<(usize, usize)>, lock: bool) -> Acts {
+pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &mut bool, fr: &mut Free, nu: &NowUi, scan: Option<(usize, usize)>, lock: bool) -> Acts {
     if cfg!(target_os = "android") { return show_and(ui, ctx, pal, page, fr, nu); } // v0.8.48: điện thoại: chỉ ô tìm + logo nguồn truyện
     let mut a = Acts::default();
     let rect = ui.max_rect();
@@ -33,24 +33,10 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
     if drag.double_clicked() && !lock {
         a.toggle_max = true;
     }
-    // v0.8.30: viên thuốc 2 chấm (vàng = Mini-Player, xanh dương = Cấu hình) nằm TRƯỚC viên thuốc chấm trắng; bỏ chấm Công cụ
+    // v1.1.12: BỎ viên thuốc 2 chấm (Mini-Player nay ở Thanh phát, Cấu hình nay ở Cài đặt); viên thuốc chấm trắng dời sang chỗ đó
     let x0 = rect.left() + 10.0;
-    let pill2 = Rect::from_min_size(pos2(x0, cy - 13.0), vec2(52.0, 26.0));
-    ui.painter().rect_filled(pill2, 13.0, pal.line.gamma_multiply(0.75));
-    let dots: [(Color32, &str, &str); 2] = [
-        (Color32::from_rgb(244, 190, 66), "w_mini", "Mini-Player: thu cửa sổ thành thanh nhỏ luôn nằm trên cùng (M)"),
-        (Color32::from_rgb(76, 150, 240), "w_slots", "Cấu hình: lưu / đổi nhanh 3 bộ cài đặt và giao diện tùy chỉnh, mở Cài đặt (`)"),
-    ];
-    for (i, (col, id, tt)) in dots.iter().enumerate() {
-        let c = pos2(pill2.left() + 16.0 + i as f32 * 19.0, cy);
-        let r = Rect::from_center_size(c, vec2(19.0, 26.0));
-        let resp = ui.interact(r, ui.id().with(*id), Sense::click());
-        ui.painter().circle_filled(c, if resp.hovered() { 6.5 } else { 5.5 }, *col);
-        let clicked = tip(resp, tt).clicked();
-        if i == 0 { if clicked && !lock { *mini = true; } } else if clicked { a.slots = Some(Rect::from_center_size(c, vec2(32.0, 28.0))); }
-    }
     // 4 chấm trang 1-4 trong viên thuốc: cao 26, chấm 7 px (đang chọn 11 px), khe 10, đệm 12,5 => rộng ~87 px
-    let pill = Rect::from_min_size(pos2(pill2.right() + 8.0, cy - 13.0), vec2(87.0, 26.0));
+    let pill = Rect::from_min_size(pos2(x0, cy - 13.0), vec2(87.0, 26.0));
     ui.painter().rect_filled(pill, 13.0, pal.line.gamma_multiply(0.75));
     let mut cx = pill.left() + 12.5;
     for i in 1..5 {
@@ -63,14 +49,29 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
         ui.painter().circle_filled(c, d * 0.5, if on { Color32::WHITE } else { Color32::from_white_alpha(150) });
         if tip(resp, PAGE_TIPS[i]).clicked() { *page = i; }
     }
-    // Phiên bản: ngay sau viên thuốc chấm (bỏ chữ logo just.k)
-    let vg = ui.painter().layout_no_wrap(if cfg!(target_os = "android") { String::new() } else { env!("CARGO_PKG_VERSION").into() }, crate::ui::common::theme::plain(11.5), pal.dim);
-    ui.painter().galley(pos2(pill.right() + 10.0, cy - vg.size().y * 0.5 + 1.0), vg.clone(), pal.dim);
-    let sx = pill.right() + 10.0 + vg.size().x + 12.0;
-    // Tiến độ quét thông số thư viện (chỉ hiện khi đang quét), ngay sau viên thuốc
+    // v1.1.12: nguồn truyện (chỉ ở COMIC, trang 3-4) đứng ngay sau viên thuốc chấm trắng; số phiên bản dời sang bên phải (trước nút thu nhỏ)
+    let mut sx = pill.right() + 10.0;
+    if *page >= 3 {
+        use crate::comic::src::{cur, set, Src};
+        let goc = cur() == Src::Goc;
+        // v0.8.35: dùng ẢNH logo thật người dùng gửi (src_logo.rs), cao 24 px, rộng theo tỉ lệ ảnh; nền sáng để logo rõ ở mọi chủ đề
+        let tex = super::src_logo::get(ctx, goc);
+        let w = tex.as_ref().map(|t| { let s = t.size_vec2(); 28.0 * s.x / s.y }).unwrap_or(40.0); // v0.8.38: logo PNG trong suốt có viền trắng mảnh, không còn ô nền trắng
+        let r = Rect::from_min_size(pos2(sx, cy - 13.0), vec2(w + 8.0, 26.0));
+        sx = r.right() + 12.0;
+        let resp = ui.interact(r, ui.id().with("src_btn"), Sense::click());
+        let p = ui.painter();
+        if let Some(t) = &tex {
+            p.image(t.id(), Rect::from_center_size(r.center(), vec2(w, 28.0)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+        }
+        if resp.hovered() { p.rect_stroke(r.expand(2.0), 8.0, Stroke::new(1.5, pal.text), egui::StrokeKind::Outside); }
+        if tip(resp, if goc { "Nguồn truyện: Góc Truyện Tranh (bấm hoặc Tab: đổi sang HentaiVN)" } else { "Nguồn truyện: HentaiVN (bấm hoặc Tab: đổi sang Góc Truyện Tranh)" }).clicked() { set(if goc { Src::Hvn } else { Src::Goc }); }
+    }
+    let vg = ui.painter().layout_no_wrap(env!("CARGO_PKG_VERSION").into(), crate::ui::common::theme::plain(11.5), pal.dim);
+    // Tiến độ quét thông số thư viện (chỉ hiện khi đang quét), ngay sau viên thuốc / logo nguồn truyện
     if let Some((d, t)) = scan {
         let g = ui.painter().layout_no_wrap(format!("Quét thông số {}/{}", d.min(t), t), crate::ui::common::theme::plain(11.5), pal.dim);
-        let r = Rect::from_min_size(pos2(sx.max(pill.right() + 10.0 + vg.size().x + 14.0), cy - g.size().y * 0.5), g.size());
+        let r = Rect::from_min_size(pos2(sx, cy - g.size().y * 0.5), g.size());
         ui.painter().galley(r.min, g, pal.dim);
         tip(ui.interact(r, ui.id().with("tech_prog"), Sense::hover()), "Đang quét một lần Cutoff / DR / ReplayGain của các bài chưa có; xong sẽ tự ẩn, các lần sau không quét lại");
     }
@@ -97,22 +98,8 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
     if !and && ib(ui, "w_max", x, cy, ic, 12.0, g, t) && !lock { a.toggle_max = true; } // phóng to / khôi phục do runner làm trực tiếp qua Windows (lệnh của egui bị kẹt khi đang phóng to)
     x -= 35.0;
     if !and && ib(ui, "w_min", x, cy, Icon::Min, 12.0, g, "Thu nhỏ") { ctx.send_viewport_cmd(ViewportCommand::Minimized(true)); }
-    // v0.8.33/0.8.35: nguồn truyện (chỉ ở COMIC, trang 3-4): MỘT logo của website đang dùng, kế nút thu nhỏ; bấm = đổi nguồn (Tab cũng được)
-    if *page >= 3 {
-        use crate::comic::src::{cur, set, Src};
-        let goc = cur() == Src::Goc;
-        // v0.8.35: dùng ẢNH logo thật người dùng gửi (src_logo.rs), cao 24 px, rộng theo tỉ lệ ảnh; nền sáng để logo rõ ở mọi chủ đề
-        let tex = super::src_logo::get(ctx, goc);
-        let w = tex.as_ref().map(|t| { let s = t.size_vec2(); 28.0 * s.x / s.y }).unwrap_or(40.0); // v0.8.38: logo PNG trong suốt có viền trắng mảnh, không còn ô nền trắng
-        let r = Rect::from_center_size(pos2(x - 16.0 - (w + 8.0) * 0.5, cy), vec2(w + 8.0, 26.0));
-        let resp = ui.interact(r, ui.id().with("src_btn"), Sense::click());
-        let p = ui.painter();
-        if let Some(t) = &tex {
-            p.image(t.id(), Rect::from_center_size(r.center(), vec2(w, 28.0)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-        }
-        if resp.hovered() { p.rect_stroke(r.expand(2.0), 8.0, Stroke::new(1.5, pal.text), egui::StrokeKind::Outside); }
-        if tip(resp, if goc { "Nguồn truyện: Góc Truyện Tranh (bấm hoặc Tab: đổi sang HentaiVN)" } else { "Nguồn truyện: HentaiVN (bấm hoặc Tab: đổi sang Góc Truyện Tranh)" }).clicked() { set(if goc { Src::Hvn } else { Src::Goc }); }
-    }
+    // v1.1.12: số phiên bản đứng ở chỗ nguồn truyện cũ (kế nút thu nhỏ)
+    ui.painter().galley(pos2(x - 22.0 - vg.size().x, cy - vg.size().y * 0.5 + 1.0), vg.clone(), pal.dim);
     a
 }
 

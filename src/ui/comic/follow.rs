@@ -151,7 +151,7 @@ impl FollowPage {
         });
         if crate::input::hold::tick(ui.ctx(), so.state.offset.y <= 1.0 && !self.det.is_open(), so.inner_rect) { self.start_sync(); } // v1.1.10: Android: đè giữ 3 giây ở đầu = F5
         if let Some(d) = sd { ui.input_mut(|i| i.smooth_scroll_delta = d); }
-        if let Some(it) = opened { self.det.open(&it); }
+        if let Some(it) = opened { if cfg!(target_os = "android") { self.det.open_resume(&it); } else { self.det.open(&it); } } // v1.1.12: điện thoại: bấm truyện Theo dõi = đọc tiếp từ chương đang đọc gần nhất
     }
 }
 

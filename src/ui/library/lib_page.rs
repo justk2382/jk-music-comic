@@ -28,6 +28,7 @@ struct Hero { title: String, artist: String, year: String, lossless: bool, stat:
 struct Album { artist: String, title: String, meta: String, tracks: Vec<usize>, year: u16, ytext: String, added: u64 }
 
 pub struct LibPage {
+    pub hold_rescan: bool, // v1.1.12: đè giữ 1,5 giây ở đầu danh sách (Android) = quét lại
     pub open_artist: Option<String>, agrid: ArtistsGrid, // bấm nghệ sĩ trong lưới -> app mở trang Nghệ sĩ
     query: String, shown_q: String, ver: u32, dir: String, dirty: bool,
     mode: Mode, folder: Option<usize>, sel_album: Option<String>, // tên album đang xem
@@ -85,7 +86,7 @@ impl LibPage {
     pub fn new() -> Self {
         Self {
             query: String::new(), shown_q: String::new(), ver: u32::MAX, dir: String::new(), dirty: true,
-            open_artist: None, agrid: ArtistsGrid::default(), mode: Mode::Song, folder: None, sel_album: None,
+            hold_rescan: false, open_artist: None, agrid: ArtistsGrid::default(), mode: Mode::Song, folder: None, sel_album: None,
             folders: vec![], tfolder: vec![], tsub: vec![], sub: None, total_text: String::new(),
             filtered: vec![], albums: vec![], count_text: String::new(),
             sort_album: 0, sort_song: 0, sort_desc: false, sel_list: None, lists_ver: u32::MAX, list_texts: vec![], renaming: None, confirm_del: None, decade: 0, quality: 0, decades: vec![], side_open: !cfg!(target_os = "android"), tree_open: true, pl_open: true, dup_only: false, dup: vec![], show_year: false, cover_px: 150, fav_ver: 0, hero: None, letters: [usize::MAX; 27], jump: None, bulk: super::lib_bulk::Bulk::new(), info: info::InfoPanel::default(), multi: Default::default(), anchor: None,
@@ -514,6 +515,7 @@ impl LibPage {
         crate::ui::common::theme::set_fs(base);
         self.info.lyric_ui(ui.ctx(), pal); // v0.8.25: bảng Tìm lyric
                         if self.info.cover_ui(ui.ctx(), pal, thumbs) { rescan = true; } // v0.8.20: bảng Tìm ảnh bìa Online
+        if std::mem::take(&mut self.hold_rescan) { rescan = true; }
         if self.bulk.ui(ui.ctx(), pal, thumbs) { rescan = true; } // ghi xong thì quét lại thư viện (file đổi ngày sửa nên chỉ đọc lại tag bài đã đổi)
         rescan
     }

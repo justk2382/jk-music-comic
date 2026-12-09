@@ -375,9 +375,8 @@ impl App {
             .frame(Frame::new().fill(theme::tab_fill(&pal)).inner_margin(Margin { left: 8, right: 8, top: and_t as i8, bottom: 0 }))
             .show(ctx, |ui| {
                 theme::set_zone(100, self.cfg.now_ui.layout.get("f.fstab"));
-                let a = tabbar::show(ui, ctx, &pal, &mut self.cfg.page, &mut self.quit, &mut mini_req, &mut self.now.fr, &self.cfg.now_ui, self.tech_pg.as_ref().and_then(|p| p.get()), self.cfg.win_lock);
+                let a = tabbar::show(ui, ctx, &pal, &mut self.cfg.page, &mut self.quit, &mut self.now.fr, &self.cfg.now_ui, self.tech_pg.as_ref().and_then(|p| p.get()), self.cfg.win_lock);
                 theme::set_fs(100);
-                if let Some(r) = a.slots { self.menus.toggle(2, r); }
                 if a.quick { self.toggle_search(); }
                 if a.toggle_max { self.win_req = Some(WinReq::ToggleMax); }
             });
@@ -386,7 +385,7 @@ impl App {
         let bw = (self.cfg.now_ui.layout.get("f.barw").map_or(0.0, |v| v[0]) / 2.0).clamp(0.0, 120.0) as i8; // thu hẹp bề ngang Thanh phát (Chỉnh khung)
         egui::TopBottomPanel::bottom("play").exact_height((91.0 + self.cfg.now_ui.layout.get("f.bar").map_or(0.0, |v| v[1])).clamp(70.0, 180.0)).show_separator_line(false)
             .frame(Frame::new().fill(theme::bg_fill(&pal)).inner_margin(Margin { left: 7 + bw, right: 7 + bw, top: 0, bottom: 7 }))
-            .show(ctx, |ui| { crate::ui::common::svg::set_sw(125); if playbar::show(ui, &pal, &mut self.player, &mut self.thumbs, &mut audio_req, &mut mixer, self.cfg.seek_color, &mut meta_go, &mut self.now.fr, &self.cfg.now_ui, !now_pg) { self.cfg.volume = self.player.volume; }
+            .show(ctx, |ui| { crate::ui::common::svg::set_sw(125); if playbar::show(ui, &pal, &mut self.player, &mut self.thumbs, &mut audio_req, &mut mixer, self.cfg.seek_color, &mut meta_go, &mut self.now.fr, &self.cfg.now_ui, !now_pg, &mut mini_req) { self.cfg.volume = self.player.volume; }
                 self.cfg.shuffle = self.player.shuffle; self.cfg.repeat = self.player.repeat.to_u8(); crate::ui::common::svg::set_sw(170); });
         theme::set_page(100, 0);
 
@@ -468,6 +467,7 @@ impl App {
         if self.settings_open {
             let mut edit_req = false;
             let scan_now = settings_win::show(ctx, &mut self.cfg, &mut self.settings_open, &mut self.win_req, &mut edit_req);
+            if settings_win::take_slots() { let cx = ctx.content_rect().center().x; self.menus.toggle(2, egui::Rect::from_min_max(egui::pos2(cx + 176.0, 90.0), egui::pos2(cx + 176.0, 106.0))); } // v1.1.12: Cài đặt > Cấu hình mở bảng 3 ô lưu
             if edit_req { self.settings_open = false; self.now.fr.edit = true; } // trang cần chỉnh do Cài đặt đặt sẵn (cfg.page)
             if scan_now && !self.lib_dir().is_empty() { self.start_scan(); }
         }

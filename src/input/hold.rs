@@ -1,15 +1,15 @@
-//! Thuộc: cử chỉ (Android). Làm: danh sách đã cuộn tới đầu, đè giữ ngón tay đứng yên 3 giây = làm mới (như F5); vẽ thanh tiến độ mảnh ở mép trên. Không làm: làm mới (trang tự gọi khi `tick` trả true), tắt trên PC.
+//! Thuộc: cử chỉ (Android). Làm: danh sách đã cuộn tới đầu, đè giữ ngón tay đứng yên 1,5 giây = làm mới (như F5); vẽ thanh tiến độ mảnh ở mép trên. Không làm: làm mới (trang tự gọi khi `tick` trả true), tắt trên PC.
 use egui::{pos2, Color32, Context, Id, LayerId, Order, Pos2, Rect, Stroke};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-const HOLD_MS: u64 = 3000; // đè giữ bao lâu thì làm mới
+const HOLD_MS: u64 = 1500; // đè giữ bao lâu thì làm mới
 const MOVE_PX: f32 = 24.0; // ngón tay xê quá mức này thì tính lại từ đầu
 
 struct Hold { t0: Option<Instant>, anchor: Option<Pos2>, fired: bool }
 static HOLD: Mutex<Hold> = Mutex::new(Hold { t0: None, anchor: None, fired: false });
 
-/// Gọi mỗi khung hình ngay sau khi vẽ danh sách. `at_top`: danh sách đang ở đầu; `area`: vùng danh sách. True đúng MỘT lần khi đủ 3 giây.
+/// Gọi mỗi khung hình ngay sau khi vẽ danh sách. `at_top`: danh sách đang ở đầu; `area`: vùng danh sách. True đúng MỘT lần khi đủ 1,5 giây.
 pub fn tick(ctx: &Context, at_top: bool, area: Rect) -> bool {
     if !cfg!(target_os = "android") { return false; }
     let mut h = HOLD.lock().unwrap_or_else(|e| e.into_inner());

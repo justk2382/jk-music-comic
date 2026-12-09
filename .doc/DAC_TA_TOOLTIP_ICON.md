@@ -964,3 +964,17 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 - (v1.1.7, Khám phá > Kết nối website, PC) Nút "Tạo mã điện thoại": "Tạo mã 8 số để đăng nhập website trên điện thoại (cần đã đăng nhập website trên PC)". Nút "Lưu địa chỉ": "Lưu địa chỉ Worker của bạn trên máy này".
 - (v1.1.7, Theo dõi, Android) Nút "Đăng nhập": "Đăng nhập website bằng mã 8 số tạo từ PC". Nút "Đăng xuất": "Xóa mã đăng nhập website trên điện thoại".
 
+
+## v1.1.12 (cập nhật)
+- Các dòng "Chấm vàng / chấm xanh dương thanh tab" ở trên ĐÃ BỎ (v1.1.12). "Mini-Player (icon cửa sổ nhỏ, thanh tab)" nay nằm ở Thanh phát.
+
+| Thành phần | Tooltip |
+|---|---|
+| Mini-Player (icon, Thanh phát, trái nút Thích) | Mini-Player: thu cửa sổ thành thanh nhỏ luôn nằm trên cùng (M) |
+| Cài đặt > Cấu hình > nút Mở bảng Cấu hình | Mở bảng 3 ô: Lưu / Dùng / bật tắt từng ô |
+| Nút Đọc từ đầu (cửa sổ truyện) | Đọc từ chương đầu tiên (trong Trình đọc bấm F để toàn màn hình) |
+| Nút Đã đọc (cửa sổ truyện) | Đánh dấu đã đọc: chọn đến chương mới nhất hoặc đến một chương tự chọn |
+| Nút Chọn chương… (đang chờ chọn) | Bấm một chương trong danh sách: các chương từ đầu đến chương đó được đánh dấu đã đọc (bấm nút này để hủy) |
+| Mục Đã đọc đến chương mới nhất | Đánh dấu đã đọc mọi chương, từ chương đầu đến chương mới nhất hiện có |
+| Mục Đã đọc đến chương chọn... | Rồi bấm một chương trong danh sách: các chương từ đầu đến chương đó được đánh dấu đã đọc |
+| Chương trong danh sách (đang chờ chọn) | Đánh dấu đã đọc đến Chương N |

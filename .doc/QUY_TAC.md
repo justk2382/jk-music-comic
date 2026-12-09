@@ -318,3 +318,8 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B30. Đồng bộ PC <-> điện thoại (2026-12-10, người dùng yêu cầu)
 - Lịch sử đọc (chương đã đọc) và Theo dõi của app PC và điện thoại phải giống nhau, KHÔNG phụ thuộc website (bổ sung B12.4: website vẫn là nguồn thêm / bớt truyện, nhưng hai máy tự đồng bộ với nhau qua Worker, comic/devsync.rs). Dùng chung khóa liên kết B27. Chương đã đọc gộp theo HỢP; Theo dõi: bản đổi mới hơn thắng. Tính năng COMIC mới có dữ liệu người dùng phải cân nhắc đưa vào khối devsync. Chỉ Góc Truyện.
 - Giao diện điện thoại: bìa to, lề / khe hẹp (explore::LM, RM, PHONE_GAP).
+
+## B31. Thanh tab PC, nút Đã đọc, đè giữ 1,5 giây (2026-12-10, người dùng yêu cầu)
+- PC: BỎ viên thuốc 2 chấm (vàng Mini-Player, xanh dương Cấu hình) trên thanh tab, thay các chỗ ghi 2 chấm ở B4 / B6 / B8 (giữ nguyên làm lịch sử). Mini-Player = biểu tượng ở Thanh phát (khối `b.mini`, phím M). Cấu hình (3 ô lưu) = Cài đặt > CHUNG > Cấu hình, nút "Mở bảng Cấu hình". Viên thuốc chấm trắng dời sang đầu thanh; nguồn truyện (COMIC) đứng ngay sau viên thuốc; số phiên bản dời sang bên phải, kế nút thu nhỏ.
+- Cả hai app: nút "Đọc từ đầu" phải bấm được (bản trước tắt nhầm); thêm nút "Đã đọc" ở cửa sổ truyện: (1) đã đọc đến chương mới nhất hiện có, (2) đã đọc đến chương chọn (bấm chương trong danh sách). Đánh dấu đồng bộ PC <-> điện thoại như B30; website chỉ được báo chương cuối.
+- Android: đè giữ ở đầu danh sách = làm mới giảm từ 3 giây xuống 1,5 giây (B29), áp dụng thêm cho Trình đọc (tải lại hình chương) và Thư viện nhạc (quét lại). Bấm một truyện ở Theo dõi = đọc tiếp ngay từ chương đang đọc gần nhất (chưa đọc gì thì chương đầu). Điều này THAY "3 giây" ở B29.

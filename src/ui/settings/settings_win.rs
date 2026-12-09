@@ -2,11 +2,14 @@
 use crate::core::config::Config;
 use crate::ui::common::tooltip::tip;
 use egui::{self, vec2, Align, Layout, RichText};
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 static SEL: AtomicU8 = AtomicU8::new(0);
+static SLOTS: AtomicBool = AtomicBool::new(false); // v1.1.12: bấm "Mở bảng Cấu hình" -> app mở bảng 3 ô lưu
+/// True đúng một lần sau khi người dùng bấm "Mở bảng Cấu hình" trong Cài đặt.
+pub fn take_slots() -> bool { SLOTS.swap(false, Ordering::Relaxed) }
 /// (nhóm, [(mục, tên)]) theo QUY_TAC B9: thiết lập của trang nào nằm đúng mục trang đó; dùng chung từ hai trang trở lên nằm nhóm CHUNG.
-const NAV: [(&str, &[(u8, &str)]); 3] = [("NHẠC", &[(0, "Đang phát"), (1, "Thư viện nhạc"), (6, "Nghệ sĩ"), (2, "Thanh phát")]), ("COMIC", &[(7, "Trình đọc truyện")]), ("CHUNG", &[(3, "Giao diện chung"), (4, "Cửa sổ"), (5, "Phím tắt")])];
+const NAV: [(&str, &[(u8, &str)]); 3] = [("NHẠC", &[(0, "Đang phát"), (1, "Thư viện nhạc"), (6, "Nghệ sĩ"), (2, "Thanh phát")]), ("COMIC", &[(7, "Trình đọc truyện")]), ("CHUNG", &[(3, "Giao diện chung"), (4, "Cửa sổ"), (5, "Phím tắt"), (8, "Cấu hình")])];
 
 /// Vẽ cửa sổ Cài đặt. Trả về true nếu người dùng bấm Quét; `open` = false khi đóng cửa sổ.
 pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mut Option<crate::app::WinReq>, edit_req: &mut bool) -> bool {
@@ -84,7 +87,7 @@ pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mu
                             crate::platform::runner::set_fps_cap(cfg.fps_cap);
                             tip(ui.checkbox(&mut cfg.win_lock, "Khóa cửa sổ (không kéo, không đổi cỡ)"), "Cửa sổ đứng yên: không kéo để di chuyển, không kéo mép đổi cỡ, không phóng to bằng nút hay bấm đúp thanh tab, không vào Mini-Player. Vẫn thu nhỏ và đóng được. Tắt để dùng lại bình thường");
                             ui.add_space(6.0);
-                            ui.label(RichText::new("Cỡ và vị trí cửa sổ lưu theo ô Cấu hình (nút chấm xanh dương trên thanh tab).").size(12.0).weak());
+                            ui.label(RichText::new("Cỡ và vị trí cửa sổ lưu theo ô Cấu hình (mục Cấu hình ở cột bên trái). Mini-Player: biểu tượng trên Thanh phát (phím M).").size(12.0).weak());
                         }
                         7 => {
                             ui.heading("Trình đọc truyện");
@@ -95,6 +98,13 @@ pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mu
                             if tip(ui.button("Đặt lại tốc độ"), "Đưa tốc độ cuộn về 100%").clicked() { cfg.cm_ui.rs = crate::core::defaults::COMIC_RS; }
                             ui.add_space(6.0);
                             ui.label(RichText::new("Độ rộng trang, khoảng cách, độ sáng, nền, ngăn chương: mở một chương rồi bấm Shift + ` (Tùy chỉnh giao diện).").size(12.0).weak());
+                        }
+                        8 => {
+                            ui.heading("Cấu hình");
+                            ui.add_space(6.0);
+                            ui.label(RichText::new("3 ô lưu trọn bộ cài đặt và giao diện tùy chỉnh (kèm cỡ và vị trí cửa sổ); PageUp / PageDown đổi ô.").size(12.0).weak());
+                            ui.add_space(6.0);
+                            if tip(ui.button("Mở bảng Cấu hình"), "Mở bảng 3 ô: Lưu / Dùng / bật tắt từng ô").clicked() { SLOTS.store(true, Ordering::Relaxed); }
                         }
                         _ => {
                             ui.heading("Phím tắt");

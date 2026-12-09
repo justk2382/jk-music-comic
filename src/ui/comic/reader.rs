@@ -227,6 +227,7 @@ impl Reader {
         let (cur0, list_was) = (self.cur, self.list_open);
         let (tog0, mut tog_new) = (self.list_tog, self.list_tog);
         let (mut bottom, mut mid) = (0.0f32, self.cur);
+        let mut at_top = false; // v1.1.12: đang ở đầu chương (để đè giữ 1,5 giây = tải lại hình)
         let mut want: Vec<usize> = vec![];
         let sh: Vec<f32> = self.segs.iter().map(|g| HEAD + if g.urls.is_empty() { 110.0 } else { g.asp.iter().map(|a| pw * if *a > 0.0 { *a } else { EST } + gap).sum::<f32>() + g.cm_h + 24.0 }).collect();
         let total: f32 = sh.iter().sum::<f32>() + 140.0;
@@ -261,6 +262,7 @@ impl Reader {
                 sa.show_viewport(ui, |ui, vp| {
                     let (area, _) = ui.allocate_exact_size(vec2(rect.width(), total), Sense::hover());
                     bottom = vp.max.y;
+                    at_top = vp.min.y <= 1.0;
                     let (mut y, vm) = (0.0f32, (vp.min.y + vp.max.y) / 2.0);
                     for (si, sg) in segs.iter().enumerate() {
                         if vm >= y && vm < y + sh[si] { mid = sg.idx; }
@@ -357,6 +359,7 @@ impl Reader {
         for i in more_cm { self.cmt_req(i); }
         for k in want { self.want(k); }
         if leave { self.close(); return; }
+        if crate::input::hold::tick(ctx, at_top && !list_was, rect) { let i = self.segs.first().map_or(self.cur, |g| g.idx); self.start(i); return; } // v1.1.12: Android: đè giữ 1,5 giây ở đầu chương = tải lại hình
         if let Some(i) = jump { self.list_tog = false; self.start(i); return; }
         if prev { self.step(-1); return; }
         if next { self.step(1); return; }

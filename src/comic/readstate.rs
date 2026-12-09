@@ -29,13 +29,19 @@ fn with<R>(f: impl FnOnce(&mut St) -> R) -> R {
 pub fn reload_web() { with(|s| s.web = super::sync::read_load()); }
 
 /// Ghi nhận đã đọc chương `n` của truyện `slug` (bộ nhớ ngay, đĩa ở luồng nền).
-pub fn mark(slug: &str, n: &str) {
-    if slug.is_empty() || n.is_empty() { return; }
+pub fn mark(slug: &str, n: &str) { mark_many(slug, &[n.to_string()]); }
+
+/// v1.1.12: ghi nhận đã đọc NHIỀU chương một lần (nút "Đã đọc"): một lần ghi đĩa, một lần đồng bộ.
+pub fn mark_many(slug: &str, ns: &[String]) {
+    if slug.is_empty() || ns.is_empty() { return; }
     let snap: HashMap<String, Loc> = with(|s| {
         let e = s.loc.entry(slug.to_string()).or_insert((f64::NAN, HashSet::new()));
-        let v = num(n);
-        if v.is_finite() && (!e.0.is_finite() || v > e.0) { e.0 = v; }
-        e.1.insert(n.to_string());
+        for n in ns {
+            if n.is_empty() { continue; }
+            let v = num(n);
+            if v.is_finite() && (!e.0.is_finite() || v > e.0) { e.0 = v; }
+            e.1.insert(n.clone());
+        }
         s.loc.iter().map(|(k, (l, r))| { let mut r: Vec<String> = r.iter().cloned().collect(); r.sort(); let k2 = r.len().saturating_sub(1500); (k.clone(), Loc { last: if l.is_finite() { l.to_string() } else { String::new() }, read: r.split_off(k2) }) }).collect()
     });
     std::thread::spawn(move || {
@@ -46,6 +52,14 @@ pub fn mark(slug: &str, n: &str) {
         drop(_g);
         super::devsync::kick(); // v1.1.11: đẩy tiến độ đọc sang máy kia (sau vài giây, gộp nhiều lần làm một)
     });
+}
+
+
+/// v1.1.12: vị trí (trong `nums`) của chương đọc gần nhất đã nhớ; None nếu chưa đọc chương nào.
+pub fn last_idx(slug: &str, nums: &[String]) -> Option<usize> {
+    let l = with(|s| s.loc.get(slug).map_or(f64::NAN, |x| x.0));
+    if !l.is_finite() { return None; }
+    nums.iter().position(|n| num(n) == l)
 }
 
 /// v0.7.15: nhập chương đọc gần nhất do SERVER báo (đọc ở trình duyệt thường). Chỉ ghi khi mới hơn (B3.10); trả true nếu có đổi.

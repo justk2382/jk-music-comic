@@ -131,7 +131,7 @@ fn compact(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, meta
     false
 }
 
-pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, center: &mut bool, mixer: &mut Option<Response>, seek_color: bool, meta: &mut Option<(u8, String)>, fr: &mut Free, nu: &NowUi, open_ok: bool) -> bool {
+pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, center: &mut bool, mixer: &mut Option<Response>, seek_color: bool, meta: &mut Option<(u8, String)>, fr: &mut Free, nu: &NowUi, open_ok: bool, mini: &mut bool) -> bool {
     if cfg!(target_os = "android") { return compact(ui, pal, p, thumbs, meta, fr, nu, open_ok, seek_color); }
     let fsb = crate::ui::common::theme::fs_get(); // cỡ gốc Thanh phát; khu tên bài f.fsbmeta, khu thời gian f.fsbtime nhân thêm
     let mut vol_changed = false;
@@ -149,7 +149,7 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, cen
     let cx = rect.center().x;
     // v0.6.2: cửa sổ hẹp: thanh âm lượng co (144 -> 70 px) rồi cụm nút giữa khít lại (khe x f, tới 0,6) để KHÔNG đè lên nhóm Thích / Cài đặt / Âm lượng ở bên phải.
     let vw = (rect.width() / 2.0 - 352.0).clamp(70.0, 144.0);
-    let f = ((rect.width() / 2.0 - 177.0 - vw - 8.0 - 19.0) / 148.0).clamp(0.6, 1.0);
+    let f = ((rect.width() / 2.0 - 177.0 - vw - 8.0 - 19.0 - 52.0) / 148.0).clamp(0.6, 1.0);
     // --- Trái: bìa 52px + tên bài ---
     let nat_cover = Rect::from_center_size(pos2(rect.left() + 31.0 + 26.0, cy), vec2(52.0, 52.0));
     let (cover, _) = fr.xf(nu, "b.cover", "Thanh phát: ảnh bìa nhỏ", nat_cover);
@@ -243,6 +243,7 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, cen
     if tip(vir, if muted { "Bật tiếng (về lại mức âm lượng trước khi tắt)" } else { "Tắt tiếng (bấm lại để bật)" }).clicked() { p.toggle_mute(); vol_changed = true; }
     let mr2 = tip(blk_btn(ui, fr, nu, "b.audio", "Thanh phát: Trung tâm âm thanh", pos2(nat_vr.left() - 83.0, cy), Icon::Gear, 17.0, pal.text), "Trung tâm âm thanh: thiết bị, Equalizer, Crossfade, ReplayGain (chuột phải: lối tắt nhanh)");
     if mr2.clicked() { *center = true; }
+    if tip(blk_btn(ui, fr, nu, "b.mini", "Thanh phát: Mini-Player", pos2(nat_vr.left() - 187.0, cy), Icon::Mini, 17.0, pal.text), "Mini-Player: thu cửa sổ thành thanh nhỏ luôn nằm trên cùng (M)").clicked() { *mini = true; } // v1.1.12: chuyển từ thanh tab xuống
     *mixer = Some(mr2);
     if let Some(i) = p.cur.filter(|&i| i < p.tracks.len()) {
         let liked = p.favs.has(&p.tracks[i].path);
