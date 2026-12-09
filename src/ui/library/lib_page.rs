@@ -36,6 +36,7 @@ pub struct LibPage {
     filtered: Vec<usize>, albums: Vec<Album>, count_text: String,
     sort_album: u8, sort_song: u8, sort_desc: bool, // sort_song: 0 = mặc định (ca sĩ -> album -> tên bài), 1 tên bài, 2 nghệ sĩ, 3 album (bấm tiêu đề cột); sort_desc = giảm dần
     fav_ver: u32, hero: Option<Hero>,
+    side_open: bool, // Android: cột Thư mục / Danh sách phát ẩn mặc định, bấm nút "Thư mục" để mở (v0.8.52)
     tree_open: bool, pl_open: bool, // cây thư mục / cây Danh sách phát mở hay thu gọn
      // cây thư mục mở / thu gọn (tiêu đề "Thư mục")
     dup_only: bool, dup: Vec<bool>, pub show_year: bool, pub cover_px: u16, // Bài trùng; Năm trên bìa; cỡ bìa lưới Album (px, 110-260)
@@ -87,7 +88,7 @@ impl LibPage {
             open_artist: None, agrid: ArtistsGrid::default(), mode: Mode::Song, folder: None, sel_album: None,
             folders: vec![], tfolder: vec![], tsub: vec![], sub: None, total_text: String::new(),
             filtered: vec![], albums: vec![], count_text: String::new(),
-            sort_album: 0, sort_song: 0, sort_desc: false, sel_list: None, lists_ver: u32::MAX, list_texts: vec![], renaming: None, confirm_del: None, decade: 0, quality: 0, decades: vec![], tree_open: true, pl_open: true, dup_only: false, dup: vec![], show_year: false, cover_px: 150, fav_ver: 0, hero: None, letters: [usize::MAX; 27], jump: None, bulk: super::lib_bulk::Bulk::new(), info: info::InfoPanel::default(), multi: Default::default(), anchor: None,
+            sort_album: 0, sort_song: 0, sort_desc: false, sel_list: None, lists_ver: u32::MAX, list_texts: vec![], renaming: None, confirm_del: None, decade: 0, quality: 0, decades: vec![], side_open: !cfg!(target_os = "android"), tree_open: true, pl_open: true, dup_only: false, dup: vec![], show_year: false, cover_px: 150, fav_ver: 0, hero: None, letters: [usize::MAX; 27], jump: None, bulk: super::lib_bulk::Bulk::new(), info: info::InfoPanel::default(), multi: Default::default(), anchor: None,
             meta: None,
             letter_tips: (0..27).map(|k| if k == 0 { "Nhảy tới các mục không bắt đầu bằng chữ cái".to_string() } else { format!("Nhảy tới các mục bắt đầu bằng chữ {}", (b'A' + k as u8 - 1) as char) }).collect(),
         }
@@ -336,17 +337,25 @@ impl LibPage {
         let avail = rx - (x + lw::seg_w(ui, pal, &items, cur)) - 12.0;
         let w_dup_on = self.mode != Mode::Artist && self.mode != Mode::Lists;
         let q_on = self.mode != Mode::Artist;
-        let (s_shuf, s_play, s_q, s_dup, s_rf, s_bulk, sw) = {
+        let and = cfg!(target_os = "android");
+        let (s_side, s_shuf, s_play, s_q, s_dup, s_rf, s_bulk, sw) = {
             let mut used = 0.0f32;
             let mut fits = |w: f32| -> bool { if used + w + 8.0 <= avail { used += w + 8.0; true } else { false } };
+            let t = and && self.mode != Mode::Artist && fits(lw::pill_w(ui, None, "Thư mục", 34.0));
             let a = fits(lw::pill_w(ui, Some(Icon::Shuffle), "Trộn", 34.0));
             let b = fits(lw::pill_w(ui, Some(Icon::Play), "Phát", 34.0));
             let c = q_on && fits(150.0);
             let d = w_dup_on && fits(lw::pill_w(ui, None, "Bài trùng", 34.0));
             let f = has_dir && fits(lw::pill_w(ui, None, "Làm mới", 34.0));
             let g = can && fits(lw::pill_w(ui, None, "Hàng loạt", 34.0));
-            (a, b, c, d, f, g, (150.0 + (avail - used).max(0.0)).min(280.0))
+            (t, a, b, c, d, f, g, (150.0 + (avail - used).max(0.0)).min(280.0))
         };
+        if s_side {
+            let w = lw::pill_w(ui, None, "Thư mục", 34.0);
+            let nat = Rect::from_min_size(pos2(rx - w, cy - 17.0), vec2(w, 34.0));
+            if tip(lw::pill_at(ui, pal, None, "Thư mục", self.side_open, true, 34.0, nat, fr, nu, "l.side", "Thư viện: Thư mục"), "Hiện / ẩn cột Thư mục và Danh sách phát").clicked() { self.side_open = !self.side_open; }
+            rx = nat.left() - 8.0;
+        }
         let w = lw::pill_w(ui, Some(Icon::Shuffle), "Trộn", 34.0);
         let nat = Rect::from_min_size(pos2(rx - w, cy - 17.0), vec2(w, 34.0));
         if s_shuf && tip(lw::pill_at(ui, pal, Some(Icon::Shuffle), "Trộn", false, can, 34.0, nat, fr, nu, "l.shuf", "Thư viện: Trộn"), "Phát danh sách đang xem theo thứ tự ngẫu nhiên").clicked() { act = Some(true); }
@@ -394,7 +403,7 @@ impl LibPage {
         let mut pact: Option<PlAct> = None;
         ui.horizontal_top(|ui| {
             ui.add_space(10.0);
-            if self.mode != Mode::Artist {
+            if self.mode != Mode::Artist && self.side_open {
                 // Tùy chỉnh giao diện: cây thư mục kéo dời / đổi dài-hẹp được (n.libtree, f.libtree); chỗ dành cho cột theo độ rộng đã chỉnh.
                 let nat = Rect::from_min_size(ui.cursor().min, vec2(190.0, h));
                 let (tr, _) = fr.xf_wh(nu, "n.libtree", "f.libtree", "Thư viện: Cây thư mục", nat);

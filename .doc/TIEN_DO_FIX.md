@@ -1719,3 +1719,10 @@
 - Ảnh người dùng: dựng APK xong (cargo apk build OK, 1m37s) nhưng bước đăng Releases lỗi `cp: target 'justk_rs.apk': No such file or directory`. Nguyên nhân: dấu * khớp từ 2 file APK trở lên nên `cp` coi file cuối là thư mục đích.
 - Sửa: in danh sách file; chọn đúng `justk_rs.apk`, thiếu thì lấy file .apk đầu tiên. Chỉ đổi workflow + Cargo.toml / Cargo.lock 0.8.51. Mã app không đổi.
 - Kiểm thử: CHƯA chạy lại workflow. Nếu còn lỗi, xem dòng `ls -la` trong nhật ký để biết tên file thật.
+
+
+### 2026-12-09 - v0.8.52: Android A2 - trang Thư viện gọn cho màn dọc
+- Làm (ui/library/lib_page.rs): thêm `side_open`; Android ẨN cột Thư mục / Danh sách phát mặc định (chiếm 190 pt trên màn ~360 pt), có nút "Thư mục" (ưu tiên đầu hàng nút) để hiện / ẩn; PC không đổi (side_open = true). Bảng bài hát đã tự bỏ cột Album khi hẹp (SongCols::new) nên không sửa.
+- Kiểm thử: CHƯA biên dịch / chưa xem ảnh. Chưa xác minh: bảng bài hát trên màn dọc có đủ đẹp (ảnh bìa + tên + ca sĩ).
+- Ảnh hưởng CPU / RAM: không.
+- Việc kế: ảnh người dùng trang Thư viện; rồi Khám phá, Theo dõi, Đang phát. Kiểm tra tự cập nhật (Releases).
