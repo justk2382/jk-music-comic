@@ -957,3 +957,4 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 
 
 - (v0.8.48, Android) Ô Tìm nhanh: "Tìm nhanh bài hát, nghệ sĩ, album, truyện"; logo nguồn truyện: "Nguồn truyện: ... (chạm: đổi sang ...)". Chấm trang và nút cửa sổ không có trên Android.
+- (v0.8.53, Android) 4 chấm trang bên trái ô Tìm nhanh dùng lại tooltip PAGE_TIPS của PC (Đang phát / Thư viện nhạc / Khám phá / Theo dõi). Thay câu "Chấm trang ... không có trên Android" ở v0.8.48.

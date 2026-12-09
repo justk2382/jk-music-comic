@@ -1735,3 +1735,12 @@
 - Kiểm thử: CHƯA biên dịch, chưa thử trên máy. Chưa xác minh: vuốt có trùng cuộn ngang ở trang khác.
 - Ảnh hưởng CPU / RAM: không.
 - Việc kế: người dùng thử vuốt trái sang Thư viện, chụp ảnh Thư viện; nếu vuốt vẫn khó dùng thì hỏi người dùng có muốn thêm thanh 4 nút dưới đáy (trái B23, cần duyệt).
+
+
+### 2026-12-09 - v0.8.53 (bổ sung): 4 chấm trang Android
+- Người dùng: vuốt ngang OK; muốn dựng lại khung 4 chấm bên trái ô Tìm nhanh, ô tìm ngắn bớt.
+- Làm (ui/common/tabbar.rs `show_and`): thêm viên thuốc 4 chấm (87x26 pt, như PC), chạm chấm = đổi trang, tooltip PAGE_TIPS; ô tìm bắt đầu sau viên thuốc. `page` đổi sang &mut. Ghi QUY_TAC B23 (đính chính), DAC_TA_TOOLTIP_ICON.
+- Kiểm tra lưới Khám phá (explore.rs): số cột đã tự tính theo bề rộng (cols = (aw+gap)/(cw+gap)) nên chưa sửa; chờ ảnh thật.
+- Kiểm thử: CHƯA biên dịch. Chưa xác minh: ô tìm còn đủ rộng cho logo nguồn truyện ở trang 3-4.
+- Ảnh hưởng CPU / RAM: không.
+- Việc kế: ảnh Thư viện / Khám phá / Theo dõi để chỉnh A2.

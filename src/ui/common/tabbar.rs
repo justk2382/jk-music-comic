@@ -24,7 +24,7 @@ fn ib(ui: &mut Ui, id: &str, x: f32, cy: f32, ic: Icon, glyph: f32, col: Color32
 }
 
 pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &mut bool, mini: &mut bool, fr: &mut Free, nu: &NowUi, scan: Option<(usize, usize)>, lock: bool) -> Acts {
-    if cfg!(target_os = "android") { return show_and(ui, ctx, pal, *page, fr, nu); } // v0.8.48: điện thoại: chỉ ô tìm + logo nguồn truyện
+    if cfg!(target_os = "android") { return show_and(ui, ctx, pal, page, fr, nu); } // v0.8.48: điện thoại: chỉ ô tìm + logo nguồn truyện
     let mut a = Acts::default();
     let rect = ui.max_rect();
     let cy = rect.center().y;
@@ -117,16 +117,30 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
 }
 
 /// Android (v0.8.48): thanh trên chỉ có ô Tìm nhanh (cả bề ngang) + logo nguồn truyện ở góc phải (chỉ trang 3-4, bấm = đổi nguồn). Không chấm, không nút cửa sổ. Chuyển trang: vuốt ngang (app.rs) hoặc bấm bìa thanh phát.
-fn show_and(ui: &mut Ui, ctx: &Context, pal: &Palette, page: usize, fr: &mut Free, nu: &NowUi) -> Acts {
+fn show_and(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, fr: &mut Free, nu: &NowUi) -> Acts {
     let mut a = Acts::default();
     let rect = ui.max_rect();
     let cy = rect.center().y;
     fr.top = Some(rect);
-    let comic = page >= 3;
+    let comic = *page >= 3;
+    // v0.8.53: 4 chấm trang (viên thuốc như PC) bên trái ô tìm; chạm chấm = đổi trang
+    let pill = Rect::from_min_size(pos2(rect.left() + 6.0, cy - 13.0), vec2(87.0, 26.0));
+    ui.painter().rect_filled(pill, 13.0, pal.line.gamma_multiply(0.75));
+    let mut cx = pill.left() + 12.5;
+    for i in 1..5 {
+        let on = *page == i;
+        let d = if on { 11.0 } else { 7.0 };
+        let c = pos2(cx + d * 0.5, cy);
+        cx += d + 10.0;
+        let r = Rect::from_center_size(c, vec2(d + 10.0, 34.0));
+        let resp = ui.interact(r, ui.id().with(("dot", i)), Sense::click());
+        ui.painter().circle_filled(c, d * 0.5, if on { Color32::WHITE } else { Color32::from_white_alpha(150) });
+        if tip(resp, PAGE_TIPS[i]).clicked() { *page = i; }
+    }
     let tex = if comic { super::src_logo::get(ctx, crate::comic::src::cur() == crate::comic::src::Src::Goc) } else { None };
     let lw = if comic { tex.as_ref().map(|t| { let s = t.size_vec2(); 28.0 * s.x / s.y }).unwrap_or(40.0) + 8.0 } else { 0.0 };
     let right = rect.right() - 6.0 - if comic { lw + 8.0 } else { 0.0 };
-    let (sr, ss) = fr.xf_wh(nu, "t.search", "f.srch", "Thanh tìm kiếm", Rect::from_min_max(pos2(rect.left() + 6.0, cy - 17.0), pos2(right, cy + 17.0)));
+    let (sr, ss) = fr.xf_wh(nu, "t.search", "f.srch", "Thanh tìm kiếm", Rect::from_min_max(pos2(pill.right() + 8.0, cy - 17.0), pos2(right, cy + 17.0)));
     let scy = sr.center().y;
     fr.search = Some(sr);
     let resp = ui.interact(sr, ui.id().with("search"), Sense::click());
