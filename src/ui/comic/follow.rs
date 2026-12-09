@@ -76,9 +76,9 @@ impl FollowPage {
         }
         let was_open = self.det.is_open();
         let area0 = ui.max_rect();
-        egui::Frame::new().inner_margin(Margin { left: 18, right: 4, top: 4, bottom: 0 }).show(ui, |ui| self.body(ui, pal, covers, cu));
+        egui::Frame::new().inner_margin(Margin { left: explore::LM, right: explore::RM, top: 4, bottom: 0 }).show(ui, |ui| self.body(ui, pal, covers, cu));
         let area = ui.max_rect();
-        if self.det.is_open() { self.det.ui(ui, pal, Rect::from_min_max(area.min - vec2(18.0, 4.0), area.max + vec2(4.0, 0.0)), covers, dcu); }
+        if self.det.is_open() { self.det.ui(ui, pal, Rect::from_min_max(area.min - vec2(explore::LM as f32, 4.0), area.max + vec2(explore::RM as f32, 0.0)), covers, dcu); }
         if crate::platform::webfetch::shown() { // khung website đang hiện (để đăng nhập): nút đóng + đồng bộ lại
             let cr = Rect::from_min_size(pos2(area0.right() - 290.0, area0.bottom() - 40.0), vec2(230.0, 28.0));
             let r = ui.interact(cr, ui.id().with("cm_fwvclose"), Sense::click());
@@ -114,8 +114,8 @@ impl FollowPage {
             ui.label(RichText::new("Chưa theo dõi truyện nào. Mở một truyện ở Khám phá rồi bấm Theo dõi.").font(plain(13.0)).color(pal.dim));
             return;
         }
-        let gap = cu.gap;
-        let aw = ui.available_width() - 16.0;
+        let gap = if cfg!(target_os = "android") { explore::PHONE_GAP } else { cu.gap }; // v1.1.11: điện thoại: lề + khe hẹp để bìa to hơn
+        let aw = ui.available_width() - if cfg!(target_os = "android") { 2.0 } else { 16.0 };
         let cols = if cfg!(target_os = "android") { 3 } else { (((aw + gap) / (cu.cw + gap)).floor() as usize).max(1) }; // v1.1.9: điện thoại luôn 3 bìa / hàng
         let cw = ((aw - gap * (cols - 1) as f32) / cols as f32).max(60.0);
         let ch = (cw * cu.ar / 100.0).round();

@@ -1898,3 +1898,12 @@
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo); chưa thử máy thật. Chưa xác minh: winit Android có gửi nút Back thành Key::BrowserBack hay không (nếu Back vẫn không phản hồi: cần đọc log, hướng khác là bắt qua android-activity). Đè giữ xong thả tay trên một thẻ truyện có thể mở truyện đó: Chưa xác minh.
 - CPU / RAM: chỉ vẽ lại ~8 lần/giây trong lúc đè giữ; đứng yên không đổi.
 - File: src/input/{hold,keymap,esc,mod}.rs, src/app.rs, src/ui/comic/{explore,follow}.rs, Cargo.toml, Cargo.lock, .doc/*.
+
+## 2026-12-10 - v1.1.11: Bìa to hơn trên điện thoại + đồng bộ PC <-> điện thoại (không qua website)
+- Người dùng yêu cầu: (1) Khám phá và Theo dõi điện thoại: bìa to hơn, bớt khoảng trống giữa truyện và hai mép; (2) lịch sử đọc / Theo dõi của app PC và điện thoại phải giống nhau (không cần giống website).
+- Bố cục (ui/comic/explore.rs, follow.rs): Android lề trái 3 / phải 0 (PC 18 / 4), khe giữa bìa 5 px (`PHONE_GAP`), chiều rộng khả dụng trừ 2 (PC trừ 16). PC không đổi.
+- Đồng bộ: Worker /api/dsync (tools/mobile_worker/worker_core.js, worker.js sinh lại) giữ một khối JSON theo khóa liên kết (B27), 180 ngày. comic/devsync.rs (mới): `run` kéo khối, gộp chương đã đọc (hợp; chương cuối = lớn nhất) và Theo dõi (bản đổi MỚI HƠN theo `fts` thắng; máy chưa từng đồng bộ thì gộp, không mất truyện), đẩy lại nếu khác; `kick` hẹn đồng bộ sau 6 giây (gộp nhiều lần); `bump` đánh dấu Theo dõi vừa đổi. Gọi từ: sync.rs `pull_all` (vào trang Theo dõi / F5), `on_toggle` (bật / tắt Theo dõi), `pull` (website thêm / bớt truyện), readstate.rs `mark` (đọc chương). readstate.rs `export` / `merge_remote`; sync.rs `unf_load` / `unf_set`; platform/link.rs `linked_key`. Điện thoại chưa đăng nhập website vẫn nhận danh sách từ PC.
+- Điều kiện: PC đã Tạo mã điện thoại và điện thoại đã nhập mã (cùng khóa liên kết, B27); chỉ nguồn Góc Truyện (HentaiVnx chỉ lưu trong máy, B12). Cần dán worker.js mới / chạy deploy_worker.
+- Tính khi nào / lưu ở đâu: khi mở Theo dõi, đổi Theo dõi, đọc chương (sau 6 giây); lưu Worker KV `ds:<khóa>` và data/comic_cache/devsync_fts.txt; chỉ ghi KV khi nội dung khác (giữ trong hạn mức 1000 lần ghi / ngày của gói miễn phí). CPU: không đáng kể.
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo); worker.js qua `node --check` OK; chưa thử máy thật. Chưa đồng bộ: vị trí đọc dở trong chương (read_pos.json), chương đã đọc lấy từ website.
+- File: src/comic/{devsync,readstate,sync,mod}.rs, src/platform/link.rs, src/ui/comic/{explore,follow}.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml, Cargo.lock, .doc/*.

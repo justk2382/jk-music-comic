@@ -35,6 +35,11 @@ pub struct ExplorePage {
     ctx: Context,
 }
 
+/// v1.1.11: lề trái / phải khung danh sách và khe giữa các bìa (điện thoại hẹp hơn PC để bìa to hơn).
+pub const LM: i8 = if cfg!(target_os = "android") { 3 } else { 18 };
+pub const RM: i8 = if cfg!(target_os = "android") { 0 } else { 4 };
+pub const PHONE_GAP: f32 = 5.0;
+
 impl ExplorePage {
     pub fn new(ctx: &Context) -> Self {
         let (tx, rx) = unbounded();
@@ -128,7 +133,7 @@ impl ExplorePage {
         self.covers.poll(ui.ctx());
         self.poll();
         self.auto_clip(ui.ctx());
-        egui::Frame::new().inner_margin(Margin { left: 18, right: 4, top: 4, bottom: 0 }).show(ui, |ui| self.body(ui, pal));
+        egui::Frame::new().inner_margin(Margin { left: LM, right: RM, top: 4, bottom: 0 }).show(ui, |ui| self.body(ui, pal));
     }
 
     fn body(&mut self, ui: &mut Ui, pal: &Palette) {
@@ -144,8 +149,8 @@ impl ExplorePage {
             } else { ui.label(dim("Chưa có truyện nào.")); }
             return;
         }
-        let gap = self.cu.gap;
-        let aw = ui.available_width() - 16.0;
+        let gap = if cfg!(target_os = "android") { PHONE_GAP } else { self.cu.gap }; // v1.1.11: điện thoại: lề + khe hẹp để bìa to hơn
+        let aw = ui.available_width() - if cfg!(target_os = "android") { 2.0 } else { 16.0 };
         let cols = if cfg!(target_os = "android") { 3 } else { (((aw + gap) / (self.cu.cw + gap)).floor() as usize).max(1) }; // v1.1.9: điện thoại luôn 3 bìa / hàng
         let cw = ((aw - gap * (cols - 1) as f32) / cols as f32).max(60.0);
         let ch = (cw * self.cu.ar / 100.0).round();
@@ -255,7 +260,7 @@ impl ExplorePage {
             egui::Window::new("Kết nối website").open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ui.ctx(), |ui| self.connect_box(ui, &p));
             if !open || (self.msg.is_empty() && !self.busy && api::has_access() && !self.paste_msg.is_empty()) { self.box_open = false; }
         }
-        if self.det.is_open() { self.det.ui(ui, pal, Rect::from_min_max(area.min - vec2(18.0, 4.0), area.max + vec2(4.0, 0.0)), &mut self.covers, &self.cu); }
+        if self.det.is_open() { self.det.ui(ui, pal, Rect::from_min_max(area.min - vec2(LM as f32, 4.0), area.max + vec2(RM as f32, 0.0)), &mut self.covers, &self.cu); }
     }
 
     /// Đang lỗi / đang mở hộp Kết nối: mỗi 2 giây xem bộ nhớ tạm có cURL MỚI thì tự lưu và tải lại (không cần bấm nút). Bình thường (không lỗi) không chạy gì.

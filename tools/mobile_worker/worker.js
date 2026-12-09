@@ -140,6 +140,22 @@ async function link(req, env) {
   return v ? T(kk + "\n" + v) : T("Mã đăng nhập đã mất: tạo mã mới trên PC", 404);
 }
 
+// 1.1.11: đồng bộ PC <-> điện thoại (không qua website): một khối JSON {fts, fol, unf, rd} theo khóa liên kết k. GET: lấy; POST: ghi (tối đa 1,5 MB, giữ 180 ngày).
+async function dsync(req, env) {
+  const T = (s, c) => new Response(s, { status: c || 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  if (!env || !env.HIST) return T("Chưa bật kho (thiếu KV HIST)", 501);
+  const k = new URL(req.url).searchParams.get("k") || "";
+  if (!/^[a-z0-9]{24,64}$/.test(k)) return T("Thiếu khóa liên kết", 400);
+  if (req.method === "POST") {
+    const t = await req.text();
+    if (t.length > 1500000) return T("Dữ liệu quá lớn", 413);
+    try { JSON.parse(t); } catch (e) { return T("Dữ liệu không đúng", 400); }
+    await env.HIST.put("ds:" + k, t, { expirationTtl: 15552000 });
+    return T("ok");
+  }
+  return T(await env.HIST.get("ds:" + k) || "{}");
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), o = req.headers.get("Origin");
@@ -148,6 +164,7 @@ export default {
     if (url.pathname === "/api/h") return cors(req, await hvn(req, url));
     if (url.pathname === "/api/hist") return cors(req, await hist(req, env));
     if (url.pathname === "/api/link") return cors(req, await link(req, env));
+    if (url.pathname === "/api/dsync") return cors(req, await dsync(req, env));
     if (url.pathname === "/img") return cors(req, await image(url));
     const a = ASSETS[url.pathname === "/index.html" ? "/" : url.pathname];
     if (!a) return new Response("Không có trang này", { status: 404 });

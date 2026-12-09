@@ -314,3 +314,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B29. Android: nút Back và làm mới bằng đè giữ (2026-12-10, người dùng yêu cầu)
 - Nút Back hệ thống = Esc (đóng đúng MỘT bảng mở sau cùng, B12.2); không còn bảng nào thì = Backspace (về trang đã xem trước, B12.3). Bảng mới dùng `esc::hit` là tự nhận Back.
 - Khám phá / Theo dõi: danh sách ở đầu, đè giữ ngón tay đứng yên 3 giây = F5 (B13). Chỉ Android.
+
+## B30. Đồng bộ PC <-> điện thoại (2026-12-10, người dùng yêu cầu)
+- Lịch sử đọc (chương đã đọc) và Theo dõi của app PC và điện thoại phải giống nhau, KHÔNG phụ thuộc website (bổ sung B12.4: website vẫn là nguồn thêm / bớt truyện, nhưng hai máy tự đồng bộ với nhau qua Worker, comic/devsync.rs). Dùng chung khóa liên kết B27. Chương đã đọc gộp theo HỢP; Theo dõi: bản đổi mới hơn thắng. Tính năng COMIC mới có dữ liệu người dùng phải cân nhắc đưa vào khối devsync. Chỉ Góc Truyện.
+- Giao diện điện thoại: bìa to, lề / khe hẹp (explore::LM, RM, PHONE_GAP).

@@ -43,6 +43,8 @@ pub fn mark(slug: &str, n: &str) {
         let d = paths::comic_dir();
         let _ = fs::create_dir_all(&d);
         if let Ok(t) = serde_json::to_string(&snap) { let tmp = d.join("read_app.tmp"); if fs::write(&tmp, t).is_ok() { let _ = fs::rename(&tmp, d.join("read_app.json")); } }
+        drop(_g);
+        super::devsync::kick(); // v1.1.11: đẩy tiến độ đọc sang máy kia (sau vài giây, gộp nhiều lần làm một)
     });
 }
 
@@ -65,4 +67,36 @@ pub fn state(slug: &str, n: &str) -> u8 {
         if s.web.get(slug).map_or(false, |w| w.contains(n)) || l.map_or(false, |x| x.1.contains(n)) { 1 }
         else if v.is_finite() && last.is_finite() && v > last { 2 } else { 0 }
     })
+}
+
+/// v1.1.11: chương đã đọc trong app (tối đa 400 chương mới nhất mỗi truyện) để đồng bộ PC <-> điện thoại.
+pub fn export() -> HashMap<String, (String, Vec<String>)> {
+    with(|s| s.loc.iter().map(|(k, (l, r))| {
+        let mut v: Vec<String> = r.iter().cloned().collect();
+        v.sort_by(|a, b| num(a).partial_cmp(&num(b)).unwrap_or(std::cmp::Ordering::Equal));
+        let n = v.len().saturating_sub(400);
+        (k.clone(), (if l.is_finite() { l.to_string() } else { String::new() }, v.split_off(n)))
+    }).collect())
+}
+
+/// v1.1.11: gộp (hợp) chương đã đọc từ máy kia vào máy này, ghi đĩa nếu có thay đổi. Trả true nếu có đổi.
+pub fn merge_remote(m: &HashMap<String, (String, Vec<String>)>) -> bool {
+    let snap: Option<HashMap<String, Loc>> = with(|s| {
+        let mut ch = false;
+        for (k, (last, rd)) in m {
+            if k.is_empty() { continue; }
+            let e = s.loc.entry(k.clone()).or_insert((f64::NAN, HashSet::new()));
+            let v = num(last);
+            if v.is_finite() && (!e.0.is_finite() || v > e.0) { e.0 = v; ch = true; }
+            for n in rd { if !n.is_empty() && e.1.insert(n.clone()) { ch = true; } }
+        }
+        if !ch { return None; }
+        Some(s.loc.iter().map(|(k, (l, r))| { let mut r: Vec<String> = r.iter().cloned().collect(); r.sort(); let k2 = r.len().saturating_sub(1500); (k.clone(), Loc { last: if l.is_finite() { l.to_string() } else { String::new() }, read: r.split_off(k2) }) }).collect())
+    });
+    let Some(snap) = snap else { return false };
+    let _g = WR.lock().unwrap_or_else(|e| e.into_inner());
+    let d = paths::comic_dir();
+    let _ = fs::create_dir_all(&d);
+    if let Ok(t) = serde_json::to_string(&snap) { let tmp = d.join("read_app.tmp"); if fs::write(&tmp, t).is_ok() { let _ = fs::rename(&tmp, d.join("read_app.json")); } }
+    true
 }

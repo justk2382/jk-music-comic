@@ -470,3 +470,4 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.1.8) Liên kết điện thoại MỘT lần: platform/link.rs `key_or_new` / `push` (PC đẩy im lặng mã mới, gọi từ comic/sync.rs `pull_all`) / `renew` (Android tự lấy mã mới, gọi từ sync.rs và phone_login.rs); Worker /api/link giữ `sess:<khóa>` 90 ngày.
 - (v1.1.9) Android: reader.rs `list_tog` (chạm chấm mở / đóng chương), `pw` khít màn hình; explore.rs / follow.rs `cols` = 3.
 - (v1.1.10) Android: input/keymap.rs `BACK_KEY` + input/esc.rs `hit` + app.rs (`bs`) = nút Back; input/hold.rs `tick` (đè giữ 3 giây = F5) gọi từ ui/comic/explore.rs, follow.rs.
+- (v1.1.11) Đồng bộ PC <-> điện thoại: comic/devsync.rs (`run`, `kick`, `bump`), Worker /api/dsync; readstate.rs `export` / `merge_remote`. Android bìa to: explore.rs `LM` / `RM` / `PHONE_GAP`.

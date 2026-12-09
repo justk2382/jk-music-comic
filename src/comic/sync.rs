@@ -16,6 +16,10 @@ fn meta_save(m: &Meta) {
     if let Ok(s) = serde_json::to_string(m) { let _ = fs::write(d.join(format!("follow_meta{}.json", super::src::sfx())), s); }
 }
 
+/// v1.1.11: danh sách truyện đã bỏ theo dõi (cho devsync).
+pub fn unf_load() -> Vec<String> { meta_load().unf }
+pub fn unf_set(v: &[String]) { let mut m = meta_load(); if m.unf != v { m.unf = v.to_vec(); meta_save(&m); } }
+
 /// Ghi một dòng chẩn đoán (không ghi mã đăng nhập).
 /// v0.7.12: ghi chẩn đoán từ nơi khác (ví dụ kết quả báo đã đọc).
 pub fn log(k: &str, v: &str) { dump(k, v); }
@@ -80,6 +84,16 @@ fn pull_read() -> Result<bool, String> {
 
 /// Theo dõi + chương đã đọc (lỗi đọc chương đã đọc không làm hỏng việc kéo Theo dõi).
 pub fn pull_all() -> Result<Report, String> {
+    let r = pull_all_web();
+    let ds = super::devsync::run(); // v1.1.11: gộp với máy kia (PC <-> điện thoại), không qua website
+    match (r, ds) {
+        (Ok(mut rep), Some(c)) => { rep.changed |= c; Ok(rep) }
+        (Err(_), Some(c)) if cfg!(target_os = "android") && !super::api::jwt_ok() => Ok(Report { total: cache::follows_load().len(), added: 0, removed: 0, changed: c }), // chưa đăng nhập website vẫn dùng được danh sách đồng bộ từ PC
+        (r, _) => r,
+    }
+}
+
+fn pull_all_web() -> Result<Report, String> {
     let hv = super::src::cur() == super::src::Src::Hvn;
     if hv { return Ok(Report { total: cache::follows_load().len(), added: 0, removed: 0, changed: false }); } // v0.8.11: Theo dõi HentaiVnx chỉ lưu trong máy (người dùng yêu cầu), không đọc / đẩy website
     if cfg!(target_os = "android") && !super::api::jwt_ok() { // v1.1.8: hết hạn thì tự lấy mã mới từ Worker (đã liên kết một lần), không nhập mã nữa
@@ -180,6 +194,7 @@ pub fn pull() -> Result<Report, String> {
     let changed = fav != fav0 || rd_n > 0;
     if changed { cache::follows_save(&fav); }
     if meta != meta0 { meta_save(&meta); }
+    if added > 0 || removed > 0 { super::devsync::bump(); } // v1.1.11: website đổi danh sách => máy kia nhận bản mới
     dump("pull_loi", ""); // v0.7.18: xóa lỗi cũ khi kéo thành công
     dump("pull", &format!("web={} app={} them={} bo={} doc_het={} rd_server={}", items.len(), fav.len(), added, removed, full, items.iter().filter(|i| !i.rd.is_empty()).count()));
     Ok(Report { total: items.len(), added, removed, changed })
@@ -214,6 +229,7 @@ pub fn on_toggle(id: &str, on: bool) {
     let m0 = m.clone();
     if on { m.unf.retain(|u| u != id); } else if !m.unf.iter().any(|u| u == id) { m.unf.push(id.to_string()); if m.unf.len() > 500 { m.unf.remove(0); } }
     if m != m0 { meta_save(&m); }
+    if !hv { super::devsync::bump(); super::devsync::kick(); } // v1.1.11: báo máy kia (PC <-> điện thoại)
     if hv { dump("push_loi", &format!("{id}: HentaiVnx chưa có địa chỉ gửi Theo dõi, chỉ lưu trong máy")); return; }
     match push(id, on) { Ok(r) => dump("push", &format!("{id} {on}: {r}")), Err(e) => dump("push_loi", &format!("{id}: {e}")) }
 }

@@ -38,6 +38,9 @@ fn key_or_new() -> String {
     s
 }
 
+/// Khóa liên kết nếu máy này đã liên kết (PC đã tạo mã điện thoại / điện thoại đã nhập mã).
+pub fn linked_key() -> Option<String> { let k = key(); if key_ok(&k) { Some(k) } else { None } }
+
 /// PC: đẩy im lặng mã đăng nhập mới nhất lên Worker (chỉ khi đã từng tạo mã điện thoại). Gọi từ luồng nền.
 pub fn push(jwt: &str) {
     let k = key(); if !key_ok(&k) { return; }
