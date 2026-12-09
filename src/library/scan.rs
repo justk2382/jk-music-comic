@@ -79,6 +79,7 @@ fn spawn_drive(fid: String, ctx: egui::Context, known: Vec<Track>) -> Receiver<S
         let first = known.is_empty();
         let old_n = known.len();
         let mut old: std::collections::HashMap<PathBuf, Track> = known.into_iter().map(|t| (t.path.clone(), t)).collect();
+        super::musiccat::refresh(); // v1.1.15: danh mục tag + bìa do PC gửi lên Worker
         let items = match super::gdrive::list(&fid) {
             Ok(v) => v,
             Err(_) => { let _ = tx.send(if first { ScanMsg::Done } else { ScanMsg::Full(Vec::new(), false) }); ctx.request_repaint(); return; } // lỗi: giữ danh sách đang có, lý do hiện ở Cài đặt
@@ -86,6 +87,13 @@ fn spawn_drive(fid: String, ctx: egui::Context, known: Vec<Track>) -> Receiver<S
         let (mut out, mut batch, mut changed) = (Vec::<Track>::new(), Vec::<Track>::new(), false);
         for it in items {
             let p = super::gdrive::track_path(&it);
+            if let Some(e) = super::musiccat::find(&it.name, it.size) { // có trong danh mục PC: dùng luôn, không dò Drive
+                let mut n = super::musiccat::track(&p, &e, it.mtime);
+                if n.album.is_empty() && !it.album.is_empty() { n.album = crate::core::nfc::nfc_vi(&it.album); n.search = crate::core::fold::fold(&format!("{} {} {}", n.title, n.artist, n.album)); }
+                match old.remove(&p) { Some(o) if o.title == n.title && o.artist == n.artist && o.album == n.album && o.dur == n.dur && o.added == n.added && o.size == n.size => {} _ => changed = true }
+                if first { batch.push(n); if batch.len() >= 5 { let _ = tx.send(ScanMsg::Batch(std::mem::take(&mut batch))); ctx.request_repaint(); } } else { out.push(n); }
+                continue;
+            }
             let t = match old.remove(&p) {
                 Some(t) if t.added == it.mtime && t.size == it.size && t.dur > 0.0 => t, // v1.1.14: bài chưa đọc được (thời lượng 0, do Drive từng chặn) thì quét lại, không nhớ mãi là "không tag"
                 _ => {

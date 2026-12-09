@@ -1925,3 +1925,9 @@
 - File: src/library/{gdrive,scan}.rs, src/player.rs, src/ui/common/playbar.rs, src/ui/mini/mini_page.rs, Cargo.toml, Cargo.lock, .doc/*.
 - Tính khi nào / lưu ở đâu / tính lại: ước tính MP3 tính lúc quét Drive, lưu trong danh sách bài (cache thư viện); tính lại khi file đổi hoặc thời lượng vẫn 0. Ảnh hưởng CPU / RAM: không đáng kể (thêm tối đa 1-2 yêu cầu mạng mỗi bài MP3 chưa rõ thời lượng).
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo). Nguyên nhân 403 gốc: Chưa xác minh; nếu cả 3 đường đều bị chặn thì lỗi nằm ở quyền chia sẻ / hạn mức Drive.
+
+## 2026-12-10 - v1.1.15 (lượt 246)
+- Việc đã xử lý: v1.1.14 người dùng thử vẫn sai tag, thiếu bìa, không có thời lượng (Drive chặn khi dò từng bài). Làm danh mục dùng chung: src/library/musiccat.rs (PC `kick` / `publish` gửi tag + bìa 256 px + thời lượng lên Worker; điện thoại `refresh` / `find` / `cover` / `track`); scan.rs `spawn_drive` dùng danh mục trước khi dò Drive; cover.rs `embedded_picture` lấy bìa bài Drive từ danh mục; app.rs gọi `kick` sau khi quét xong; Worker thêm /api/cat (worker_core.js, worker.js sinh lại).
+- File: src/library/{musiccat,scan,cover,mod}.rs, src/app.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml, Cargo.lock, .doc/*.
+- Tính khi nào / lưu ở đâu / tính lại / CPU: PC tính lúc quét xong nếu chữ ký đổi (luồng nền mức thấp), lưu Worker KV + data/musiccat_sig.txt; điện thoại lưu data/musiccat.json. Phát nhạc vẫn qua Drive (B25).
+- Kiểm thử: Rust CHƯA biên dịch. Worker: node --check không có lỗi cú pháp (xem báo cáo). Việc cần người dùng: dán worker.js lên Cloudflare (hoặc đẩy GitHub), PC đã liên kết điện thoại.

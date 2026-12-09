@@ -333,3 +333,6 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B33. Nhạc Drive: đọc lỗi không được nhớ, thanh tua (2026-12-10, v1.1.14, người dùng yêu cầu)
 - KHÔNG lấy tag từ tên file (người dùng không đổi tên file theo "Nghệ sĩ - Tên bài"): tag chỉ đọc từ metadata trong file; không đọc được thì giữ như cũ (tên bài = tên file, "Không rõ nghệ sĩ"). Thay vì đoán, bài Drive đọc lỗi (thời lượng 0) PHẢI được quét lại ở lần quét sau, không được nhớ mãi là "không có tag" (bổ sung B3.10; chỉ áp dụng bài Drive).
 - Bài Drive tải qua nhiều đường theo thứ tự; bị chặn (403...) thì sang đường kế. Thanh tua: chưa biết thời lượng thì thanh ở 0, không tua, số cuối `--:--`; không bao giờ hiện 100% giả.
+
+## B34. Danh mục nhạc PC -> điện thoại (2026-12-10, v1.1.15, người dùng chọn)
+- Lý do: điện thoại dò từng bài trên Drive thì chậm và bị Google chặn (403) nên thiếu tag, bìa, thời lượng. Thư mục nhạc trên PC chính là thư mục Drive đồng bộ, nên PC đọc tag + bìa 256 px + thời lượng MỘT lần rồi gửi lên Worker (`/api/cat?k=<khóa liên kết>`, KV `cat:<k>`, tối đa 20 MB); điện thoại tải danh mục, khớp bài Drive theo TÊN FILE + DUNG LƯỢNG và dùng luôn, KHÔNG dò Drive. Bài không có trong danh mục vẫn dò như B25 / B33. Chỉ gửi lại khi chữ ký (tên + dung lượng + ngày sửa) đổi (B3.8, B3.10). Code: src/library/musiccat.rs. Không đổi B25 (nghe trực tuyến từ Drive).

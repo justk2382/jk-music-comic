@@ -23,7 +23,8 @@ pub fn spawn(ctx: egui::Context) -> (Sender<PathBuf>, Receiver<CoverMsg>) {
     (req_tx, res_rx)
 }
 
-fn embedded_picture(p: &Path) -> Option<Vec<u8>> {
+pub fn embedded_picture(p: &Path) -> Option<Vec<u8>> {
+    if super::gdrive::is_gd(p) { return super::musiccat::cover(p); } // v1.1.15: bìa bài Drive lấy từ danh mục PC gửi lên, không tải file
     let f = super::gdrive::open_media(p, true).ok()?;
     let mss = MediaSourceStream::new(f, Default::default());
     let mut hint = Hint::new();

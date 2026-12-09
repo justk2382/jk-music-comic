@@ -278,11 +278,13 @@ impl App {
                     ScanMsg::Full(v, changed) => { // quét lại tăng dần: chỉ khi có thay đổi mới thay danh sách + soi thông số bài mới
                         if changed { self.player.replace_tracks(v); self.restore_last(); self.start_tech(); cache::save_async(self.lib_dir(), self.player.tracks.clone()); }
                         self.scan_rx = None;
+                        crate::library::musiccat::kick(self.player.tracks.clone()); // v1.1.15: PC gửi danh mục lên Worker cho điện thoại
                     }
                 }
             }
             if done {
                 self.player.finish_scan(); self.scan_rx = None; self.restore_last(); self.start_tech();
+                crate::library::musiccat::kick(self.player.tracks.clone());
                 cache::save_async(self.lib_dir(), self.player.tracks.clone());
             }
         }
