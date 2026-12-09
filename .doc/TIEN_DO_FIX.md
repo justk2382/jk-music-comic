@@ -1679,3 +1679,11 @@
 - Làm: ui/common/tabbar.rs (Android: bỏ nút thu nhỏ / phóng to / đóng, bỏ số phiên bản, ô tìm thành nút kính lúp bên phải); ui/common/playbar.rs thêm `compact` (hàng trên: bìa + tên bài + Trước / Phát / Kế; hàng dưới: thời gian + thanh tua; bỏ Thích / Âm lượng / Trung tâm âm thanh trên điện thoại). Cargo.toml / Cargo.lock 0.8.46.
 - Kiểm thử: CHƯA biên dịch (không có NDK); bản PC không đổi đường chạy (`cfg!` chỉ đổi khi Android).
 - Còn lại A2: các trang bên trong (Thư viện, Khám phá, Theo dõi) chưa chỉnh cho màn dọc; cần ảnh chụp sau khi cài.
+
+
+### 2026-12-09 - v0.8.47: Android A2 - sửa dải trống thừa phía trên
+- Ảnh người dùng (v0.8.46): chữ có dấu, thanh tab gọn (2 chấm + 4 chấm + kính lúp), thanh phát gọn (bìa, tên, Trước / Phát / Kế, thanh tua) ĐÃ ĐÚNG; còn dải trống phía trên quá cao (~130 px thừa dưới thanh trạng thái), phía dưới ổn.
+- Làm: src/app.rs chặn chiều cao dải chừa phía trên tối đa 40 pt (trước 120). Cargo.toml / Cargo.lock 0.8.47.
+- Kiểm thử: CHƯA biên dịch (không có NDK). Nguyên nhân gốc (content_rect trả quá lớn?) Chưa xác minh; nếu còn thừa cần ảnh mới.
+- Ảnh hưởng CPU / RAM: không. Tính nặng: không có.
+- Việc kế: A2 các trang trong (Thư viện, Khám phá, Theo dõi) cho màn dọc.

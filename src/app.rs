@@ -222,7 +222,7 @@ impl App {
             let (mut t, mut b) = (0.0_f32, 0.0_f32);
             if let Some(a) = crate::platform::runner::ANDROID_APP.get() {
                 let r = a.content_rect();
-                t = (r.top.max(0) as f32 / ppp).min(120.0);
+                t = (r.top.max(0) as f32 / ppp).min(40.0); // v0.8.47: ảnh người dùng: dải trên thừa ~90 pt; thanh trạng thái chỉ ~40 pt
                 if r.bottom > 0 { b = ((ctx.screen_rect().height() * ppp - r.bottom as f32).max(0.0) / ppp).min(160.0); }
             }
             if t < 1.0 { t = 34.0; }
