@@ -1,5 +1,5 @@
 # Thuộc: MOBILE (Cloudflare Worker). Làm: tự ghép worker.js từ web/mobile + tools/mobile_worker rồi đưa lên Cloudflare khi đẩy mã lên GitHub (giao diện điện thoại tự cập nhật, không cần dựng lại APK). Không làm: dựng APK (mobile.yml).
-# Cần Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Cần Variables: WORKER_NAME (tên Worker), KV_ID (kho lịch sử HIST; bỏ trống thì không gắn kho).
+# Cần Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Cần Variables: WORKER_NAME (tên Worker; bỏ trống thì lấy từ WORKER_URL), KV_ID (kho lịch sử HIST; bỏ trống thì không gắn kho).
 name: deploy_worker
 on:
   push:
@@ -19,9 +19,12 @@ jobs:
         working-directory: tools/mobile_worker
         env:
           WORKER_NAME: ${{ vars.WORKER_NAME }}
+          WORKER_URL: ${{ vars.WORKER_URL }}
           KV_ID: ${{ vars.KV_ID }}
         run: |
-          test -n "$WORKER_NAME" || { echo "Chua khai bao bien WORKER_NAME"; exit 1; }
+          # v0.8.58: thieu WORKER_NAME thi lay ten tu WORKER_URL (https://TEN.tai-khoan.workers.dev)
+          if [ -z "$WORKER_NAME" ]; then WORKER_NAME=$(printf '%s' "$WORKER_URL" | sed -E 's#^https?://([^./]+)\..*#\1#'); fi
+          test -n "$WORKER_NAME" || { echo "Chua khai bao WORKER_NAME hoac WORKER_URL"; exit 1; }
           printf 'name = "%s"\nmain = "worker.js"\ncompatibility_date = "2024-11-01"\n' "$WORKER_NAME" > wrangler.toml
           if [ -n "$KV_ID" ]; then printf '\n[[kv_namespaces]]\nbinding = "HIST"\nid = "%s"\n' "$KV_ID" >> wrangler.toml; fi
       - name: Dua len Cloudflare

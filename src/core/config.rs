@@ -80,7 +80,9 @@ impl Default for Config {
 impl Config {
     pub fn load() -> Self { Self::load_from(&paths::config_file()) }
     pub fn load_from(p: &Path) -> Self {
-        std::fs::read_to_string(p).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+        let mut c: Self = std::fs::read_to_string(p).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        if cfg!(target_os = "android") && c.music_dir.is_empty() { c.music_dir = "/storage/emulated/0/Music".into(); } // v0.8.58: điện thoại không có ô nhập đường dẫn
+        c
     }
     pub fn save(&self) { let _ = self.save_to(&paths::config_file()); }
     pub fn save_to(&self, p: &Path) -> std::io::Result<()> {

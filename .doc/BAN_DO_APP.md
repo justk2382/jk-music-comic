@@ -457,3 +457,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v0.8.56) `.github/workflows/android.yml`: sửa cú pháp YAML dòng 17 (tên bước có dấu hai chấm, nay để trong nháy kép).
 
 - (v0.8.57) HentaiVN Android: `src/comic/hvn.rs` (`get` kiểm tra nội dung, `page_bytes` lùi Worker), `src/comic/covers.rs` (`via_worker`), `src/platform/proxy.rs` (`img_hvn`), Worker `/api/h` + `/img?h=hvn`.
+
+- (v0.8.58) Android: nhãn Kết nối ẩn (ui/comic/explore.rs); thư mục nhạc mặc định (core/config.rs `load_from`).

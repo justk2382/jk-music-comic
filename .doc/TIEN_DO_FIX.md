@@ -1776,3 +1776,12 @@
 - Kiểm thử: `node --check` worker.js OK; Rust CHƯA biên dịch. Ảnh hưởng CPU / RAM: không (chỉ khi tải thẳng lỗi mới gọi Worker, ở luồng nền).
 - Việc kế: người dùng deploy Worker mới, dựng APK 0.8.57, mở HentaiVN; nếu vẫn trống gửi ảnh dòng chữ lỗi (cho biết Worker bị Cloudflare chặn hay không). Nếu bị chặn hẳn thì cần hướng khác (Chưa xác minh).
 - File: src/comic/{hvn,covers}.rs, src/platform/proxy.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml / Cargo.lock, android.yml, .doc/*.
+
+## 2026-12-09 - v0.8.58: sửa deploy Worker, bỏ nhãn trình duyệt nhúng, Thư viện Android
+- Lỗi người dùng gửi: GitHub deploy_worker báo "Chua khai bao bien WORKER_NAME" => Worker KHÔNG được cập nhật => HentaiVN báo "Worker mã 404: Không có trang này" (đó là câu 404 của Worker CŨ chưa có route /api/h, worker_core.js dòng 124).
+- Sửa: `.github/workflows/deploy_worker.yml` thiếu WORKER_NAME thì tự lấy tên từ biến WORKER_URL.
+- Bỏ nhãn "Tự động (trình duyệt nhúng)" (src/ui/comic/explore.rs): Android không vẽ nút Kết nối; PC ẩn khi đang ở chế độ tự động, vẫn hiện khi Chưa kết nối / hết hạn.
+- Thư viện Android (A2): thư mục nhạc mặc định /storage/emulated/0/Music khi chưa đặt (core/config.rs); thêm quyền READ_MEDIA_AUDIO / READ_EXTERNAL_STORAGE (Cargo.toml); chữ hướng dẫn riêng cho điện thoại (lib_page.rs). Chưa xác minh: hộp xin quyền lúc chạy chưa có, người dùng có thể phải cấp quyền Âm nhạc trong Cài đặt điện thoại.
+- Kiểm thử: Rust CHƯA biên dịch; YAML chưa chạy thật. Ảnh hưởng CPU / RAM: không.
+- Việc kế: người dùng bấm Run workflow deploy_worker (hoặc push), dựng APK 0.8.58, thử HentaiVN + Thư viện; tiếp A2 (Đang phát, lưới Theo dõi).
+- File: .github/workflows/deploy_worker.yml, src/ui/comic/explore.rs, src/core/config.rs, src/ui/library/lib_page.rs, Cargo.toml, .doc/*.

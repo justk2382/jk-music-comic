@@ -240,11 +240,14 @@ impl ExplorePage {
             if tip(r, "Đóng khung website rồi thử tải lại truyện").clicked() { crate::platform::webfetch::hide(); self.request(if self.items.is_empty() { 0 } else { self.next }, false); }
         }
         if self.lab_at.map_or(true, |t| t.elapsed().as_secs() > 20) { self.lab = api::status_label(); self.lab_at = Some(std::time::Instant::now()); }
-        let lr = Rect::from_min_size(pos2(area.left() + 14.0, area.bottom() - 40.0), vec2(230.0, 28.0));
-        let lresp = ui.interact(lr, ui.id().with("cm_conn"), Sense::click());
-        pill(ui, pal, lr, &self.lab, lresp.hovered());
-        let lt = format!("Kết nối website: cho biết còn bao lâu hết hạn đăng nhập; bấm để dán lại thông tin từ trình duyệt. {}", crate::comic::covers::stat());
-        if tip(lresp, &lt).clicked() { self.box_open = true; self.lab_at = None; }
+        // v0.8.58: bỏ nhãn "Tự động (trình duyệt nhúng)"; Android không có nút Kết nối (không dán Cookie trên điện thoại)
+        if !cfg!(target_os = "android") && !self.lab.starts_with("Tự động") {
+            let lr = Rect::from_min_size(pos2(area.left() + 14.0, area.bottom() - 40.0), vec2(230.0, 28.0));
+            let lresp = ui.interact(lr, ui.id().with("cm_conn"), Sense::click());
+            pill(ui, pal, lr, &self.lab, lresp.hovered());
+            let lt = format!("Kết nối website: cho biết còn bao lâu hết hạn đăng nhập; bấm để dán lại thông tin từ trình duyệt. {}", crate::comic::covers::stat());
+            if tip(lresp, &lt).clicked() { self.box_open = true; self.lab_at = None; }
+        }
         if self.box_open {
             let mut open = true;
             let p = *pal;
