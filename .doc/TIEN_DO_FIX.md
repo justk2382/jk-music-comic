@@ -1795,3 +1795,6 @@
 - Giới hạn đã biết (Chưa xác minh trên máy): MP3 không có Xing có thể thiếu thời lượng (thanh tua); bài Drive không có ReplayGain, Soi phổ, Sửa tag; m4a có moov ở cuối cần thêm yêu cầu tua; mất mạng giữa bài thì dừng; `lib_dir()` tính mỗi khung ở trang Thư viện (chuỗi ngắn, cần cache nếu đo thấy tốn).
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo trong phiên); YAML qua PyYAML OK. Nghi API: reqwest `query` / `without_url`, `Decoder::new(BufReader<Box<dyn MediaSource>>)`.
 - File: src/library/gdrive.rs (mới), mod.rs, scan.rs, cover.rs, lyrics.rs, src/audio/engine.rs, symsrc.rs, src/core/config.rs, src/app.rs, src/ui/settings/settings_win.rs, .github/workflows/android.yml, Cargo.toml, .doc/*.
+
+## 2026-12-09 - v0.8.60: sửa lỗi biên dịch E0599 của v0.8.59
+- Nguyên nhân (suy ra từ log, chưa thấy dòng lỗi gốc): `reqwest::blocking::Response::json()` cần tính năng `json` mà Cargo.toml không bật. Sửa: src/library/gdrive.rs đọc `text()` rồi `serde_json::from_str`. Rust vẫn CHƯA biên dịch trong phiên; nếu Actions còn lỗi, gửi dòng `error[...]` đầu tiên.

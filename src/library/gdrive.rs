@@ -112,7 +112,8 @@ impl HttpRange {
         let bad = |m: &str| io::Error::new(io::ErrorKind::Other, m.to_string());
         let r = c.get(format!("https://www.googleapis.com/drive/v3/files/{id}")).query(&[("fields", "size"), ("key", k.as_str())]).send().map_err(|e| bad(&format!("Drive: {}", e.without_url())))?;
         if !r.status().is_success() { return Err(bad(&format!("Drive mã {}", r.status().as_u16()))); }
-        let v: serde_json::Value = r.json().map_err(|e| bad(&e.to_string()))?;
+        let t = r.text().map_err(|e| bad(&e.to_string()))?;
+        let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| bad(&e.to_string()))?;
         let len: u64 = v["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
         if len == 0 { return Err(bad("Drive: không biết dung lượng file")); }
         let url = format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}");
