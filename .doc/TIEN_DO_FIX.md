@@ -1919,3 +1919,9 @@
 - Việc đã xử lý: bỏ "bấm truyện Theo dõi = đọc tiếp" (follow.rs); khung đăng nhập điện thoại thêm vào Khám phá, ẩn khi đã đăng nhập (phone_login.rs `showing`, `OK_AT`), viên thuốc tiến độ không đè khung đăng nhập (explore.rs, follow.rs); hold.rs không reset khi tay trượt; detail.rs bỏ vạch đen + viền accent + chữ đậm của chương chưa đọc.
 - File: src/input/hold.rs, src/ui/comic/{phone_login,explore,follow,detail}.rs, Cargo.toml, Cargo.lock, .doc/*.
 - Ảnh hưởng CPU / RAM: không đáng kể. Kiểm thử: Rust CHƯA biên dịch; cần thử máy thật.
+
+## 2026-12-10 - v1.1.14 (lượt 245)
+- Việc đã xử lý (người dùng báo: bài Drive không phát / tag tên-nghệ sĩ sai / thiếu bìa / thanh tua kẹt 100%, 0:00): (a) gdrive.rs: 3 đường tải, tự chuyển khi 403; lỗi không rõ lý do thì hiện đoạn nội dung Drive trả về; (b) scan.rs: bài Drive thời lượng 0 được quét lại (trước đây lần quét lỗi bị nhớ mãi, nên không tag / không bìa); ước tính thời lượng MP3 thiếu Xing theo dung lượng / bitrate; (c) player.rs `frac()`, `seek` bỏ qua khi chưa biết thời lượng; playbar.rs + mini_page.rs: thanh ở 0, số cuối `--:--`. KHÔNG lấy tag từ tên file (B33).
+- File: src/library/{gdrive,scan}.rs, src/player.rs, src/ui/common/playbar.rs, src/ui/mini/mini_page.rs, Cargo.toml, Cargo.lock, .doc/*.
+- Tính khi nào / lưu ở đâu / tính lại: ước tính MP3 tính lúc quét Drive, lưu trong danh sách bài (cache thư viện); tính lại khi file đổi hoặc thời lượng vẫn 0. Ảnh hưởng CPU / RAM: không đáng kể (thêm tối đa 1-2 yêu cầu mạng mỗi bài MP3 chưa rõ thời lượng).
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo). Nguyên nhân 403 gốc: Chưa xác minh; nếu cả 3 đường đều bị chặn thì lỗi nằm ở quyền chia sẻ / hạn mức Drive.

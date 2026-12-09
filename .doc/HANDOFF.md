@@ -1,12 +1,12 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v1.1.13 (lượt 244; lượt kế: 1.1.14): hủy "bấm Theo dõi = đọc tiếp"; khung đăng nhập có ở Khám phá, ẩn khi đã đăng nhập, không chồng viên thuốc tải; đè giữ không reset khi trượt tay; bỏ vạch đen chương (B32).
-- v1.1.12 (lượt 243). Lượt này: (a) Android đè giữ làm mới 1,5 giây, thêm cho Trình đọc (tải lại hình) + Thư viện nhạc (quét lại); (b) Android: bấm truyện Theo dõi = đọc tiếp từ chương đang đọc gần nhất; (c) PC: bỏ 2 chấm Mini / Cấu hình, Mini thành icon ở Thanh phát, Cấu hình vào Cài đặt, chấm trắng + nguồn truyện + phiên bản đổi chỗ; (d) cả hai app: sửa nút "Đọc từ đầu" (trước bị tắt nhầm) + thêm nút "Đã đọc" (QUY_TAC B31).
-- v1.1.11 (lượt 242): bìa điện thoại to; đồng bộ chương đã đọc + Theo dõi PC <-> điện thoại (B30).
+- v1.1.14 (lượt 245; lượt kế: 1.1.15): nhạc Drive 3 đường tải + quét lại bài lỗi + ước tính thời lượng MP3 + thanh tua không kẹt 100% (B33).
+- v1.1.13 (lượt 244): hủy "bấm Theo dõi = đọc tiếp"; khung đăng nhập; đè giữ (B32).
 
 ## 2. Việc còn lại (ưu tiên)
-00. Người dùng thử v1.1.12: biên dịch (Rust CHƯA biên dịch; nghi API `egui::Frame::popup`, `ScrollAreaOutput.state.offset`); thử PC (thanh tab, icon Mini ở Thanh phát, Cài đặt > Cấu hình, Đọc từ đầu, Đã đọc 2 cách) và Android (đè giữ 1,5 giây ở Khám phá / Theo dõi / Trình đọc / Thư viện; bấm truyện Theo dõi). Hỏi lại nếu "chương hiện tại" của nút Đã đọc phải hiểu khác (đang hiểu = chương mới nhất).
+00. Người dùng thử v1.1.14: build, xóa / quét lại Thư viện nhạc Drive, gửi ảnh: bài phát được chưa, tag, bìa, thanh tua. Nguyên văn: "tag tên bài và nghệ sĩ ch hiển thị đúng; ảnh bìa bài ch có; thanh tua k hoạt động, đứng ở 100%, 2 số đầu đuôi là 00". Nếu lỗi đỏ vẫn 403: lỗi nằm ở quyền chia sẻ file / hạn mức Drive (kiểm khóa API, chia sẻ "Bất kỳ ai có liên kết").
+0. (cũ) Người dùng thử v1.1.12: biên dịch (Rust CHƯA biên dịch; nghi API `egui::Frame::popup`, `ScrollAreaOutput.state.offset`); thử PC (thanh tab, icon Mini ở Thanh phát, Cài đặt > Cấu hình, Đọc từ đầu, Đã đọc 2 cách) và Android (đè giữ 1,5 giây ở Khám phá / Theo dõi / Trình đọc / Thư viện; bấm truyện Theo dõi). Hỏi lại nếu "chương hiện tại" của nút Đã đọc phải hiểu khác (đang hiểu = chương mới nhất).
 0d. Cập nhật Worker (worker.js mới), PC mở app 1.1.11, điện thoại APK 1.1.11: đọc một chương ở PC, mở Theo dõi trên điện thoại xem chấm đỏ -> xám; bật / tắt Theo dõi hai chiều. Chưa đồng bộ vị trí đọc dở trong chương.
 0c. Dựng APK 1.1.10: thử nút Back (chương -> truyện -> trang trước) và đè giữ 3 giây.
 0b. Người dùng báo Worker 404 mã 1042 trên điện thoại: kiểm biến WORKER_URL = https://justk-rs.ktdester238.workers.dev (Chưa xác minh). Dựng APK 1.1.9, kiểm 3 điểm B28.

@@ -103,12 +103,13 @@ fn why(r: reqwest::blocking::Response) -> (String, bool) {
     let body = r.text().unwrap_or_default();
     let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
     let reason = v["error"]["errors"][0]["reason"].as_str().unwrap_or("").to_string();
-    let msg = v["error"]["message"].as_str().unwrap_or("").chars().take(120).collect::<String>();
+    let mut msg = v["error"]["message"].as_str().unwrap_or("").chars().take(120).collect::<String>();
+    if reason.is_empty() && msg.is_empty() { msg = body.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().trim().chars().take(90).collect(); } // v1.1.14: Drive không nói lý do thì hiện đoạn nội dung nó trả về
     let rate = reason.to_lowercase().contains("ratelimit") || st == 429;
     (format!("Drive mã {st}: {} {}", if reason.is_empty() { "(không rõ lý do)" } else { &reason }, msg).trim().to_string(), rate)
 }
 
-fn fetch(c: &Client, url: &str, start: u64, n: u64) -> Option<Vec<u8>> {
+fn fetch_one(c: &Client, url: &str, start: u64, n: u64) -> Option<Vec<u8>> {
     for i in 0..4u64 {
         match c.get(url).header("Range", format!("bytes={}-{}", start, start + n - 1)).header("Accept-Encoding", "identity").send() {
             Ok(r) => {
@@ -128,6 +129,18 @@ fn fetch(c: &Client, url: &str, start: u64, n: u64) -> Option<Vec<u8>> {
     None
 }
 
+/// v1.1.14: thử lần lượt các đường tải (API có khóa, rồi đường tải công khai của Drive); bị chặn (403...) thì sang đường kế. Trả (dữ liệu, đường đã dùng được).
+fn fetch(c: &Client, urls: &[String], from: usize, start: u64, n: u64) -> Option<(Vec<u8>, usize)> {
+    for off in 0..urls.len() {
+        let ui = (from + off) % urls.len();
+        if let Some(d) = fetch_one(c, &urls[ui], start, n) {
+            if start == 0 { if let Some(m) = bad_head(&d) { set_err(&m); continue; } } // trang báo lỗi / cảnh báo thay vì nhạc: thử đường khác
+            return Some((d, ui));
+        }
+    }
+    None
+}
+
 /// v1.1.3: đầu file có đúng là nhạc không (fLaC, ID3, OggS, RIFF, ftyp, khung MP3 / AAC...). Sai thì trả đoạn chữ Drive gửi về (thường là báo lỗi) để người dùng thấy lý do.
 fn bad_head(b: &[u8]) -> Option<String> {
     let h = &b[..b.len().min(12)];
@@ -139,7 +152,7 @@ fn bad_head(b: &[u8]) -> Option<String> {
 }
 
 /// Nguồn đọc + tua được qua HTTP Range: giữ MỘT đoạn trong RAM (256 KB khi quét tag, 1 MB khi phát) và tải trước đoạn kế khi phát.
-pub struct HttpRange { c: Client, url: String, len: u64, pos: u64, start: u64, buf: Vec<u8>, chunk: u64, pre: bool, ahead: Option<(u64, JoinHandle<Option<Vec<u8>>>)> }
+pub struct HttpRange { c: Client, urls: Vec<String>, ui: usize, len: u64, pos: u64, start: u64, buf: Vec<u8>, chunk: u64, pre: bool, ahead: Option<(u64, JoinHandle<Option<(Vec<u8>, usize)>>)> }
 
 impl HttpRange {
     fn open(id: &str, scan: bool) -> io::Result<Self> {
@@ -152,10 +165,9 @@ impl HttpRange {
         let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| bad(&e.to_string()))?;
         let len: u64 = v["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
         if len == 0 { return Err(bad("Drive: không biết dung lượng file")); }
-        let url = format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}");
-        let mut s = Self { c, url, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None };
+        let urls = vec![format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}"), format!("https://drive.usercontent.google.com/download?id={id}&export=download&confirm=t"), format!("https://drive.google.com/uc?export=download&confirm=t&id={id}")];
+        let mut s = Self { c, urls, ui: 0, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None };
         s.load(0).map_err(|e| bad(&format!("{e} ({})", last_err())))?; // v1.1.3: đoạn đầu dùng luôn cho đọc tag / phát, không tải thêm
-        if let Some(m) = bad_head(&s.buf) { set_err(&m); return Err(bad(&m)); }
         Ok(s)
     }
 
@@ -163,14 +175,15 @@ impl HttpRange {
         let st = at / self.chunk * self.chunk;
         let want = self.chunk.min(self.len - st);
         let got = match self.ahead.take() { Some((s, h)) if s == st => h.join().ok().flatten(), _ => None };
-        let data = match got { Some(d) if !d.is_empty() => d, _ => fetch(&self.c, &self.url, st, want).ok_or_else(|| io::Error::new(io::ErrorKind::Other, "Drive: không tải được đoạn nhạc"))? };
+        let (data, ui) = match got { Some((d, u)) if !d.is_empty() => (d, u), _ => fetch(&self.c, &self.urls, self.ui, st, want).ok_or_else(|| io::Error::new(io::ErrorKind::Other, "Drive: không tải được đoạn nhạc"))? };
+        self.ui = ui;
         self.start = st;
         self.buf = data;
         if self.pre {
             let ns = st + self.chunk;
             if ns < self.len {
-                let (c, u, n) = (self.c.clone(), self.url.clone(), self.chunk.min(self.len - ns));
-                self.ahead = Some((ns, std::thread::spawn(move || fetch(&c, &u, ns, n))));
+                let (c, u, n, f) = (self.c.clone(), self.urls.clone(), self.chunk.min(self.len - ns), self.ui);
+                self.ahead = Some((ns, std::thread::spawn(move || fetch(&c, &u, f, ns, n))));
             }
         }
         Ok(())

@@ -329,3 +329,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - Android: khung đăng nhập điện thoại có ở CẢ Khám phá và Theo dõi; đã đăng nhập thì ẨN (không còn dòng "Đã đăng nhập website..." và nút Đăng xuất), chỉ báo "Đã đăng nhập." vài giây sau khi vừa đăng nhập. Khung đăng nhập hiện thì viên thuốc tiến độ tải KHÔNG vẽ (không chồng nhau).
 - Đè giữ làm mới (hold.rs): đếm từ lúc chạm ở đầu danh sách; tay trượt đi đâu cũng KHÔNG reset thanh tiến độ, chỉ nhấc tay mới hủy; đủ 1,5 giây là làm mới.
 - Cả hai app: bỏ vạch đen / viền đậm trước khung chương; chương đã đọc chỉ mờ đi, chương chưa đọc bình thường.
+
+## B33. Nhạc Drive: đọc lỗi không được nhớ, thanh tua (2026-12-10, v1.1.14, người dùng yêu cầu)
+- KHÔNG lấy tag từ tên file (người dùng không đổi tên file theo "Nghệ sĩ - Tên bài"): tag chỉ đọc từ metadata trong file; không đọc được thì giữ như cũ (tên bài = tên file, "Không rõ nghệ sĩ"). Thay vì đoán, bài Drive đọc lỗi (thời lượng 0) PHẢI được quét lại ở lần quét sau, không được nhớ mãi là "không có tag" (bổ sung B3.10; chỉ áp dụng bài Drive).
+- Bài Drive tải qua nhiều đường theo thứ tự; bị chặn (403...) thì sang đường kế. Thanh tua: chưa biết thời lượng thì thanh ở 0, không tua, số cuối `--:--`; không bao giờ hiện 100% giả.

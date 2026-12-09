@@ -40,11 +40,11 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs) -> 
         ui.label(RichText::new(p.pos_text.as_str()).size(12.0).color(pal.dim));
         ui.spacing_mut().slider_width = (ui.available_width() - 56.0).max(80.0);
         let dur = p.dur().max(1.0);
-        let mut v = p.pos.min(dur);
+        let mut v = if p.dur() > 1.0 { p.pos.min(dur) } else { 0.0 };
         let r = ui.add(Slider::new(&mut v, 0.0..=dur).show_value(false));
         if r.drag_stopped() || (r.changed() && !r.dragged()) { p.seek(v); }
         tip(r, "Kéo để tua tới vị trí khác trong bài");
-        let dt = p.cur_track().map(|t| t.dur_text.clone()).unwrap_or_default();
+        let dt = p.cur_track().map(|t| if t.dur > 1.0 { t.dur_text.clone() } else { "--:--".to_string() }).unwrap_or_default();
         ui.label(RichText::new(dt).size(12.0).color(pal.dim));
     });
     (expand, close)

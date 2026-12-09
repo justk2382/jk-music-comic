@@ -87,7 +87,7 @@ fn spawn_drive(fid: String, ctx: egui::Context, known: Vec<Track>) -> Receiver<S
         for it in items {
             let p = super::gdrive::track_path(&it);
             let t = match old.remove(&p) {
-                Some(t) if t.added == it.mtime && t.size == it.size => t,
+                Some(t) if t.added == it.mtime && t.size == it.size && t.dur > 0.0 => t, // v1.1.14: bài chưa đọc được (thời lượng 0, do Drive từng chặn) thì quét lại, không nhớ mãi là "không tag"
                 _ => {
                     changed = true;
                     let mut t = read_track_src(&p, super::gdrive::open_media(&p, true).ok(), it.size, it.mtime);
@@ -114,6 +114,29 @@ fn read_track(p: &Path) -> Track {
     let size = md.as_ref().map_or(0, |m| m.len());
     let added = md.and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
     read_track_src(p, File::open(p).ok().map(|f| Box::new(f) as Box<dyn MediaSource>), size, added)
+}
+
+/// v1.1.14: MP3 không khai thời lượng: đọc khung nhạc đầu tiên (sau thẻ ID3) lấy bitrate, thời lượng ~ (dung lượng - phần đầu) x 8 / bitrate. Đúng với CBR, gần đúng với VBR. 0 nếu không đọc được.
+fn mp3_estimate(p: &Path, size: u64) -> f32 {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut f) = super::gdrive::open_media(p, true) else { return 0.0 };
+    let mut h = [0u8; 10];
+    if f.read_exact(&mut h).is_err() { return 0.0; }
+    let mut at = 0u64;
+    if &h[..3] == b"ID3" { at = 10 + (((h[6] & 0x7f) as u64) << 21 | ((h[7] & 0x7f) as u64) << 14 | ((h[8] & 0x7f) as u64) << 7 | (h[9] & 0x7f) as u64) + if h[5] & 0x10 != 0 { 10 } else { 0 }; }
+    if at >= size || f.seek(SeekFrom::Start(at)).is_err() { return 0.0; }
+    let mut b = vec![0u8; 4096];
+    let n = f.read(&mut b).unwrap_or(0);
+    const V1L3: [u32; 15] = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+    const V2L3: [u32; 15] = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+    for i in 0..n.saturating_sub(4) {
+        if b[i] != 0xFF || b[i + 1] & 0xE0 != 0xE0 { continue; }
+        let (ver, layer, bi, sri) = ((b[i + 1] >> 3) & 3, (b[i + 1] >> 1) & 3, (b[i + 2] >> 4) as usize, (b[i + 2] >> 2) & 3);
+        if ver == 1 || layer != 1 || bi == 0 || bi >= 15 || sri == 3 { continue; } // chỉ MPEG layer III
+        let kbps = if ver == 3 { V1L3[bi] } else { V2L3[bi] };
+        return ((size.saturating_sub(at + i as u64)) as f32 * 8.0 / (kbps as f32 * 1000.0)).max(0.0);
+    }
+    0.0
 }
 
 fn read_track_src(p: &Path, src: Option<Box<dyn MediaSource>>, size: u64, added: u64) -> Track {
@@ -163,6 +186,7 @@ fn read_track_src(p: &Path, src: Option<Box<dyn MediaSource>>, size: u64, added:
             if let Some(m) = probed.metadata.get() { if let Some(r) = m.current() { grab(r.tags()); } }
         }
     }
+    if dur <= 0.0 && size > 0 && p.extension().and_then(|e| e.to_str()).map_or(false, |e| e.eq_ignore_ascii_case("mp3")) { dur = mp3_estimate(p, size); } // v1.1.14: MP3 không có Xing: ước tính theo dung lượng / bitrate
     if dur > 43200.0 { dur = 0.0; } // thời lượng > 12 giờ là dữ liệu hỏng: coi như không rõ
     if sr < 8000 { sr = 0; }
     if title.is_empty() { title = crate::core::nfc::nfc_vi(p.file_stem().and_then(|s| s.to_str()).unwrap_or("?")); }

@@ -214,7 +214,8 @@ impl Player {
     }
     pub fn seek(&mut self, t: f32) {
         let d = self.dur();
-        let t = if d > 1.0 { t.clamp(0.0, d - 0.5) } else { t.max(0.0) }; // không tua quá cuối bài
+        if d <= 1.0 { return; } // v1.1.14: chưa biết thời lượng thì không tua
+        let t = t.clamp(0.0, d - 0.5); // không tua quá cuối bài
         if self.ended { self.resume = t; self.pos = t; self.pos_text = fmt_time(t); return; } // chưa phát: chỉ nhớ, bấm Phát sẽ nghe từ đó
         let _ = self.tx.send(Cmd::Seek(t)); self.pos = t; self.pos_text = fmt_time(t);
     }
@@ -232,6 +233,8 @@ impl Player {
         if self.volume > 0.001 { self.mute_prev = self.volume; self.set_volume(0.0); } else { let v = if self.mute_prev > 0.02 { self.mute_prev } else { 0.5 }; self.set_volume(v); }
     }
     pub fn set_volume(&mut self, v: f32) { self.volume = v; let _ = self.tx.send(Cmd::Volume(if self.locked { 1.0 } else { v })); }
+    /// v1.1.14: tỉ lệ đã phát cho thanh tua; chưa biết thời lượng thì 0 (không kẹt ở 100%).
+    pub fn frac(&self) -> f32 { let d = self.dur(); if d > 1.0 { (self.pos / d).clamp(0.0, 1.0) } else { 0.0 } }
     pub fn dur(&self) -> f32 { self.cur.and_then(|i| self.tracks.get(i)).map(|t| t.dur).unwrap_or(0.0) }
     /// Đường dẫn bài kế đã gửi cho engine nối sẵn / chồng (Gapless / Crossfade); giao diện dùng để nạp sẵn ảnh bìa.
     pub fn preloaded_path(&self) -> Option<&Path> { self.preloaded.and_then(|j| self.tracks.get(j)).map(|t| t.path.as_path()) }

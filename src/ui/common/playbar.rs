@@ -122,10 +122,10 @@ fn compact(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, meta
     let sy = rect.bottom() - 20.0;
     let sr = Rect::from_center_size(pos2(rect.center().x, sy), vec2((rect.width() - 112.0).max(60.0), 8.0));
     let dur = p.dur().max(1.0);
-    let (resp, f) = slider(ui, "pb_seek", sr, p.pos / dur, pal, if seek_color { pal.accent } else { pal.text }, seek_color, Some(dur));
+    let (resp, f) = slider(ui, "pb_seek", sr, p.frac(), pal, if seek_color { pal.accent } else { pal.text }, seek_color, Some(dur));
     if resp.drag_stopped() || resp.clicked() { p.seek(f * dur); }
     let shown = if resp.dragged() { fmt_time(f * dur) } else { p.pos_text.clone() };
-    let dt = p.cur_track().map(|t| t.dur_text.clone()).unwrap_or_else(|| fmt_time(0.0));
+    let dt = p.cur_track().map(|t| if t.dur > 1.0 { t.dur_text.clone() } else { "--:--".to_string() }).unwrap_or_else(|| fmt_time(0.0));
     ui.painter().text(pos2(rect.left() + 14.0, sy), Align2::LEFT_CENTER, shown, plain(12.0), pal.dim);
     ui.painter().text(pos2(rect.right() - 14.0, sy), Align2::RIGHT_CENTER, dt, plain(12.0), pal.dim);
     false
@@ -215,14 +215,14 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, cen
     let nat_sr = Rect::from_center_size(pos2(cx, sy), vec2(sw, 8.0)); // vị trí tự nhiên của thanh tua: hai số thời gian bám vào đây, KHÔNG bám theo thanh tua đã dời / đổi dài
     let sr = fr.xf_w(nu, "b.seek", "f.seek", "Thanh phát: thanh tua (kéo chấm góc để đổi dài / ngắn)", nat_sr);
     let dur = p.dur().max(1.0);
-    let (resp, f) = slider(ui, "pb_seek", sr, p.pos / dur, pal, if seek_color { pal.accent } else { pal.text }, seek_color, Some(dur));
+    let (resp, f) = slider(ui, "pb_seek", sr, p.frac(), pal, if seek_color { pal.accent } else { pal.text }, seek_color, Some(dur));
     if resp.drag_stopped() || resp.clicked() { p.seek(f * dur); }
     let shown = if resp.dragged() { fmt_time(f * dur) } else { p.pos_text.clone() };
     let (tc, tcs) = fr.xf(nu, "b.tcur", "Thanh phát: số thời gian đầu", Rect::from_center_size(pos2(nat_sr.left() - 20.0 - 24.0, sy), vec2(48.0, 20.0)));
     crate::ui::common::theme::set_zone(fsb, nu.layout.get("f.fsbtime"));
     let tms = crate::ui::common::theme::show_times();
     if tms { ui.painter().text(pos2(tc.right(), tc.center().y), Align2::RIGHT_CENTER, shown, crate::ui::common::theme::plain(15.0 * tcs), pal.dim); }
-    let dt = p.cur_track().map(|t| t.dur_text.clone()).unwrap_or_else(|| fmt_time(0.0));
+    let dt = p.cur_track().map(|t| if t.dur > 1.0 { t.dur_text.clone() } else { "--:--".to_string() }).unwrap_or_else(|| fmt_time(0.0));
     let (td, tds) = fr.xf(nu, "b.tdur", "Thanh phát: số thời gian cuối", Rect::from_center_size(pos2(nat_sr.right() + 20.0 + 24.0, sy), vec2(48.0, 20.0)));
     if tms { ui.painter().text(pos2(td.left(), td.center().y), Align2::LEFT_CENTER, dt, crate::ui::common::theme::plain(15.0 * tds), pal.dim); }
     crate::ui::common::theme::set_fs(fsb);
