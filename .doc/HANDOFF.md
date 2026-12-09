@@ -1,7 +1,7 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v0.8.39 (lượt kế: 0.8.40): sửa lỗi build Android (wasapi_x chỉ Windows, thêm wasapi_x_stub.rs). Chưa biên dịch. Chờ người dùng chạy lại Actions android.
+- v0.8.40 (lượt kế: 0.8.41): Android: v0.8.39 biên dịch được (Actions #4), v0.8.40 sửa ký APK (keystore trong thư mục dự án). Chờ chạy lại android; chưa thử cài lên điện thoại.
 - v0.8.38 (lượt kế: 0.8.39): PC - lượt xem còn khi cuộn Khám phá (bổ sung `vw`, tải lại nếu cache lẫn), khung Lượt xem dưới bìa trong cửa sổ truyện, logo nguồn truyện PNG trong suốt (bỏ ô nền trắng). Chưa biên dịch. v0.8.37: Android A1.
 
 ## 2. Việc còn lại
@@ -15,7 +15,7 @@ Yêu cầu gốc: dựng lại code app cũ sang Rust, nhẹ như MotlySCL; chat
 ## 3. Lỗi / nghi vấn đang mở
 - Chưa biên dịch v0.8.27-0.8.38. Nghi API: lofty 0.22, windows-sys 0.59, image 0.25, egui 0.33, `windows` 0.54, rodio 0.20.
 - Nghi: truyện thật sự không có lượt xem (website không trả) sẽ không hiện số; HentaiVN không có lượt xem. Danh sách nhớ lẫn có thể gây tải lại mỗi lần nếu đuôi danh sách luôn rỗng (Chưa xác minh).
-- Android: Actions #3 lỗi do wasapi_x (đã sửa v0.8.39). Nghi còn: cpal/oboe, `directories`, mã Windows khác; cần log Actions mới.
+- Android: Mã Android biên dịch được; lỗi ký APK đã sửa v0.8.40 (chưa xác minh). Nghi còn: cpal/oboe, `directories`, mã Windows khác; cần log Actions mới.
 - Ghi tag / bìa vào bài đang phát bị Windows khóa => báo lỗi.
 - Cách đếm phiên bản (B6 Z tối đa 20) Cần người dùng xác nhận.
 

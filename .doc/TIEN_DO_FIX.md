@@ -1638,3 +1638,8 @@
 - Ảnh hưởng CPU / RAM: không (không đổi bản PC).
 - Cách hoàn tác: zip V0_8_38.
 
+### 2026-12-09 - v0.8.40: sửa ký APK Android (GitHub Actions)
+- Kết quả #4: mã Rust BIÊN DỊCH THÀNH CÔNG (v0.8.39 đã sửa đúng), chỉ lỗi ký APK: Cargo.toml `path = "$HOME/..."` không được cargo-apk thay `$HOME`, ghép thành đường dẫn sai.
+- Sửa: keystore tạo ngay thư mục dự án (`debug.keystore`, android.yml) và Cargo.toml `path = "debug.keystore"`. Cargo.toml / Cargo.lock 0.8.40.
+- Kiểm thử: chưa chạy Actions bản này. Ảnh hưởng CPU / RAM: không.
+- Việc còn lại: chạy lại android; nếu ra APK thì thử cài điện thoại, rồi A2.

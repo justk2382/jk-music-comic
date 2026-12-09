@@ -1,6 +1,6 @@
 [package]
 name = "justk-rs"
-version = "0.8.39"
+version = "0.8.40"
 edition = "2021"
 description = "JUST.K RS - nghe nhac + doc truyen (Rust native)"
 
@@ -54,7 +54,7 @@ label = "just.k"
 [package.metadata.android.application.activity]
 config_changes = "orientation|keyboardHidden|screenSize"
 [package.metadata.android.signing.release]
-path = "$HOME/.android/debug.keystore"
+path = "debug.keystore"
 keystore_password = "android"
 
 [profile.dev]
