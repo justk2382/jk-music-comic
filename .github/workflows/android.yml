@@ -14,7 +14,7 @@ jobs:
       - name: Khoa ky APK (co dinh trong repo; chi tao neu thieu)
         run: |
           [ -f debug.keystore ] || keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-      - name: "Dung APK (WORKER_URL: Worker lay truyen, v0.8.56)"
+      - name: "Dung APK (WORKER_URL: Worker lay truyen, v0.8.57)"
         env:
           JUSTK_WORKER_URL: ${{ vars.WORKER_URL }}
         run: cargo apk build --release --lib

@@ -137,12 +137,16 @@ fn decode(b: &[u8]) -> Option<ColorImage> {
 
 fn download(url: &str) -> Option<Vec<u8>> {
     if !url.starts_with("https://") { return None; }
-    let r = api::get_req(url).header("Referer", format!("{}/", if url.starts_with(super::src::HVN_HOST) { super::src::HVN_HOST.to_string() } else { api::host() })).header("Accept", "image/jpeg,image/png,image/webp,*/*;q=0.5").timeout(Duration::from_secs(20)).send().ok()?;
-    if !r.status().is_success() { return None; }
-    let b = r.bytes().ok()?;
+    let r = api::get_req(url).header("Referer", format!("{}/", if url.starts_with(super::src::HVN_HOST) { super::src::HVN_HOST.to_string() } else { api::host() })).header("Accept", "image/jpeg,image/png,image/webp,*/*;q=0.5").timeout(Duration::from_secs(20)).send().ok();
+    let b = match r { Some(r) if r.status().is_success() => r.bytes().ok()?.to_vec(), _ => via_worker(url)? }; // v0.8.56: Android: bìa HentaiVN qua Worker
     if b.len() > 12_000_000 { return None; }
-    Some(b.to_vec())
+    Some(b)
 }
+
+#[cfg(not(windows))]
+fn via_worker(url: &str) -> Option<Vec<u8>> { crate::platform::proxy::img_hvn(url) } // bìa HentaiVN có thể ở máy chủ ảnh riêng nên không lọc theo tên miền
+#[cfg(windows)]
+fn via_worker(_url: &str) -> Option<Vec<u8>> { None }
 
 /// v0.6.1: nạp sẵn: chưa có trên đĩa thì tải + thu nhỏ + lưu, không trả ảnh.
 fn prefetch(key: u64, url: &str) { if !cache::cover_file(key).exists() { let _ = fetch_save(key, url); } }

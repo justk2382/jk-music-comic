@@ -1768,3 +1768,11 @@
 - Kiểm thử: PyYAML đọc android.yml OK sau sửa. Rust vẫn CHƯA biên dịch. Ảnh hưởng CPU / RAM: không.
 - File: .github/workflows/android.yml, Cargo.toml / Cargo.lock 0.8.56, .doc/{TIEN_DO_FIX,HANDOFF,BAN_DO_APP}.md.
 - Việc kế: chạy lại workflow android, dựng APK, thử Khám phá / Theo dõi (xem HANDOFF).
+
+
+## 2026-12-09 - v0.8.57: HentaiVN trên Android chưa hiện truyện (Góc Truyện đã hiện)
+- Người dùng: Góc Truyện hiện OK; HentaiVN chưa hiện truyện. Chưa có ảnh lỗi nên nguyên nhân CHƯA xác minh; nghi: Cloudflare chặn Worker, hoặc tải thẳng trả trang thử thách không có chữ "Just a moment", hoặc ảnh bìa bị chặn Referer.
+- Sửa (phòng nhiều nguyên nhân): (1) comic/hvn.rs `get`: chỉ nhận trang tải thẳng khi không có dấu hiệu thử thách và đủ dài, ngược lại đi qua Worker; (2) worker_core.js `hvn`: header giống Chrome, thử `www.hentaivnx.com` rồi `hentaivnx.com`, nhận trang nếu có `<figure`, báo lý do rõ khi bị chặn (vd "Cloudflare thử thách (mã 403)"); (3) Worker `/img?h=hvn` gắn Referer hentaivnx; platform/proxy.rs `img_hvn`; covers.rs `download` và hvn.rs `page_bytes` lùi về Worker khi tải thẳng lỗi (chỉ không-Windows). Sinh lại worker.js.
+- Kiểm thử: `node --check` worker.js OK; Rust CHƯA biên dịch. Ảnh hưởng CPU / RAM: không (chỉ khi tải thẳng lỗi mới gọi Worker, ở luồng nền).
+- Việc kế: người dùng deploy Worker mới, dựng APK 0.8.57, mở HentaiVN; nếu vẫn trống gửi ảnh dòng chữ lỗi (cho biết Worker bị Cloudflare chặn hay không). Nếu bị chặn hẳn thì cần hướng khác (Chưa xác minh).
+- File: src/comic/{hvn,covers}.rs, src/platform/proxy.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml / Cargo.lock, android.yml, .doc/*.

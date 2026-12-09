@@ -26,3 +26,12 @@ pub fn run(host: &str, path: &str, body: Option<String>) -> Result<String, Strin
     let t = r.text().map_err(|e| format!("Worker: {e}"))?;
     if st.is_success() { Ok(t) } else { Err(format!("Worker mã {}: {}", st.as_u16(), t.chars().take(160).collect::<String>())) }
 }
+
+/// v0.8.56: tải ảnh HentaiVN qua Worker (/img, Referer hentaivnx) khi tải thẳng bị chặn. Gọi từ luồng nền.
+pub fn img_hvn(u: &str) -> Option<Vec<u8>> {
+    let w = worker().ok()?;
+    let r = api::client().get(format!("{w}/img?h=hvn&u={}", enc(u))).timeout(std::time::Duration::from_secs(30)).send().ok()?;
+    if !r.status().is_success() { return None; }
+    let b = r.bytes().ok()?;
+    if b.len() > 12_000_000 { None } else { Some(b.to_vec()) }
+}

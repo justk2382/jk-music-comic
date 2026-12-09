@@ -13,7 +13,7 @@ fn enc(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"
 fn get(path: &str, web_only: bool) -> Result<String, String> {
     if !web_only {
         let r = api::client().get(format!("{HOST}{path}")).header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36").header("Accept", "text/html,*/*;q=0.8").header("Accept-Language", "vi,en;q=0.8").send();
-        if let Ok(r) = r { if r.status().is_success() { if let Ok(t) = r.text() { if !t.contains("Just a moment") { return Ok(t); } } } }
+        if let Ok(r) = r { if r.status().is_success() { if let Ok(t) = r.text() { if !t.contains("Just a moment") && !t.contains("challenge-platform") && t.len() > 1500 { return Ok(t); } } } }
     }
     crate::platform::webfetch::fetch(HOST, path)
 }
@@ -146,5 +146,7 @@ pub fn page_bytes(url: &str) -> Result<Vec<u8>, String> {
             Err(e) => last = e.without_url().to_string(),
         }
     }
+    #[cfg(not(windows))]
+    if let Some(b) = crate::platform::proxy::img_hvn(url) { return Ok(b); } // v0.8.56: Android: qua Worker khi tải thẳng bị chặn
     Err(last)
 }

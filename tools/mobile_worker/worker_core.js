@@ -37,21 +37,27 @@ async function proxy(req, url) {
   return new Response("Không kết nối được website (" + errs.join("; ") + ")", { status: 502 });
 }
 
-async function hvn(req, url) { // v0.8.55: app Rust Android lấy trang HentaiVN qua Worker (chỉ đúng tên miền này, chỉ GET)
+async function hvn(req, url) { // v0.8.56: thử 2 tên miền + header giống Chrome; báo rõ lý do khi bị chặn
   const path = url.searchParams.get("path") || "";
   if (!path.startsWith("/") || path.startsWith("//") || path.length > 800) return new Response("Đường dẫn không hợp lệ", { status: 400 });
-  try {
-    const r = await fetch("https://www.hentaivnx.com" + path, { headers: { "User-Agent": UA, "Accept": "text/html,*/*;q=0.8", "Accept-Language": "vi,en;q=0.8", "Referer": "https://www.hentaivnx.com/" } });
-    const t = await r.text();
-    if (!r.ok || t.includes("Just a moment")) return new Response("HentaiVN chặn (mã " + r.status + ")", { status: 502 });
-    return new Response(t, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
-  } catch (e) { return new Response("HentaiVN: mạng lỗi", { status: 502 }); }
+  const H = { "User-Agent": UA, "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8", "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8", "Referer": "https://www.hentaivnx.com/", "Sec-Fetch-Dest": "document", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Site": "same-origin", "Upgrade-Insecure-Requests": "1", "sec-ch-ua": '"Chromium";v="124", "Google Chrome";v="124"', "sec-ch-ua-mobile": "?0", "sec-ch-ua-platform": '"Windows"' };
+  let why = "";
+  for (const h of ["https://www.hentaivnx.com", "https://hentaivnx.com"]) {
+    try {
+      const r = await fetch(h + path, { headers: H, redirect: "follow" });
+      const t = await r.text();
+      if (/Just a moment|cf-chl|challenge-platform|Attention Required/i.test(t.slice(0, 6000)) && !t.includes("<figure")) { why = "Cloudflare thử thách (mã " + r.status + ")"; continue; }
+      if (!r.ok && !t.includes("<figure")) { why = "mã " + r.status; continue; }
+      return new Response(t, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+    } catch (e) { why = "mạng lỗi"; }
+  }
+  return new Response("HentaiVN chặn Worker: " + why, { status: 502 });
 }
 
 async function image(url) {
   let u; try { u = new URL(url.searchParams.get("u") || ""); } catch (e) { return new Response("Ảnh không hợp lệ", { status: 400 }); }
   if (u.protocol !== "https:" || /^(localhost|\d+\.\d+\.\d+\.\d+|\[)/.test(u.hostname)) return new Response("Ảnh không hợp lệ", { status: 400 });
-  const r = await fetch(u.href, { headers: { "User-Agent": UA, "Referer": (okHost || HOSTS[0]) + "/", "Accept": "image/avif,image/webp,image/*,*/*;q=0.8" } });
+  const r = await fetch(u.href, { headers: { "User-Agent": UA, "Referer": url.searchParams.get("h") === "hvn" ? "https://www.hentaivnx.com/" : (okHost || HOSTS[0]) + "/", "Accept": "image/avif,image/webp,image/*,*/*;q=0.8" } });
   const ct = (r.headers.get("content-type") || "").toLowerCase();
   if (!r.ok || !ct.startsWith("image/")) return new Response("Không tải được ảnh", { status: 502 });
   return new Response(r.body, { headers: { "content-type": ct, "cache-control": "public, max-age=86400" } });

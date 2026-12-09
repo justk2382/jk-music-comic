@@ -1,14 +1,15 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v0.8.56 (lượt kế: 0.8.57): sửa lỗi YAML android.yml dòng 17 (workflow Android chạy lại được). Mã Rust không đổi.
+- v0.8.57 (lượt kế: 0.8.58): HentaiVN Android: Worker thử 2 tên miền + header Chrome, ảnh bìa / trang lùi qua Worker; chưa biên dịch.
+- v0.8.56: sửa lỗi YAML android.yml dòng 17.
 - v0.8.55: Android lấy truyện qua Worker (Khám phá / Theo dõi); chưa biên dịch.
 - v0.8.54: 4 chấm trang bên trái ô Tìm nhanh (Android). v0.8.50: tự cập nhật (platform/update.rs, debug.keystore cố định).
 
 ## 2. Việc còn lại (ưu tiên)
-0. Người dùng: chạy lại workflow android (không còn lỗi dòng 17).
+0. Người dùng: deploy Worker mới, dựng APK 0.8.57, mở HentaiVN (Khám phá / Theo dõi); nếu trống gửi ảnh dòng lỗi.
 1. Người dùng: đảm bảo biến GitHub WORKER_URL đã có; deploy Worker mới (deploy_worker.yml tự chạy khi push, hoặc dán tools/mobile_worker/worker.js lên Cloudflare); dựng APK 0.8.55; mở Khám phá / Theo dõi, gửi ảnh.
-2. Nếu Góc Truyện báo "Worker mã ..." hoặc HentaiVN vẫn lỗi: xin ảnh lỗi, xem Worker có bị Cloudflare chặn (Chưa xác minh).
+2. HentaiVN vẫn trống: xin ảnh dòng lỗi ("HentaiVN chặn Worker: ..."); nếu Cloudflare chặn hẳn thì cần hướng khác (Chưa xác minh). Góc Truyện đã hiện OK (người dùng xác nhận).
 3. A2: chỉnh từng trang màn dọc (Thư viện, Khám phá lưới 2-3 cột, Theo dõi lưới 2 cột, Đang phát).
 4. Android: đăng nhập / Theo dõi qua tài khoản (cần cách thay trình duyệt nhúng), A4 âm thanh nền, A5 Drive (chờ khóa API).
 5. PC: chip cảm xúc chưa tự tăng; "Áp dụng lời này" chưa kiểm tra.
