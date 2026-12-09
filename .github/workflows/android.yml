@@ -22,5 +22,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          cp target/release/apk/*.apk justk_rs.apk
+          ls -la target/release/apk/
+          F=target/release/apk/justk_rs.apk; [ -f "$F" ] || F=$(ls target/release/apk/*.apk | head -n1)
+          cp "$F" justk_rs.apk
           gh release create "v$V" justk_rs.apk --title "v$V" --notes "Ban Android v$V" --latest || gh release upload "v$V" justk_rs.apk --clobber

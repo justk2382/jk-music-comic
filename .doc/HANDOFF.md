@@ -1,7 +1,8 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v0.8.50 (lượt kế: 0.8.51): Android TỰ CẬP NHẬT (platform/update.rs + Releases + khóa ký cố định debug.keystore + quyền INTERNET); chưa biên dịch. Lần đầu người dùng phải GỠ app cũ rồi cài lại (khóa ký đổi).
+- v0.8.51 (lượt kế: 0.8.52): sửa bước đăng Releases (cp lỗi do nhiều file APK); dựng APK v0.8.50 đã THÀNH CÔNG.
+- v0.8.50: Android TỰ CẬP NHẬT (platform/update.rs + Releases + khóa ký cố định debug.keystore + quyền INTERNET); chưa biên dịch. Lần đầu người dùng phải GỠ app cũ rồi cài lại (khóa ký đổi).
 - v0.8.49: sửa lỗi đen màn hình sau tắt / mở máy (runner.rs suspended / resumed tạo lại bề mặt); thanh tìm liền khối với thanh trạng thái (app.rs and_t); chưa biên dịch.
 - v0.8.48: Android bỏ thanh tab, chỉ còn ô tìm + logo nguồn (B23); vuốt ngang đổi trang; chưa biên dịch.
 - v0.8.47: giảm dải trống thừa phía trên (app.rs). v0.8.46: thanh tab / thanh phát gọn (ảnh: đúng).

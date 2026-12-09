@@ -1713,3 +1713,9 @@
 - Kiểm thử: CHƯA biên dịch. Nghi API: jni 0.21 (from_raw, call_method), android-activity 0.6 (vm_as_ptr, activity_as_ptr), egui 0.33 Area::anchor. option_env GITHUB_REPOSITORY chỉ có khi dựng bằng Actions.
 - Ảnh hưởng CPU / RAM: một yêu cầu mạng lúc mở app; không tính nặng.
 - Việc kế: chỉnh bố cục từng trang cho màn dọc.
+
+
+### 2026-12-09 - v0.8.51: sửa bước đăng Releases (android.yml)
+- Ảnh người dùng: dựng APK xong (cargo apk build OK, 1m37s) nhưng bước đăng Releases lỗi `cp: target 'justk_rs.apk': No such file or directory`. Nguyên nhân: dấu * khớp từ 2 file APK trở lên nên `cp` coi file cuối là thư mục đích.
+- Sửa: in danh sách file; chọn đúng `justk_rs.apk`, thiếu thì lấy file .apk đầu tiên. Chỉ đổi workflow + Cargo.toml / Cargo.lock 0.8.51. Mã app không đổi.
+- Kiểm thử: CHƯA chạy lại workflow. Nếu còn lỗi, xem dòng `ls -la` trong nhật ký để biết tên file thật.
