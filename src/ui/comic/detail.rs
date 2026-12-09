@@ -12,6 +12,7 @@ const GAP: f32 = 12.0;
 const COL_GAP: f32 = 18.0;
 const LEFT_W: f32 = 272.0;
 const BTN_H: f32 = 30.0;
+const VW_H: f32 = 26.0; // v0.8.38: khung lượt xem dưới bìa
 const CH_W: f32 = 170.0;
 const CH_H: f32 = 34.0;
 const CH_GAP: f32 = 6.0;
@@ -135,9 +136,10 @@ impl DetailWin {
         let url = if it.cover.is_empty() { det.map_or(String::new(), |d| d.cover.clone()) } else { it.cover.clone() };
         let tex = covers.get_big(&url).or_else(|| covers.get(&url)); // v0.7.11: bìa lớn nét; chưa xong thì tạm dùng bìa lưới
         let ar = tex.as_ref().map_or(1.5, |t| { let s = t.size_vec2(); (s.y / s.x.max(1.0)).clamp(1.0, 2.2) }); // v0.7.11: đúng tỉ lệ ảnh thật (trước: cố định 170% nên bị cắt / phóng to)
-        let cover_h = (cu.dcv * ar).min((avail - 8.0 - 2.0 * BTN_H - 6.0).max(120.0));
+        let vwh = if it.vw.is_empty() { 0.0 } else { VW_H + 6.0 };
+        let cover_h = (cu.dcv * ar).min((avail - 8.0 - 2.0 * BTN_H - 6.0 - vwh).max(120.0));
         let cover_w = cover_h / ar;
-        let left_h = cover_h + 8.0 + 2.0 * BTN_H + 6.0;
+        let left_h = cover_h + 8.0 + 2.0 * BTN_H + 6.0 + vwh;
 
         let title = det.map_or(it.title.clone(), |d| if d.title.is_empty() { it.title.clone() } else { d.title.clone() });
         let tg = p.layout(title, bold(20.0 * f), pal.text, rw);
@@ -183,10 +185,18 @@ impl DetailWin {
         // ---- cột trái: bìa + nút
         let cv = Rect::from_min_size(pos2(inner.left(), top), vec2(cover_w, cover_h));
         paint_cover(ui, cv, tex, 12.0, pal);
+        if vwh > 0.0 { // khung lượt xem (icon mắt + số) ngay dưới bìa
+            let vr = Rect::from_min_size(pos2(cv.left(), cv.bottom() + 6.0), vec2(cover_w, VW_H));
+            p.rect_filled(vr, 8.0, tint);
+            p.rect_stroke(vr, 8.0, Stroke::new(1.0, pal.line), egui::StrokeKind::Inside);
+            p.text(pos2(vr.right() - 10.0, vr.center().y), Align2::RIGHT_CENTER, "Lượt xem", plain(11.0), dim);
+            super::explore::views(&p, vr.left() + 10.0, vr.center().y + 8.0, &it.vw, 1.2);
+            tip(ui.interact(vr, ui.id().with("cm_det_vw"), Sense::hover()), "Số lượt xem của truyện");
+        }
         let mut btns: Vec<(&str, &str, Ic, bool, bool)> = vec![("fav", if fav { "Đang theo dõi" } else { "Theo dõi" }, Ic::Heart(fav), fav, true)];
         if n > 0 { btns.push(("read", "Đọc từ đầu", Ic::None, false, false)); }
         btns.push(("cmt", "Bình luận", Ic::None, self.cmt.open, true));
-        let mut y = cv.bottom() + 8.0;
+        let mut y = cv.bottom() + 8.0 + vwh;
         let mut i = 0;
         while i < btns.len() { // xếp hàng kiểu flex-wrap: các nút chia đều chỗ thừa
             let (mut j, mut used) = (i, 0.0f32);

@@ -450,3 +450,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v0.8.35) Logo nguồn truyện trên thanh tab (COMIC): ẢNH logo thật src/ui/common/logos/{goc,hvn}.png (nhúng exe), nạp texture một lần ở src/ui/common/src_logo.rs; vẽ / bấm đổi nguồn ở tabbar.rs.
 
 - (v0.8.37) Android: src/lib.rs (android_main), platform/runner.rs `run_android`, .github/workflows/android.yml, Cargo.toml [package.metadata.android].
+
+- (v0.8.38) Lượt xem: src/ui/comic/explore.rs (`poll` bổ sung `vw`, `start` tải lại nếu cache lẫn), src/ui/comic/detail.rs (khung Lượt xem dưới bìa, `VW_H`); logo trong suốt: src/ui/common/logos/*.png + tabbar.rs.

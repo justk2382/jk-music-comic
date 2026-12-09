@@ -1624,3 +1624,17 @@
 - Kết quả: CHƯA biên dịch (máy Claude không có cargo / NDK). Bản PC không đổi hành vi (chỉ đổi gốc crate). Nghi vấn: biên dịch Android có thể lỗi vì mã dùng nhiều thứ Windows (rodio/cpal Android, `directories` trên Android, `wry`/`windows` đã gate theo Windows); cargo-apk release + khóa debug Chưa xác minh.
 - Chưa làm (A2): bố cục chạm; thư mục dữ liệu Android; âm thanh nền (A4).
 - Ảnh hưởng CPU / RAM: bản PC không đổi.
+
+## 2026-12-08 - v0.8.38: Lượt xem khi cuộn, khung lượt xem trong cửa sổ truyện, logo trong suốt
+- Việc: (1) Truyện tải thêm / nhớ từ bản cũ không có lượt xem: `explore.rs` bổ sung `vw` cho truyện trùng đã nhớ, và nếu danh sách nhớ bị lẫn (đầu có, đuôi không) thì tải lại từ đầu một lần. (2) `detail.rs`: thêm khung "Lượt xem" (icon mắt + số) ngay dưới bìa, có tooltip; bìa tự thu nhỏ chút để vừa. (3) Logo nguồn truyện (goc.png, hvn.png): nền trong suốt, có viền trắng mảnh làm sẵn trong ảnh; `tabbar.rs` bỏ ô nền trắng, logo cao 28 px.
+- Kết quả: CHƯA biên dịch (máy Claude không có cargo). Chưa thử tay.
+- Còn lại: người dùng thử Khám phá (cuộn xuống vẫn có lượt xem; lần đầu có thể tự tải lại danh sách), mở cửa sổ truyện xem khung lượt xem, xem logo trên thanh tab.
+- Ảnh hưởng CPU / RAM: không đổi đáng kể (khung lượt xem vẽ 1 hình chữ nhật + 1 dòng chữ; logo nhỉnh hơn vài KB). Tính nặng mới: không có.
+
+### 2026-12-09 - v0.8.39: sửa lỗi build Android (GitHub Actions #3)
+- Lỗi: `E0433` + 4 lỗi `use windows::...` ở audio/wasapi_x.rs vì mod này không bọc theo Windows nên Android không biên dịch được (thư viện `windows` chỉ có trên Windows).
+- Sửa: audio/mod.rs chỉ nạp wasapi_x.rs khi `cfg(windows)`; hệ khác nạp audio/wasapi_x_stub.rs (open luôn báo lỗi, engine tự dùng đầu ra Shared). Cargo.toml 0.8.39.
+- Kiểm thử: CHƯA biên dịch được trong phiên (không có Android NDK); chỉ khớp log Actions (5 lỗi = 5 dòng `use windows::`). Có thể còn lỗi khác lộ ra sau khi 5 lỗi này hết: gửi log mới.
+- Ảnh hưởng CPU / RAM: không (không đổi bản PC).
+- Cách hoàn tác: zip V0_8_38.
+

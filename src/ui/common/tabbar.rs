@@ -101,13 +101,12 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
         let goc = cur() == Src::Goc;
         // v0.8.35: dùng ẢNH logo thật người dùng gửi (src_logo.rs), cao 24 px, rộng theo tỉ lệ ảnh; nền sáng để logo rõ ở mọi chủ đề
         let tex = super::src_logo::get(ctx, goc);
-        let w = tex.as_ref().map(|t| { let s = t.size_vec2(); 24.0 * s.x / s.y }).unwrap_or(40.0);
+        let w = tex.as_ref().map(|t| { let s = t.size_vec2(); 28.0 * s.x / s.y }).unwrap_or(40.0); // v0.8.38: logo PNG trong suốt có viền trắng mảnh, không còn ô nền trắng
         let r = Rect::from_center_size(pos2(x - 16.0 - (w + 8.0) * 0.5, cy), vec2(w + 8.0, 26.0));
         let resp = ui.interact(r, ui.id().with("src_btn"), Sense::click());
         let p = ui.painter();
-        p.rect_filled(r, 6.0, Color32::from_rgba_unmultiplied(255, 255, 255, 215));
         if let Some(t) = &tex {
-            p.image(t.id(), Rect::from_center_size(r.center(), vec2(w, 24.0)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            p.image(t.id(), Rect::from_center_size(r.center(), vec2(w, 28.0)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
         }
         if resp.hovered() { p.rect_stroke(r.expand(2.0), 8.0, Stroke::new(1.5, pal.text), egui::StrokeKind::Outside); }
         if tip(resp, if goc { "Nguồn truyện: Góc Truyện Tranh (bấm hoặc Tab: đổi sang HentaiVN)" } else { "Nguồn truyện: HentaiVN (bấm hoặc Tab: đổi sang Góc Truyện Tranh)" }).clicked() { set(if goc { Src::Hvn } else { Src::Goc }); }

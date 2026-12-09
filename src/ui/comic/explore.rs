@@ -73,6 +73,8 @@ impl ExplorePage {
     fn start(&mut self) {
         self.started = true;
         match cache::load_list() {
+            // v0.8.38: danh sách nhớ từ bản cũ (đầu có lượt xem, đuôi không) thì tải lại từ đầu một lần
+            Some((v, _, _)) if v.len() > 40 && v.first().map_or(false, |i| !i.vw.is_empty()) && v.last().map_or(false, |i| i.vw.is_empty()) => self.request(0, false),
             Some((v, age, next)) => { self.saved_n = v.len(); self.items = v; self.next = next; self.more = true; let _ = age; self.request(0, true); }
             None => self.request(0, false),
         }
@@ -98,7 +100,10 @@ impl ExplorePage {
             } else {
                 let mut have: HashSet<String> = self.items.iter().map(|i| i.id.clone()).collect();
                 let mut add = 0;
-                for it in pg.items { if have.insert(it.id.clone()) { self.items.push(it); add += 1; } }
+                for it in pg.items {
+                    if have.insert(it.id.clone()) { self.items.push(it); add += 1; }
+                    else if !it.vw.is_empty() { if let Some(o) = self.items.iter_mut().find(|x| x.id == it.id && x.vw.is_empty()) { o.vw = it.vw.clone(); } } // v0.8.38: truyện đã nhớ từ bản cũ chưa có lượt xem thì bổ sung
+                }
                 self.next = res.page + res.np.max(1);
                 self.more = pg.more;
                 if add == 0 { self.empt += 1; if self.empt >= 3 { self.more = false; } } else { self.empt = 0; }

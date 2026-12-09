@@ -952,3 +952,5 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 | Nút Tìm bìa Online (trước là "Tìm Online") | Tìm ảnh bìa trên Apple Music và Deezer rồi chọn ghi vào file |
 | Mục ReplayGain (thu gọn) | Bấm để mở / đóng hai ô Gain và Peak |
 - (v0.8.30) Bình luận: nút cảm xúc đã chọn hiện ICON (tooltip "Bạn đã chọn: <tên> (bấm để đổi hoặc gỡ)"), không hiện chữ. Tùy chỉnh: Trình đọc > Bình luận > Cỡ chữ = "Cỡ chữ bình luận ở cuối mỗi chương trong Trình đọc (70-200%)".
+
+- (v0.8.38) Cửa sổ truyện > khung Lượt xem dưới bìa: "Số lượt xem của truyện".
