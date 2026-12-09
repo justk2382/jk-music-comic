@@ -310,6 +310,7 @@ impl ExplorePage {
             let r = ui.add(egui::TextEdit::singleline(&mut self.paste).desired_width(f32::INFINITY).font(plain(12.0)).hint_text("Dán lệnh cURL vào đây, tự lưu"));
             if r.changed() && !self.paste.trim().is_empty() { let t = self.paste.clone(); self.apply_paste(&t); }
         });
+        super::phone_login::pc_box(ui, pal); // v1.1.7: tạo mã 8 số đăng nhập điện thoại
     }
 }
 

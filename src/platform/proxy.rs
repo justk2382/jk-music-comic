@@ -2,14 +2,7 @@
 //! v0.8.55: dựng theo cách điện thoại của app cũ (tools/mobile_worker/worker_core.js `proxy`).
 use crate::comic::api;
 
-const BUILD_URL: Option<&str> = option_env!("JUSTK_WORKER_URL");
-
-fn worker() -> Result<String, String> {
-    let f = std::fs::read_to_string(crate::core::paths::data_dir().join("worker_url.txt")).unwrap_or_default();
-    let u = f.trim().trim_end_matches('/').to_string();
-    let u = if u.starts_with("https://") { u } else { BUILD_URL.unwrap_or("").trim().trim_end_matches('/').to_string() };
-    if u.starts_with("https://") { Ok(u) } else { Err("chưa khai báo địa chỉ Worker (biến WORKER_URL trên GitHub, rồi dựng lại APK)".to_string()) }
-}
+fn worker() -> Result<String, String> { super::link::worker() }
 
 fn enc(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{:02X}", b) }).collect() }
 
@@ -20,7 +13,8 @@ pub fn run(host: &str, path: &str, body: Option<String>) -> Result<String, Strin
     let route = if host.contains("hentaivnx") { "/api/h" } else { "/api/p" };
     let url = format!("{w}{route}?path={}", enc(path));
     let c = api::client();
-    let rb = match body { Some(b) => c.post(&url).header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8").body(b), None => c.get(&url) };
+    let mut rb = match body { Some(b) => c.post(&url).header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8").body(b), None => c.get(&url) };
+    let j = api::jwt(); if !j.is_empty() { rb = rb.header("x-auth", j); } // v1.1.7: mã đăng nhập (từ PC) để Worker gọi website như người đã đăng nhập
     let r = rb.timeout(std::time::Duration::from_secs(30)).send().map_err(|e| format!("Worker: {}", e.without_url()))?;
     let st = r.status();
     let t = r.text().map_err(|e| format!("Worker: {e}"))?;

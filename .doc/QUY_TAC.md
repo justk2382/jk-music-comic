@@ -299,3 +299,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B25. Nhạc Google Drive (2026-12-09, người dùng yêu cầu; A5)
 - Điện thoại ít dung lượng: nghe TRỰC TUYẾN từ thư mục Drive chia sẻ công khai bằng khóa Drive API, KHÔNG lưu file nhạc về máy (chỉ cache danh sách bài + bìa thu nhỏ theo B3.8). Code: src/library/gdrive.rs. Bài Drive: `gd://<fileId>/<tên>`; không soi phổ / không sửa tag (Cần tải cả file).
 - Khóa Drive KHÔNG ghi vào mã nguồn / tài liệu (zip đưa lên GitHub): PC nhập ở Cài đặt > Thư viện nhạc; Android lấy từ Secret DRIVE_KEY và Variable DRIVE_FOLDER lúc dựng APK.
+
+## B26. Android: đăng nhập website bằng mã 8 số từ PC (2026-12-10, người dùng yêu cầu)
+- Bổ sung B24 (giữ nguyên làm lịch sử): người dùng đã yêu cầu đăng nhập trên điện thoại. PC tạo mã 8 số (Worker /api/link, KV HIST, 10 phút, dùng 1 lần), điện thoại nhập mã; app giữ mã đăng nhập và gửi header x-auth cho Worker. Mã đăng nhập KHÔNG ghi vào tài liệu / log. Đăng nhập trình duyệt nhúng vẫn chỉ trên Windows.
+

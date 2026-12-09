@@ -95,10 +95,14 @@ impl FollowPage {
     }
 
     fn body(&mut self, ui: &mut Ui, pal: &Palette, covers: &mut Covers, cu: &ComicUi) {
+        if cfg!(target_os = "android") && crate::comic::src::cur() != crate::comic::src::Src::Hvn { // v1.1.7: điện thoại đăng nhập website bằng mã 8 số từ PC
+            if super::phone_login::phone_box(ui, pal) { self.start_sync(); }
+            ui.add_space(4.0);
+        }
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             if !self.msg.is_empty() { ui.label(RichText::new(self.msg.as_str()).font(plain(12.0)).color(pal.dim)); }
-            if !self.msg.is_empty() && api::is_blocked(&self.msg) && !crate::platform::webfetch::shown() {
+            if !self.msg.is_empty() && api::is_blocked(&self.msg) && !crate::platform::webfetch::shown() && !cfg!(target_os = "android") {
                 if tip(ui.small_button("Đăng nhập website"), "Mở khung website để đăng nhập một lần, app tự nhớ").clicked() {
                     std::thread::spawn(|| { let _ = crate::platform::webfetch::login(&crate::comic::src::host()); });
                 }

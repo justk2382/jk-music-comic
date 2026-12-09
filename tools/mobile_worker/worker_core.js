@@ -112,6 +112,25 @@ async function hist(req, env) {
   return J({ ok: true, clr, hist: h });
 }
 
+// 1.1.7: chuyển đăng nhập PC -> điện thoại bằng mã 8 số (KV HIST, hết hạn 10 phút, dùng 1 lần). POST: gửi mã đăng nhập, nhận 8 số. GET ?c=: đổi 8 số lấy mã đăng nhập.
+async function link(req, env) {
+  const T = (s, c) => new Response(s, { status: c || 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  if (!env || !env.HIST) return T("Chưa bật kho (thiếu KV HIST)", 501);
+  if (req.method === "POST") {
+    const t = (await req.text()).trim();
+    if (!/^eyJ[\w-]+\.[\w-]+\.[\w-]*$/.test(t) || t.length > 4000) return T("Mã đăng nhập không hợp lệ", 400);
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, "0");
+    await env.HIST.put("link:" + code, t, { expirationTtl: 600 });
+    return T(code);
+  }
+  const c = new URL(req.url).searchParams.get("c") || "";
+  if (!/^\d{8}$/.test(c)) return T("Mã gồm đúng 8 số", 400);
+  const v = await env.HIST.get("link:" + c);
+  if (!v) return T("Mã sai hoặc đã hết hạn (10 phút): tạo mã mới trên PC", 404);
+  await env.HIST.delete("link:" + c);
+  return T(v);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), o = req.headers.get("Origin");
@@ -119,6 +138,7 @@ export default {
     if (url.pathname === "/api/p") return cors(req, await proxy(req, url));
     if (url.pathname === "/api/h") return cors(req, await hvn(req, url));
     if (url.pathname === "/api/hist") return cors(req, await hist(req, env));
+    if (url.pathname === "/api/link") return cors(req, await link(req, env));
     if (url.pathname === "/img") return cors(req, await image(url));
     const a = ASSETS[url.pathname === "/index.html" ? "/" : url.pathname];
     if (!a) return new Response("Không có trang này", { status: 404 });

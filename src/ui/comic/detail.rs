@@ -167,7 +167,7 @@ impl DetailWin {
         let desc_h = if desc.is_empty() { 0.0 } else { (dg.rows.len() as f32 * lh + 22.0).min(fz(12.5 * f) * if narrow { 6.2 } else { 10.85 } + 22.0) };
         let msg_h = if self.msg.is_empty() { 0.0 } else { p.layout(self.msg.clone(), plain(12.5 * f), dim, rw).size().y + 8.0 + BTN_H };
         let n = det.map_or(0, |d| d.chaps.len());
-        let cols = (((dw + CH_GAP) / (CH_W + CH_GAP)).floor() as usize).max(1);
+        let cols = if narrow { 3 } else { (((dw + CH_GAP) / (CH_W + CH_GAP)).floor() as usize).max(1) }; // v1.1.7: điện thoại = 3 cột
         let rows = (n + cols - 1) / cols;
         let chs_h = if n > 0 { rows as f32 * (ch_h + CH_GAP) } else if det.is_some() { 24.0 } else { 0.0 };
         let top_h = tg.size().y + 8.0 + mg.as_ref().map_or(0.0, |g| g.size().y + 8.0) + if tags_h > 0.0 { tags_h + 8.0 } else { 0.0 } + if desc_h > 0.0 { desc_h + 8.0 } else { 0.0 } + if msg_h > 0.0 { msg_h + 8.0 } else { 0.0 };
@@ -286,17 +286,17 @@ impl DetailWin {
                                     let (cell, resp) = ui.allocate_exact_size(vec2(cw, ch_h + CH_GAP), Sense::click());
                                     if !ui.is_rect_visible(cell) { continue; }
                                     let rc = Rect::from_min_size(cell.min, vec2(cw, ch_h));
-                                    let name = format!("Chương {}{}", if ch.num.is_empty() { "?" } else { &ch.num }, if ch.title.is_empty() { String::new() } else { format!(" — {}", ch.title) });
+                                    let name = format!("Chương {}{}", if ch.num.is_empty() { "?" } else { &ch.num }, if ch.title.is_empty() || narrow { String::new() } else { format!(" — {}", ch.title) });
                                     let pp = ui.painter();
                                     let st = crate::comic::readstate::state(&it.id, &ch.num); // v0.7.12: 1 đã đọc (mờ, không viền), 2 chưa đọc (đậm, vạch màu nhấn)
                                     if st != 1 { pp.rect_filled(rc, 10.0, tint); }
                                     pp.rect_stroke(rc, 10.0, Stroke::new(1.0, if resp.hovered() || st == 2 { pal.accent } else if st == 1 { Color32::TRANSPARENT } else { pal.line }), StrokeKind::Inside);
                                     if st == 2 { pp.rect_filled(Rect::from_min_size(rc.min, vec2(3.0, rc.height())), egui::CornerRadius { nw: 10, sw: 10, ne: 0, se: 0 }, pal.accent); }
                                     let (tc, dc) = if st == 1 { (pal.text.gamma_multiply(0.4), dim.gamma_multiply(0.4)) } else { (pal.text, dim) };
-                                    let dw = if ch.date.is_empty() { 0.0 } else { pp.layout_no_wrap(ch.date.clone(), plain(11.0 * f), dim).size().x + 10.0 };
+                                    let dw = if ch.date.is_empty() || narrow { 0.0 } else { pp.layout_no_wrap(ch.date.clone(), plain(11.0 * f), dim).size().x + 10.0 };
                                     if short[k].is_none() { short[k] = Some(ellipsize(pp, &name, &plain(12.5 * f), cw - 24.0 - dw)); }
                                     pp.text(pos2(rc.left() + 12.0, rc.center().y), Align2::LEFT_CENTER, short[k].as_deref().unwrap_or(""), if st == 2 { bold(12.5 * f) } else { plain(12.5 * f) }, tc);
-                                    if !ch.date.is_empty() { pp.text(pos2(rc.right() - 12.0, rc.center().y), Align2::RIGHT_CENTER, &ch.date, plain(11.0 * f), dc); }
+                                    if !ch.date.is_empty() && !narrow { pp.text(pos2(rc.right() - 12.0, rc.center().y), Align2::RIGHT_CENTER, &ch.date, plain(11.0 * f), dc); }
                                     if resp.clicked() { pick = Some(n - 1 - k); }
                                     if resp.hovered() { tip(resp, &format!("Đọc {name}")); }
                                 }

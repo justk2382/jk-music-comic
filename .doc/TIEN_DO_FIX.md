@@ -1860,3 +1860,18 @@
 - Việc kế: dựng APK 1.1.6, mở truyện nhiều lượt xem, kiểm bố cục. Nhạc Drive 403 vẫn mở.
 - File: src/ui/comic/detail.rs, src/ui/comic/explore.rs, Cargo.toml, Cargo.lock, .doc/*.
 
+## 2026-12-10 - v1.1.7: Chương 3 cột + đăng nhập website trên điện thoại bằng mã 8 số
+- Người dùng yêu cầu: "danh sách chương chia làm 3 cột" và "fix lỗi đăng nhập trên app: báo bản đt chưa kết nối được website".
+- Chương (src/ui/comic/detail.rs): màn hẹp = 3 cột; ô chỉ hiện "Chương N" (bỏ tên chương và ngày vì ô hẹp; tooltip vẫn đủ).
+- Nguyên nhân lỗi đăng nhập: sync.rs chặn cứng Android ("chưa nối được tài khoản website"); điện thoại không có trình duyệt nhúng, không dán được Cookie / cURL.
+- Cách sửa (theo cách app cũ: tạo mã trên PC, nhưng rút gọn thành 8 số vì egui Android không dán được):
+  - Worker (tools/mobile_worker/worker_core.js + worker.js sinh lại): route mới /api/link qua KV HIST, POST gửi mã đăng nhập nhận 8 số, GET ?c= đổi 8 số lấy mã; hết hạn 10 phút, dùng 1 lần.
+  - src/platform/link.rs (mới): địa chỉ Worker (data/worker_url.txt hoặc WORKER_URL), `make` (PC), `redeem` (điện thoại).
+  - src/ui/comic/phone_login.rs (mới): PC = nút "Tạo mã điện thoại" cuối hộp Kết nối website (có ô nhập địa chỉ Worker một lần); điện thoại = khung nhập 8 số đầu trang Theo dõi (Góc Truyện), trạng thái "Đã đăng nhập (còn ...)", nút Đăng xuất.
+  - comic/api.rs: jwt / jwt_ok / jwt_status / set_jwt / clear_jwt; platform/proxy.rs gửi header x-auth cho Worker; comic/sync.rs chỉ chặn Android khi chưa có mã.
+- Cách dùng: (1) PC đã đăng nhập website; Khám phá > Kết nối website > nhập địa chỉ Worker (lần đầu) > Tạo mã điện thoại; (2) điện thoại: trang Theo dõi > nhập 8 số > Đăng nhập. Phải đẩy mã lên GitHub (deploy_worker.yml tự đưa Worker mới lên Cloudflare) hoặc dán tools/mobile_worker/worker.js thủ công.
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo); worker.js qua `node --check` OK. Chưa thử trên máy thật; việc Theo dõi / chương đã đọc đồng bộ qua Worker: Chưa xác minh. Mã đăng nhập hết hạn thì tạo mã mới.
+- CPU / RAM: không đáng kể (chỉ gọi mạng khi bấm nút).
+- Việc kế: người dùng thử trên điện thoại; nhạc Drive 403 vẫn mở.
+- File: src/ui/comic/{detail,explore,follow,mod,phone_login}.rs, src/platform/{link,proxy,mod}.rs, src/comic/{api,sync}.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml, Cargo.lock, .doc/*.
+

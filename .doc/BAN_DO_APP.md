@@ -465,3 +465,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.1.3) Nhạc Drive: src/library/gdrive.rs `bad_head` (kiểm đầu file nhạc), `fetch` (nhớ lý do lỗi), `HttpRange::open` (tải đoạn đầu + kiểm tra ngay).
 - (v1.1.4) Lý do lỗi Drive (403...): src/library/gdrive.rs `why`; thử lại khi quá nhanh trong `fetch`.
 - (v1.1.5-1.1.6) Cửa sổ truyện: src/ui/comic/detail.rs, `narrow` (< 560): bìa + tên, giới thiệu ngang, hàng nút (lượt xem + Theo dõi / Đọc từ đầu / Bình luận), chương 1 cột; PC giữ cột trái 272. Icon + số lượt xem: explore.rs `views_c`.
+- (v1.1.7) Đăng nhập điện thoại bằng mã 8 số: src/platform/link.rs (Worker /api/link), src/ui/comic/phone_login.rs (PC `pc_box` trong hộp Kết nối website; Android `phone_box` đầu trang Theo dõi), comic/api.rs `jwt*`, platform/proxy.rs (header x-auth), tools/mobile_worker/worker_core.js `link`. Chương trong cửa sổ truyện màn hẹp: 3 cột (detail.rs).
+

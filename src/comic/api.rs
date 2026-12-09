@@ -90,6 +90,14 @@ pub fn merge_auth(a: &mut Access) {
     if a.auth.is_empty() { if let Ok(g) = acc().lock() { a.auth = g.auth.clone(); } }
 }
 
+/// v1.1.7: mã JWT đăng nhập đang lưu (không có chữ Bearer); rỗng nếu chưa có.
+pub fn jwt() -> String { acc().lock().map(|a| a.auth.trim().trim_start_matches("Bearer ").trim().to_string()).unwrap_or_default() }
+/// Có mã đăng nhập và chưa hết hạn (không đọc được hạn thì coi là còn).
+pub fn jwt_ok() -> bool { let j = jwt(); !j.is_empty() && jwt_left(&j).map_or(true, |s| s > 0) }
+pub fn jwt_status() -> String { jwt_text(&jwt()) }
+pub fn set_jwt(j: &str) { let t = format!("Bearer {}", j.trim()); update_access(|a| { a.auth = t.clone(); true }); }
+pub fn clear_jwt() { update_access(|a| { a.auth.clear(); true }); }
+
 /// Chữ ngắn cho nút Kết nối ở trang Khám phá: còn bao lâu hết hạn đăng nhập.
 pub fn status_label() -> String {
     if WEB_OK.load(std::sync::atomic::Ordering::Relaxed) { return "Tự động (trình duyệt nhúng)".to_string(); }

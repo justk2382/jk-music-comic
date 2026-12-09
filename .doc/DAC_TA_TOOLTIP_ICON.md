@@ -960,3 +960,7 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 - (v0.8.53, Android) 4 chấm trang bên trái ô Tìm nhanh dùng lại tooltip PAGE_TIPS của PC (Đang phát / Thư viện nhạc / Khám phá / Theo dõi). Thay câu "Chấm trang ... không có trên Android" ở v0.8.48.
 
 - (v0.8.59, Cài đặt > Thư viện nhạc) Ô liên kết Drive: "Liên kết thư mục Google Drive chứa nhạc (đặt chia sẻ 'Bất kỳ ai có liên kết'). Có khóa Drive bên dưới thì Thư viện nghe thẳng từ Drive, không lưu file về máy. Để trống = dùng nhạc trên máy". Ô khóa: "Khóa Google Drive API dùng để đọc danh sách và phát nhạc từ thư mục Drive; bấm Quét để nạp lại".
+
+- (v1.1.7, Khám phá > Kết nối website, PC) Nút "Tạo mã điện thoại": "Tạo mã 8 số để đăng nhập website trên điện thoại (cần đã đăng nhập website trên PC)". Nút "Lưu địa chỉ": "Lưu địa chỉ Worker của bạn trên máy này".
+- (v1.1.7, Theo dõi, Android) Nút "Đăng nhập": "Đăng nhập website bằng mã 8 số tạo từ PC". Nút "Đăng xuất": "Xóa mã đăng nhập website trên điện thoại".
+
