@@ -462,3 +462,4 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 
 - (v0.8.59) Nhạc Google Drive: liệt kê + phát qua HTTP Range = src/library/gdrive.rs; quét Drive = `spawn_drive` trong src/library/scan.rs; nguồn thư viện chọn ở `App::lib_dir()` (src/app.rs); ô nhập Drive ở src/ui/settings/settings_win.rs (mục Thư viện nhạc).
 - (v0.8.61) Lý do Thư viện trống: src/library/gdrive.rs `status()` hiện ở src/ui/library/lib_page.rs; Theo dõi Android báo chưa đồng bộ: src/comic/sync.rs `pull_all`.
+- (v1.1.3) Nhạc Drive: src/library/gdrive.rs `bad_head` (kiểm đầu file nhạc), `fetch` (nhớ lý do lỗi), `HttpRange::open` (tải đoạn đầu + kiểm tra ngay).

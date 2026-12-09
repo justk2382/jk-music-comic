@@ -1828,3 +1828,11 @@
 - Trả lời người dùng: tag sửa trên PC, Android CÓ đọc được từ file Drive (scan.rs `spawn_drive` đọc đầu file 256 KB qua HTTP Range) nhưng chỉ đọc lại bài khi Drive báo ngày sửa / dung lượng đổi; sau khi Drive đồng bộ file mới, mở lại / quét lại Thư viện là nhận. Chưa xác minh trên máy thật. Lỗi ".flac: Drive: error sending request" là lỗi mạng lúc phát, không liên quan tag.
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo); không đổi mã Rust. Ảnh hưởng CPU / RAM: không.
 - File: Cargo.toml, Cargo.lock, .doc/QUY_TAC.md, .doc/TIEN_DO_FIX.md, .doc/HANDOFF.md, update.py.
+
+
+## 2026-12-09 - v1.1.3: nhạc Drive không đọc tag / không phát (chẩn đoán + chặn dữ liệu lạ)
+- Người dùng gửi ảnh (23:56): bài Drive vẫn không bìa, không tag (tên bài = tên file, "Không rõ nghệ sĩ"), bấm không phát; lỗi đỏ đổi từ "error sending request" (v1.1.1 trở về trước) sang "Không giải mã được file .flac: unsupported feature: core (probe): no suitable format reader found". Nghĩa là mạng đã thông nhưng cả 3 đường đọc (scan.rs, rodio, symsrc.rs) đều không nhận ra định dạng => dữ liệu đầu file nhận về nhiều khả năng KHÔNG phải FLAC (nguyên nhân cụ thể: Chưa xác minh, không có mạng Drive trong phiên).
+- Sửa (src/library/gdrive.rs): `HttpRange::open` tải đoạn đầu ngay và kiểm bằng `bad_head` (fLaC, ID3, OggS, RIFF, ftyp, khung MP3 / AAC); sai thì lỗi hiện nguyên văn đoạn chữ Drive gửi về + số byte, để biết lý do thật. `fetch` thêm Accept-Encoding: identity (tránh nén làm sai byte) và nhớ lý do lỗi (mã / lỗi mạng) vào `last_err`. Đoạn đầu dùng luôn cho đọc tag / phát (không tải thêm).
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo). CPU / RAM: không đáng kể (đoạn đầu đã được tải sẵn, không thêm yêu cầu mạng).
+- Việc kế: người dùng dựng APK 1.1.3, mở bài, gửi ảnh câu lỗi mới. Nếu hiện "Drive trả dữ liệu không phải nhạc: ..." thì sửa theo chữ đó; nếu đầu file đúng mà vẫn lỗi probe thì nghi seek / ID3 trong HttpRange.
+- File: src/library/gdrive.rs, Cargo.toml, Cargo.lock, .doc/*.

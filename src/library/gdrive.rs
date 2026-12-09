@@ -99,14 +99,27 @@ pub fn track_path(it: &Item) -> std::path::PathBuf { std::path::PathBuf::from(fo
 
 fn fetch(c: &Client, url: &str, start: u64, n: u64) -> Option<Vec<u8>> {
     for _ in 0..2 {
-        if let Ok(r) = c.get(url).header("Range", format!("bytes={}-{}", start, start + n - 1)).send() {
-            let st = r.status().as_u16();
-            if st == 206 || (st == 200 && start == 0) {
-                if let Ok(b) = r.bytes() { let mut v = b.to_vec(); v.truncate(n as usize); if !v.is_empty() { return Some(v); } }
+        match c.get(url).header("Range", format!("bytes={}-{}", start, start + n - 1)).header("Accept-Encoding", "identity").send() {
+            Ok(r) => {
+                let st = r.status().as_u16();
+                if st == 206 || (st == 200 && start == 0) {
+                    if let Ok(b) = r.bytes() { let mut v = b.to_vec(); v.truncate(n as usize); if !v.is_empty() { return Some(v); } }
+                } else { set_err(&format!("Drive mã {st} khi tải đoạn nhạc")); } // v1.1.3: nhớ lý do để hiện cho người dùng
             }
+            Err(e) => set_err(&format!("Drive: {}", e.without_url())),
         }
     }
     None
+}
+
+/// v1.1.3: đầu file có đúng là nhạc không (fLaC, ID3, OggS, RIFF, ftyp, khung MP3 / AAC...). Sai thì trả đoạn chữ Drive gửi về (thường là báo lỗi) để người dùng thấy lý do.
+fn bad_head(b: &[u8]) -> Option<String> {
+    let h = &b[..b.len().min(12)];
+    let ok = h.starts_with(b"fLaC") || h.starts_with(b"ID3") || h.starts_with(b"OggS") || h.starts_with(b"RIFF") || h.starts_with(b"FORM") || h.starts_with(b"wvpk") || h.starts_with(b"MAC ")
+        || (h.len() >= 8 && &h[4..8] == b"ftyp") || h.first() == Some(&0xFF);
+    if ok { return None; }
+    let s: String = String::from_utf8_lossy(&b[..b.len().min(90)]).chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    Some(format!("Drive trả dữ liệu không phải nhạc: {} ({} byte)", s.trim(), b.len()))
 }
 
 /// Nguồn đọc + tua được qua HTTP Range: giữ MỘT đoạn trong RAM (256 KB khi quét tag, 1 MB khi phát) và tải trước đoạn kế khi phát.
@@ -124,7 +137,10 @@ impl HttpRange {
         let len: u64 = v["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
         if len == 0 { return Err(bad("Drive: không biết dung lượng file")); }
         let url = format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}");
-        Ok(Self { c, url, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None })
+        let mut s = Self { c, url, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None };
+        s.load(0).map_err(|e| bad(&format!("{e} ({})", last_err())))?; // v1.1.3: đoạn đầu dùng luôn cho đọc tag / phát, không tải thêm
+        if let Some(m) = bad_head(&s.buf) { set_err(&m); return Err(bad(&m)); }
+        Ok(s)
     }
 
     fn load(&mut self, at: u64) -> io::Result<()> {
