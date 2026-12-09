@@ -1,20 +1,21 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v1.1.5 (lượt 236; lượt kế: 1.1.6). Lượt này: sửa cửa sổ truyện bị tràn ngang trên điện thoại (detail.rs, cột trái co theo màn). Người dùng: "bảng chi tiết tràn UI"; nhạc Drive để sau.
+- v1.1.6 (lượt 237; lượt kế: 1.1.7). Lượt này: thiết kế lại cửa sổ truyện màn hẹp (bìa + tên, giới thiệu ngang, hàng nút gồm lượt xem chỉ số, chương 1 cột); bỏ chữ "Lượt xem". Nhạc Drive để sau.
+- v1.1.5 (lượt 236): cửa sổ truyện hết tràn ngang trên điện thoại.
 - v1.1.4 (lượt 235): gdrive.rs hiện lý do 403 thật (reason) + thử lại khi quá nhanh.
 - v1.1.3 (lượt 234): gdrive.rs kiểm đầu file nhạc + hiện lý do lỗi thật (chẩn đoán nhạc Drive không tag / không phát).
 - v1.1.2 (lượt 233): đính chính phiên bản. Bản ghi 0.7.21 và 0.8.21-0.8.63 là SAI (0.8.63 = 1.1.1); công thức đếm ở QUY_TAC B6. Tính lại trước khi giao.
 
 ## 2. Việc còn lại (ưu tiên)
-0a. Người dùng: dựng APK 1.1.5, mở một truyện, xem còn tràn không (không thì xong; còn thì gửi ảnh).
+0a. Người dùng: dựng APK 1.1.6, mở một truyện, kiểm bố cục mới (gửi ảnh nếu còn chưa ổn).
 0. Nhạc Drive (làm sau): dựng APK 1.1.5, bấm một bài Drive, gửi câu lỗi (có chữ reason: downloadQuotaExceeded / cannotDownloadFile / rateLimitExceeded...). Trước đó: Nguyên văn: "vẫn bị như cụ bãn ơi , ảnh bìa , tag tên tên bài - nghệ sĩ k có + bấm vào k có phát". Lỗi cũ: "unsupported feature: core (probe): no suitable format reader found" (giờ biết là 403 khi tải nội dung). Lỗi mới sẽ nói rõ reason.
 1. Nếu báo thiếu khóa: GitHub Secret DRIVE_KEY + Variable DRIVE_FOLDER. Nếu 403 / 404: thư mục chia sẻ "Bất kỳ ai có liên kết", khóa bật Drive API.
 2. Người dùng hỏi: "trên pc tôi có sửa tag k biết app android nhận đc k nữa?" -> đã trả lời (TIEN_DO_FIX 1.1.2); cần người dùng thử: sửa tag, đợi Drive đồng bộ, quét lại Thư viện.
 3. Thời lượng MP3 thiếu (không Xing): Chưa xác minh. HentaiVN Worker; A2 màn dọc; Android đăng nhập Theo dõi, A4 âm thanh nền. PC: chip cảm xúc chưa tự tăng; "Áp dụng lời này" chưa kiểm tra.
 
 ## 3. Lỗi / nghi vấn đang mở
-- Chưa biên dịch v0.8.27-1.1.5 (trừ APK 0.8.43 / 0.8.50). Nghi API: reqwest `query` / `without_url`, `Decoder::new(BufReader<Box<dyn MediaSource>>)`, lofty 0.22, windows 0.54.
+- Chưa biên dịch v0.8.27-1.1.6 (trừ APK 0.8.43 / 0.8.50). Nghi API: reqwest `query` / `without_url`, `Decoder::new(BufReader<Box<dyn MediaSource>>)`, lofty 0.22, windows 0.54.
 - Bài Drive: hiện tên file, "Không rõ nghệ sĩ", 0:00, không bìa, không phát (lỗi probe, xem 2.0). Nguyên nhân: Chưa xác minh.
 - Tag Drive chỉ đọc 256 KB đầu file; tag nằm cuối file (hiếm) sẽ không thấy: Chưa xác minh.
 

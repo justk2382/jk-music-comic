@@ -323,8 +323,9 @@ pub(super) fn pill(ui: &Ui, pal: &Palette, r: Rect, text: &str, hot: bool) {
 /// Dải đen mờ dần ở mép trên / dưới thẻ, đầu dải bo theo góc thẻ (một mesh, không chồng nhiều lớp).
 /// v0.5.14: chỉ ~6 hàng đỉnh (4 hàng ở phần bo góc + 1 giữa + 1 cuối) thay vì h/4 hàng; màu nội suy tuyến tính nên nhìn y hệt, ít đỉnh hơn ~60% mỗi thẻ mỗi khung.
 /// v0.8.34: icon mắt + số lượt xem, góc dưới trái (x = mép trái, y = đáy dòng chữ).
-pub(super) fn views(p: &egui::Painter, x: f32, y: f32, t: &str, fs: f32) {
-    let col = Color32::from_gray(215);
+pub(super) fn views(p: &egui::Painter, x: f32, y: f32, t: &str, fs: f32) { views_c(p, x, y, t, fs, Color32::from_gray(215)); }
+/// v1.1.5: như `views` nhưng chọn màu (cửa sổ truyện dùng màu chữ của giao diện cho dễ thấy).
+pub(super) fn views_c(p: &egui::Painter, x: f32, y: f32, t: &str, fs: f32, col: Color32) {
     let (w, c) = (12.0 * fs, pos2(x + 6.0 * fs, y - 5.5 * fs));
     let h = w * 0.3;
     let mut pts = Vec::with_capacity(22);

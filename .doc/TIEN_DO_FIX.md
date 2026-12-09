@@ -1853,3 +1853,10 @@
 - Việc kế: dựng APK 1.1.5, mở một truyện, kiểm tra không còn tràn. Lỗi nhạc Drive 403 (v1.1.4) vẫn mở, làm sau theo yêu cầu.
 - File: src/ui/comic/detail.rs, Cargo.toml, Cargo.lock, .doc/*.
 
+## 2026-12-10 - v1.1.6: Thiết kế lại cửa sổ truyện trên màn hẹp
+- Người dùng gửi ảnh (v1.1.5 hết tràn nhưng phí chỗ trống) và yêu cầu: "thiết kế lại layout; số lượt xem khó thấy; làm bảng giới thiệu ngang qua xong mới đến hàng các khung: lượt xem / theo dõi / đọc từ đầu / bình luận; danh sách chương vừa khung 1 cột"; thêm: lượt xem nhiều đè lên chữ "Lượt xem" => bỏ chữ, chỉ hiện số.
+- Sửa: src/ui/comic/detail.rs - chế độ `narrow` (cửa sổ < 560): hàng đầu = bìa (36%, tối đa 150) + tên / trạng thái / chip; giới thiệu rộng hết cửa sổ (tối đa ~6 dòng, cuộn); hàng nút xếp ngang tự xuống dòng (Lượt xem · Theo dõi · Đọc từ đầu · Bình luận); lưới chương dùng cả bề rộng (1 cột). PC (>= 560) giữ bố cục cũ. Khung lượt xem: bỏ chữ "Lượt xem", icon mắt + số dùng màu chữ giao diện (trước là xám nhạt trên nền sáng nên khó thấy) - hàm mới `explore::views_c` (có tham số màu; `views` cũ vẫn dùng cho thẻ bìa).
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo); đã kiểm cân bằng ngoặc. Chưa thử trên điện thoại. CPU / RAM: không đáng kể.
+- Việc kế: dựng APK 1.1.6, mở truyện nhiều lượt xem, kiểm bố cục. Nhạc Drive 403 vẫn mở.
+- File: src/ui/comic/detail.rs, src/ui/comic/explore.rs, Cargo.toml, Cargo.lock, .doc/*.
+

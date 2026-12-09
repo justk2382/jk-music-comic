@@ -131,16 +131,18 @@ impl DetailWin {
         // ---- đo cỡ
         let pw = (page.width() - 28.0).min(cu.dw).max(320.0);
         let max_h = (page.height() * cu.dh as f32 / 100.0 - 28.0).max(260.0);
-        let lw = LEFT_W.min((pw - 2.0 * PAD_X - COL_GAP) * 0.45).max(110.0); // v1.1.5: màn hẹp (điện thoại) thu cột trái, không để cột phải tràn ra ngoài
-        let rw = (pw - 2.0 * PAD_X - lw - COL_GAP).max(100.0);
+        let narrow = pw < 560.0; // v1.1.5: màn hẹp (điện thoại): đầu = bìa + tên / chip, rồi giới thiệu ngang, rồi hàng nút, rồi chương 1 cột
+        let iw = pw - 2.0 * PAD_X;
+        let lw = if narrow { (iw * 0.36).min(150.0) } else { LEFT_W };
+        let rw = (iw - lw - COL_GAP).max(100.0);
         let avail = max_h - 2.0 * PAD_Y - BTN_H - GAP;
         let url = if it.cover.is_empty() { det.map_or(String::new(), |d| d.cover.clone()) } else { it.cover.clone() };
         let tex = covers.get_big(&url).or_else(|| covers.get(&url)); // v0.7.11: bìa lớn nét; chưa xong thì tạm dùng bìa lưới
         let ar = tex.as_ref().map_or(1.5, |t| { let s = t.size_vec2(); (s.y / s.x.max(1.0)).clamp(1.0, 2.2) }); // v0.7.11: đúng tỉ lệ ảnh thật (trước: cố định 170% nên bị cắt / phóng to)
-        let vwh = if it.vw.is_empty() { 0.0 } else { VW_H + 6.0 };
-        let cover_h = (cu.dcv * ar).min(lw * ar).min((avail - 8.0 - 2.0 * BTN_H - 6.0 - vwh).max(120.0));
+        let vwh = if it.vw.is_empty() || narrow { 0.0 } else { VW_H + 6.0 };
+        let cover_h = (cu.dcv * ar).min(lw * ar).min(if narrow { avail * 0.4 } else { (avail - 8.0 - 2.0 * BTN_H - 6.0 - vwh).max(120.0) });
         let cover_w = cover_h / ar;
-        let left_h = cover_h + 8.0 + 2.0 * BTN_H + 6.0 + vwh;
+        let left_h = if narrow { cover_h } else { cover_h + 8.0 + 2.0 * BTN_H + 6.0 + vwh };
 
         let title = det.map_or(it.title.clone(), |d| if d.title.is_empty() { it.title.clone() } else { d.title.clone() });
         let tg = p.layout(title, bold(20.0 * f), pal.text, rw);
@@ -160,15 +162,16 @@ impl DetailWin {
         // giới thiệu
         let desc = match det { Some(d) if !d.desc.is_empty() => d.desc.clone(), Some(_) => "Chưa có giới thiệu.".to_string(), None => if self.msg.is_empty() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(150)); crate::comic::prog::DET.label() } else { String::new() } };
         let lh = fz(12.5 * f) * 1.55;
-        let dg = p.layout(desc.clone(), plain(12.5 * f), dim, rw - 24.0 - 10.0);
-        let desc_h = if desc.is_empty() { 0.0 } else { (dg.rows.len() as f32 * lh + 22.0).min(fz(12.5 * f) * 10.85 + 22.0) };
+        let dw = if narrow { iw } else { rw };
+        let dg = p.layout(desc.clone(), plain(12.5 * f), dim, dw - 24.0 - 10.0);
+        let desc_h = if desc.is_empty() { 0.0 } else { (dg.rows.len() as f32 * lh + 22.0).min(fz(12.5 * f) * if narrow { 6.2 } else { 10.85 } + 22.0) };
         let msg_h = if self.msg.is_empty() { 0.0 } else { p.layout(self.msg.clone(), plain(12.5 * f), dim, rw).size().y + 8.0 + BTN_H };
         let n = det.map_or(0, |d| d.chaps.len());
-        let cols = (((rw + CH_GAP) / (CH_W + CH_GAP)).floor() as usize).max(1);
+        let cols = (((dw + CH_GAP) / (CH_W + CH_GAP)).floor() as usize).max(1);
         let rows = (n + cols - 1) / cols;
         let chs_h = if n > 0 { rows as f32 * (ch_h + CH_GAP) } else if det.is_some() { 24.0 } else { 0.0 };
         let top_h = tg.size().y + 8.0 + mg.as_ref().map_or(0.0, |g| g.size().y + 8.0) + if tags_h > 0.0 { tags_h + 8.0 } else { 0.0 } + if desc_h > 0.0 { desc_h + 8.0 } else { 0.0 } + if msg_h > 0.0 { msg_h + 8.0 } else { 0.0 };
-        let body_h = left_h.max(top_h + chs_h).min(avail);
+        let body_h = if narrow { avail } else { left_h.max(top_h + chs_h).min(avail) };
         let pop = Rect::from_center_size(page.center(), vec2(pw, body_h + BTN_H + GAP + 2.0 * PAD_Y));
         let inner = pop.shrink2(vec2(PAD_X, PAD_Y));
         p.rect_filled(pop, 16.0, pal.bg);
@@ -190,35 +193,9 @@ impl DetailWin {
             let vr = Rect::from_min_size(pos2(cv.left(), cv.bottom() + 6.0), vec2(cover_w, VW_H));
             p.rect_filled(vr, 8.0, tint);
             p.rect_stroke(vr, 8.0, Stroke::new(1.0, pal.line), egui::StrokeKind::Inside);
-            p.text(pos2(vr.right() - 10.0, vr.center().y), Align2::RIGHT_CENTER, "Lượt xem", plain(11.0), dim);
-            super::explore::views(&p, vr.left() + 10.0, vr.center().y + 8.0, &it.vw, 1.2);
+            super::explore::views_c(&p, vr.left() + 10.0, vr.center().y + 8.0, &it.vw, 1.2, pal.text);
             tip(ui.interact(vr, ui.id().with("cm_det_vw"), Sense::hover()), "Số lượt xem của truyện");
         }
-        let mut btns: Vec<(&str, &str, Ic, bool, bool)> = vec![("fav", if fav { "Đang theo dõi" } else { "Theo dõi" }, Ic::Heart(fav), fav, true)];
-        if n > 0 { btns.push(("read", "Đọc từ đầu", Ic::None, false, false)); }
-        btns.push(("cmt", "Bình luận", Ic::None, self.cmt.open, true));
-        let mut y = cv.bottom() + 8.0 + vwh;
-        let mut i = 0;
-        while i < btns.len() { // xếp hàng kiểu flex-wrap: các nút chia đều chỗ thừa
-            let (mut j, mut used) = (i, 0.0f32);
-            while j < btns.len() { let w = pill_w(&p, btns[j].1, btns[j].2 != Ic::None); if j > i && used + CH_GAP + w > lw { break; } used += if j > i { CH_GAP } else { 0.0 } + w; j += 1; }
-            let extra = (lw - used).max(0.0) / (j - i) as f32;
-            let mut x = inner.left();
-            for b in &btns[i..j] {
-                let w = (pill_w(&p, b.1, b.2 != Ic::None) + extra).min(lw);
-                let r = Rect::from_min_size(pos2(x, y), vec2(w, BTN_H));
-                let tipt = match b.0 {
-                    "fav" => if fav { "Bỏ khỏi thư viện theo dõi" } else { "Thêm vào thư viện theo dõi (lưu trên máy này)" },
-                    "read" => "Đọc từ chương đầu tiên (trong Trình đọc bấm F để toàn màn hình)",
-                    _ => if self.cmt.open { "Đóng khung bình luận (phím Esc)" } else { "Mở khung bình luận của truyện ở bên phải" },
-                };
-                if tip(pill(ui, &p, pal, &format!("cm_det_{}", b.0), r, b.1, b.2, b.3, b.4), tipt).clicked() { if b.0 == "fav" { act = Some(Act::Fav); } else if b.0 == "cmt" { act = Some(Act::Cmt); } else if b.0 == "read" { act = Some(Act::Read); } }
-                x += w + CH_GAP;
-            }
-            y += BTN_H + CH_GAP;
-            i = j;
-        }
-
         // ---- cột phải
         let rx = inner.left() + lw + COL_GAP;
         let mut y = top;
@@ -232,8 +209,10 @@ impl DetailWin {
             p.galley(pos2(rr.left() + 11.0, rr.center().y - g.size().y / 2.0), g.clone(), dim);
         }
         if tags_h > 0.0 { y += tags_h + 8.0; }
+        let dx = if narrow { inner.left() } else { rx };
+        if narrow { y = y.max(top + cover_h + 8.0); }
         if desc_h > 0.0 {
-            let b = Rect::from_min_size(pos2(rx, y), vec2(rw, desc_h));
+            let b = Rect::from_min_size(pos2(dx, y), vec2(dw, desc_h));
             p.rect_filled(b, 12.0, tint);
             p.rect_stroke(b, 12.0, Stroke::new(1.0, pal.line), StrokeKind::Inside);
             ui.scope_builder(UiBuilder::new().max_rect(b.shrink2(vec2(12.0, 10.0))), |ui| {
@@ -244,22 +223,51 @@ impl DetailWin {
             y += desc_h + 8.0;
         }
         if msg_h > 0.0 {
-            let g = p.layout(self.msg.clone(), plain(12.5 * f), dim, rw);
+            let g = p.layout(self.msg.clone(), plain(12.5 * f), dim, dw);
             let h = g.size().y;
-            p.galley(pos2(rx, y), g, dim);
-            let r = Rect::from_min_size(pos2(rx, y + h + 8.0), vec2(pill_w(&p, "Thử lại", false), BTN_H));
+            p.galley(pos2(dx, y), g, dim);
+            let r = Rect::from_min_size(pos2(dx, y + h + 8.0), vec2(pill_w(&p, "Thử lại", false), BTN_H));
             if tip(pill(ui, &p, pal, "cm_det_retry", r, "Thử lại", Ic::None, false, true), "Tải lại thông tin truyện").clicked() { act = Some(Act::Retry); }
             y += msg_h + 8.0;
         }
+        let bw_of = |b: &(&str, &str, Ic, bool, bool)| if b.0 == "vw" { p.layout_no_wrap(b.1.to_string(), plain(12.0), Color32::WHITE).size().x + 42.0 } else { pill_w(&p, b.1, b.2 != Ic::None) };
+        let mut btns: Vec<(&str, &str, Ic, bool, bool)> = vec![("fav", if fav { "Đang theo dõi" } else { "Theo dõi" }, Ic::Heart(fav), fav, true)];
+        if n > 0 { btns.push(("read", "Đọc từ đầu", Ic::None, false, false)); }
+        btns.push(("cmt", "Bình luận", Ic::None, self.cmt.open, true));
+        let (bx, mut by, bw) = if narrow { (inner.left(), y, iw) } else { (inner.left(), cv.bottom() + 8.0 + vwh, lw) };
+        if narrow && !it.vw.is_empty() { btns.insert(0, ("vw", it.vw.as_str(), Ic::None, false, false)); }
+        let mut i = 0;
+        while i < btns.len() { // xếp hàng kiểu flex-wrap: các nút chia đều chỗ thừa
+            let (mut j, mut used) = (i, 0.0f32);
+            while j < btns.len() { let w = bw_of(&btns[j]); if j > i && used + CH_GAP + w > bw { break; } used += if j > i { CH_GAP } else { 0.0 } + w; j += 1; }
+            let extra = (bw - used).max(0.0) / (j - i) as f32;
+            let mut x = bx;
+            for b in &btns[i..j] {
+                let w = (bw_of(b) + extra).min(bw);
+                let r = Rect::from_min_size(pos2(x, by), vec2(w, BTN_H));
+                if b.0 == "vw" { p.rect_stroke(r, BTN_H / 2.0, Stroke::new(1.0, pal.line), StrokeKind::Inside); super::explore::views_c(&p, r.left() + 14.0, r.center().y + 6.0, &it.vw, 1.15, pal.text); tip(ui.interact(r, ui.id().with("cm_det_vw"), Sense::hover()), "Số lượt xem của truyện"); x += w + CH_GAP; continue; }
+                let tipt = match b.0 {
+                    "fav" => if fav { "Bỏ khỏi thư viện theo dõi" } else { "Thêm vào thư viện theo dõi (lưu trên máy này)" },
+                    "read" => "Đọc từ chương đầu tiên (trong Trình đọc bấm F để toàn màn hình)",
+                    _ => if self.cmt.open { "Đóng khung bình luận (phím Esc)" } else { "Mở khung bình luận của truyện ở bên phải" },
+                };
+                if tip(pill(ui, &p, pal, &format!("cm_det_{}", b.0), r, b.1, b.2, b.3, b.4), tipt).clicked() { if b.0 == "fav" { act = Some(Act::Fav); } else if b.0 == "cmt" { act = Some(Act::Cmt); } else if b.0 == "read" { act = Some(Act::Read); } }
+                x += w + CH_GAP;
+            }
+            by += BTN_H + CH_GAP;
+            i = j;
+        }
+        if narrow { y = by + 2.0; }
+
         // khung bình luận (mép phải cửa sổ, rộng tối đa 400): con trỏ ở trong đó thì lưới chương bên dưới không ăn lăn chuột
         let cmt_rect = Rect::from_min_max(pos2(pop.right() - 400.0_f32.min(pop.width() * 0.92), pop.top()), pop.max);
         let sd = if self.cmt.open && ui.input(|i| i.pointer.hover_pos()).map_or(false, |q| cmt_rect.contains(q)) { Some(ui.input_mut(|i| std::mem::take(&mut i.smooth_scroll_delta))) } else { None };
         // ---- lưới chương (mới nhất trước), ảo hóa theo hàng
-        let area = Rect::from_min_max(pos2(rx, y), pos2(rx + rw, inner.bottom()));
+        let area = Rect::from_min_max(pos2(dx, y), pos2(dx + dw, inner.bottom()));
         if let Some(d) = det {
-            if n == 0 { p.text(pos2(rx, area.top() + 4.0), Align2::LEFT_TOP, "Chưa có chương nào.", plain(12.5 * f), dim); }
+            if n == 0 { p.text(pos2(dx, area.top() + 4.0), Align2::LEFT_TOP, "Chưa có chương nào.", plain(12.5 * f), dim); }
             else if area.height() > 20.0 {
-                let cw = ((rw - CH_GAP * (cols - 1) as f32) / cols as f32).max(60.0);
+                let cw = ((dw - CH_GAP * (cols - 1) as f32) / cols as f32).max(60.0);
                 let wi = cw.round() as i32;
                 if wi != self.short_w || self.short.len() != n { self.short = vec![None; n]; self.short_w = wi; }
                 let short = &mut self.short;
