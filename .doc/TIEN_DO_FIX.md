@@ -1844,3 +1844,12 @@
 - Kiểm thử: Rust CHƯA biên dịch. CPU / RAM: không đáng kể.
 - Việc kế: người dùng dựng APK 1.1.4, gửi câu lỗi mới (có chữ reason). Gợi ý chữa theo reason: downloadQuotaExceeded = đợi 24 giờ hoặc chép thư mục sang Drive riêng rồi chia sẻ lại; cannotDownloadFile = chủ file bật cho người xem tải xuống; rateLimitExceeded = đã tự thử lại.
 - File: src/library/gdrive.rs, Cargo.toml, Cargo.lock, .doc/*.
+
+## 2026-12-10 - v1.1.5: Cửa sổ truyện tràn ngang trên điện thoại
+- Người dùng báo (kèm ảnh Android): "bảng chi tiết tràn UI" - cột phải (tên truyện, tác giả, thể loại, giới thiệu, danh sách chương) bị cắt mép phải.
+- Nguyên nhân (đọc code): src/ui/comic/detail.rs cột trái cố định LEFT_W = 272 nên trên màn hẹp (~400 pt) cột phải còn ~50 pt, bị ép tối thiểu 140 => tràn ra ngoài cửa sổ.
+- Sửa (detail.rs, tối thiểu): `lw` = LEFT_W nhưng không quá 45% bề rộng trong cửa sổ (tối thiểu 110); cột phải `rw` = phần còn lại (tối thiểu 100); bìa không rộng hơn `lw`; nút Theo dõi / Đọc từ đầu / Bình luận không rộng hơn `lw`. Màn rộng (PC): 45% lớn hơn 272 nên giữ nguyên 272, không đổi gì.
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo); chưa thử trên điện thoại. CPU / RAM: không đáng kể (chỉ đổi phép tính bố cục).
+- Việc kế: dựng APK 1.1.5, mở một truyện, kiểm tra không còn tràn. Lỗi nhạc Drive 403 (v1.1.4) vẫn mở, làm sau theo yêu cầu.
+- File: src/ui/comic/detail.rs, Cargo.toml, Cargo.lock, .doc/*.
+

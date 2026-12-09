@@ -464,3 +464,4 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v0.8.61) Lý do Thư viện trống: src/library/gdrive.rs `status()` hiện ở src/ui/library/lib_page.rs; Theo dõi Android báo chưa đồng bộ: src/comic/sync.rs `pull_all`.
 - (v1.1.3) Nhạc Drive: src/library/gdrive.rs `bad_head` (kiểm đầu file nhạc), `fetch` (nhớ lý do lỗi), `HttpRange::open` (tải đoạn đầu + kiểm tra ngay).
 - (v1.1.4) Lý do lỗi Drive (403...): src/library/gdrive.rs `why`; thử lại khi quá nhanh trong `fetch`.
+- (v1.1.5) Cửa sổ truyện trên màn hẹp: src/ui/comic/detail.rs, biến `lw` (cột trái co lại tối đa 45% bề rộng, PC giữ 272), cột phải `rw` lấy phần còn lại.

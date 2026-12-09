@@ -131,13 +131,14 @@ impl DetailWin {
         // ---- đo cỡ
         let pw = (page.width() - 28.0).min(cu.dw).max(320.0);
         let max_h = (page.height() * cu.dh as f32 / 100.0 - 28.0).max(260.0);
-        let rw = (pw - 2.0 * PAD_X - LEFT_W - COL_GAP).max(140.0);
+        let lw = LEFT_W.min((pw - 2.0 * PAD_X - COL_GAP) * 0.45).max(110.0); // v1.1.5: màn hẹp (điện thoại) thu cột trái, không để cột phải tràn ra ngoài
+        let rw = (pw - 2.0 * PAD_X - lw - COL_GAP).max(100.0);
         let avail = max_h - 2.0 * PAD_Y - BTN_H - GAP;
         let url = if it.cover.is_empty() { det.map_or(String::new(), |d| d.cover.clone()) } else { it.cover.clone() };
         let tex = covers.get_big(&url).or_else(|| covers.get(&url)); // v0.7.11: bìa lớn nét; chưa xong thì tạm dùng bìa lưới
         let ar = tex.as_ref().map_or(1.5, |t| { let s = t.size_vec2(); (s.y / s.x.max(1.0)).clamp(1.0, 2.2) }); // v0.7.11: đúng tỉ lệ ảnh thật (trước: cố định 170% nên bị cắt / phóng to)
         let vwh = if it.vw.is_empty() { 0.0 } else { VW_H + 6.0 };
-        let cover_h = (cu.dcv * ar).min((avail - 8.0 - 2.0 * BTN_H - 6.0 - vwh).max(120.0));
+        let cover_h = (cu.dcv * ar).min(lw * ar).min((avail - 8.0 - 2.0 * BTN_H - 6.0 - vwh).max(120.0));
         let cover_w = cover_h / ar;
         let left_h = cover_h + 8.0 + 2.0 * BTN_H + 6.0 + vwh;
 
@@ -200,11 +201,11 @@ impl DetailWin {
         let mut i = 0;
         while i < btns.len() { // xếp hàng kiểu flex-wrap: các nút chia đều chỗ thừa
             let (mut j, mut used) = (i, 0.0f32);
-            while j < btns.len() { let w = pill_w(&p, btns[j].1, btns[j].2 != Ic::None); if j > i && used + CH_GAP + w > LEFT_W { break; } used += if j > i { CH_GAP } else { 0.0 } + w; j += 1; }
-            let extra = (LEFT_W - used).max(0.0) / (j - i) as f32;
+            while j < btns.len() { let w = pill_w(&p, btns[j].1, btns[j].2 != Ic::None); if j > i && used + CH_GAP + w > lw { break; } used += if j > i { CH_GAP } else { 0.0 } + w; j += 1; }
+            let extra = (lw - used).max(0.0) / (j - i) as f32;
             let mut x = inner.left();
             for b in &btns[i..j] {
-                let w = pill_w(&p, b.1, b.2 != Ic::None) + extra;
+                let w = (pill_w(&p, b.1, b.2 != Ic::None) + extra).min(lw);
                 let r = Rect::from_min_size(pos2(x, y), vec2(w, BTN_H));
                 let tipt = match b.0 {
                     "fav" => if fav { "Bỏ khỏi thư viện theo dõi" } else { "Thêm vào thư viện theo dõi (lưu trên máy này)" },
@@ -219,7 +220,7 @@ impl DetailWin {
         }
 
         // ---- cột phải
-        let rx = inner.left() + LEFT_W + COL_GAP;
+        let rx = inner.left() + lw + COL_GAP;
         let mut y = top;
         p.galley(pos2(rx, y), tg.clone(), pal.text);
         y += tg.size().y + 8.0;
