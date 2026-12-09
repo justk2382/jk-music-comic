@@ -12,7 +12,7 @@ fn st() -> std::sync::MutexGuard<'static, St> { ST.lock().unwrap_or_else(|e| e.i
 /// PC (cuối hộp Kết nối website): tạo mã 8 số cho điện thoại.
 pub fn pc_box(ui: &mut Ui, pal: &Palette) {
     let mut s = st();
-    if let Some(r) = s.done.take() { s.busy = false; s.msg = match r { Ok(c) => format!("Mã điện thoại: {c} (nhập vào app điện thoại trong 10 phút, dùng 1 lần)"), Err(e) => e }; }
+    if let Some(r) = s.done.take() { s.busy = false; s.msg = match r { Ok(c) => format!("Mã điện thoại: {c} (nhập vào app điện thoại trong 1 giờ, dùng 1 lần; chỉ cần làm một lần duy nhất)"), Err(e) => e }; }
     ui.separator();
     ui.label(RichText::new("Đăng nhập điện thoại").font(bold(13.0)).color(pal.text));
     if link::worker().is_err() {
@@ -41,7 +41,12 @@ pub fn phone_box(ui: &mut Ui, pal: &Palette) -> bool {
             if tip(ui.small_button("Đăng xuất"), "Xóa mã đăng nhập website trên điện thoại").clicked() { api::clear_jwt(); s.msg.clear(); }
         });
     } else {
-        ui.label(RichText::new("Chưa đăng nhập website. Trên PC: Khám phá > Kết nối website > Tạo mã điện thoại, rồi nhập 8 số vào đây:").font(plain(12.0)).color(pal.dim));
+        static TRIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !s.busy && !TRIED.swap(true, std::sync::atomic::Ordering::Relaxed) { // v1.1.8: đã liên kết thì tự lấy mã đăng nhập mới, không cần nhập mã
+            s.busy = true; let ctx = ui.ctx().clone();
+            std::thread::spawn(move || { let r = link::renew().map_err(|_| String::new()); st().done = Some(r); ctx.request_repaint(); });
+        }
+        ui.label(RichText::new("Chưa đăng nhập website. Chỉ cần làm MỘT lần: trên PC vào Khám phá > Kết nối website > Tạo mã điện thoại, rồi nhập 8 số vào đây (sau đó điện thoại tự đăng nhập lại, không cần mã nữa):").font(plain(12.0)).color(pal.dim));
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut s.code).desired_width(140.0).font(plain(14.0)).hint_text("8 số"));
             if tip(ui.add_enabled(!s.busy, egui::Button::new("Đăng nhập")), "Đăng nhập website bằng mã 8 số tạo từ PC").clicked() {

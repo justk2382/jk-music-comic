@@ -114,23 +114,30 @@ async function hist(req, env) {
   return J({ ok: true, clr, hist: h });
 }
 
-// 1.1.7: chuyển đăng nhập PC -> điện thoại bằng mã 8 số (KV HIST, hết hạn 10 phút, dùng 1 lần). POST: gửi mã đăng nhập, nhận 8 số. GET ?c=: đổi 8 số lấy mã đăng nhập.
+// 1.1.8: liên kết điện thoại MỘT lần. Khóa liên kết k (PC tự tạo, 24-64 ký tự a-z0-9) giữ mã đăng nhập mới nhất 90 ngày ("sess:"+k).
+// POST ?k=K&s=1 (PC, im lặng): cập nhật mã đăng nhập mới. POST ?k=K: cập nhật + nhận mã 8 số (1 giờ, dùng 1 lần). GET ?c=: đổi 8 số lấy "K\nmã đăng nhập". GET ?k=K: điện thoại lấy mã đăng nhập mới nhất.
 async function link(req, env) {
   const T = (s, c) => new Response(s, { status: c || 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (!env || !env.HIST) return T("Chưa bật kho (thiếu KV HIST)", 501);
+  const q = new URL(req.url).searchParams, k = q.get("k") || "", okk = /^[a-z0-9]{24,64}$/.test(k);
   if (req.method === "POST") {
     const t = (await req.text()).trim();
     if (!/^eyJ[\w-]+\.[\w-]+\.[\w-]*$/.test(t) || t.length > 4000) return T("Mã đăng nhập không hợp lệ", 400);
+    if (!okk) return T("Thiếu khóa liên kết", 400);
+    await env.HIST.put("sess:" + k, t, { expirationTtl: 7776000 });
+    if (q.get("s") === "1") return T("ok");
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, "0");
-    await env.HIST.put("link:" + code, t, { expirationTtl: 600 });
+    await env.HIST.put("link:" + code, k, { expirationTtl: 3600 });
     return T(code);
   }
-  const c = new URL(req.url).searchParams.get("c") || "";
+  if (okk) { const v = await env.HIST.get("sess:" + k); return v ? T(v) : T("Chưa có mã đăng nhập: mở app PC (đã đăng nhập website) rồi thử lại", 404); }
+  const c = q.get("c") || "";
   if (!/^\d{8}$/.test(c)) return T("Mã gồm đúng 8 số", 400);
-  const v = await env.HIST.get("link:" + c);
-  if (!v) return T("Mã sai hoặc đã hết hạn (10 phút): tạo mã mới trên PC", 404);
+  const kk = await env.HIST.get("link:" + c);
+  if (!kk) return T("Mã sai hoặc đã hết hạn (1 giờ): tạo mã mới trên PC", 404);
   await env.HIST.delete("link:" + c);
-  return T(v);
+  const v = await env.HIST.get("sess:" + kk);
+  return v ? T(kk + "\n" + v) : T("Mã đăng nhập đã mất: tạo mã mới trên PC", 404);
 }
 
 export default {

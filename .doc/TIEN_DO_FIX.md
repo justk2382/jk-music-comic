@@ -1875,3 +1875,12 @@
 - Việc kế: người dùng thử trên điện thoại; nhạc Drive 403 vẫn mở.
 - File: src/ui/comic/{detail,explore,follow,mod,phone_login}.rs, src/platform/{link,proxy,mod}.rs, src/comic/{api,sync}.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml, Cargo.lock, .doc/*.
 
+
+## 2026-12-10 - v1.1.8: Liên kết điện thoại một lần, không nhập mã 10 phút nữa
+- Người dùng: "k chấp nhận việc hết 10p phải chép mã... đi ra ngoài thì sao". Đã hỏi, người dùng chọn hướng A (liên kết 1 lần ở nhà).
+- Worker (tools/mobile_worker/worker_core.js, worker.js sinh lại): /api/link nhận khóa k; POST ?k= lưu `sess:<k>` 90 ngày và trả mã 8 số (hạn 1 giờ, dùng 1 lần, trước đây 10 phút); POST ?k=&s=1 PC cập nhật im lặng; GET ?c= trả khóa + mã đăng nhập; GET ?k= trả mã đăng nhập mới nhất.
+- src/platform/link.rs: khóa liên kết (PC tự tạo, data/link_key.txt), `push`, `renew`; `redeem` lưu khóa. comic/sync.rs: PC đẩy mã mới một lần mỗi lần mở app; Android hết hạn thì tự `renew`. ui/comic/phone_login.rs: Android tự thử `renew` khi mở trang Theo dõi; chữ hướng dẫn mới.
+- Cách dùng: đẩy GitHub (Worker tự cập nhật) hoặc dán worker.js lên Cloudflare; PC tạo mã (đã đăng nhập website); điện thoại nhập 8 số MỘT lần. Từ đó PC mở app là điện thoại tự có mã mới.
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo); worker.js qua `node --check` OK. Chưa thử máy thật. Hạn mã đăng nhập website: Chưa xác minh; PC lâu không mở thì có thể hết hạn.
+- Tính khi nào / lưu ở đâu / ảnh hưởng: chỉ gọi mạng khi mở Theo dõi / đồng bộ; CPU / RAM không đáng kể.
+- File: src/platform/link.rs, src/comic/sync.rs, src/ui/comic/phone_login.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml, Cargo.lock, .doc/*.

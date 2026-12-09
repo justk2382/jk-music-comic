@@ -82,7 +82,14 @@ fn pull_read() -> Result<bool, String> {
 pub fn pull_all() -> Result<Report, String> {
     let hv = super::src::cur() == super::src::Src::Hvn;
     if hv { return Ok(Report { total: cache::follows_load().len(), added: 0, removed: 0, changed: false }); } // v0.8.11: Theo dõi HentaiVnx chỉ lưu trong máy (người dùng yêu cầu), không đọc / đẩy website
-    if cfg!(target_os = "android") && !super::api::jwt_ok() { return Err("Bản điện thoại chưa đăng nhập website nên Theo dõi chưa đồng bộ: nhập mã 8 số tạo từ PC ở khung phía trên. Danh sách đang hiện là bản lưu trong máy.".to_string()); } // v1.1.7: có mã (nhập từ PC) thì đồng bộ qua Worker // v0.8.61: báo rõ thay vì im lặng (B24: Android chưa đăng nhập)
+    if cfg!(target_os = "android") && !super::api::jwt_ok() { // v1.1.8: hết hạn thì tự lấy mã mới từ Worker (đã liên kết một lần), không nhập mã nữa
+        if let Ok(j) = crate::platform::link::renew() { super::api::set_jwt(&j); }
+        if !super::api::jwt_ok() { return Err("Bản điện thoại chưa đăng nhập website (hoặc mã đã hết hạn): mở app PC đã đăng nhập một lần, hoặc nhập mã 8 số tạo từ PC ở khung phía trên. Danh sách đang hiện là bản lưu trong máy.".to_string()); }
+    }
+    if !cfg!(target_os = "android") && super::api::jwt_ok() { // v1.1.8: PC đẩy im lặng mã đăng nhập mới lên Worker (một lần mỗi lần mở app) cho điện thoại đã liên kết
+        static PUSHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !PUSHED.swap(true, std::sync::atomic::Ordering::Relaxed) { let j = super::api::jwt(); std::thread::spawn(move || crate::platform::link::push(&j)); }
+    } // v1.1.7: có mã (nhập từ PC) thì đồng bộ qua Worker // v0.8.61: báo rõ thay vì im lặng (B24: Android chưa đăng nhập)
     super::prog::FOL.begin(if hv { 2 } else { 4 }); // v0.8.5 / v0.8.6: hiện % trên viên thuốc Theo dõi (bước 1 = trang đầu danh sách về)
     let mut r = pull()?;
     super::prog::FOL.step();
