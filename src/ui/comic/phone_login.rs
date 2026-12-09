@@ -5,6 +5,11 @@ use crate::ui::common::{theme::{bold, plain, Palette}, tooltip::tip};
 use egui::{RichText, Ui};
 use std::sync::Mutex;
 
+static SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static OK_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// True nếu khung đăng nhập đang hiện (trang COMIC không vẽ viên thuốc tiến độ đè lên).
+pub fn showing() -> bool { SHOWN.load(std::sync::atomic::Ordering::Relaxed) }
+
 struct St { code: String, wurl: String, msg: String, busy: bool, done: Option<Result<String, String>> }
 static ST: Mutex<St> = Mutex::new(St { code: String::new(), wurl: String::new(), msg: String::new(), busy: false, done: None });
 fn st() -> std::sync::MutexGuard<'static, St> { ST.lock().unwrap_or_else(|e| e.into_inner()) }
@@ -34,18 +39,20 @@ pub fn pc_box(ui: &mut Ui, pal: &Palette) {
 pub fn phone_box(ui: &mut Ui, pal: &Palette) -> bool {
     let mut s = st();
     let mut ok = false;
-    if let Some(r) = s.done.take() { s.busy = false; match r { Ok(j) => { api::set_jwt(&j); s.code.clear(); s.msg = "Đã đăng nhập.".to_string(); ok = true; } Err(e) => s.msg = e } }
-    if api::jwt_ok() {
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("Đã đăng nhập website ({})", api::jwt_status())).font(plain(12.0)).color(pal.dim));
-            if tip(ui.small_button("Đăng xuất"), "Xóa mã đăng nhập website trên điện thoại").clicked() { api::clear_jwt(); s.msg.clear(); }
-        });
+    if let Some(r) = s.done.take() { s.busy = false; match r { Ok(j) => { api::set_jwt(&j); s.code.clear(); s.msg.clear(); ok = true; } Err(e) => s.msg = e } }
+    SHOWN.store(false, std::sync::atomic::Ordering::Relaxed);
+    if ok { *OK_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now()); }
+    if api::jwt_ok() { // v1.1.12: đã đăng nhập thì ẩn khung; chỉ báo "Đã đăng nhập." vài giây sau khi vừa đăng nhập (đầu app hoặc đăng nhập lại)
+        let at = *OK_AT.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(t) = at { if t.elapsed().as_secs() < 4 { ui.label(RichText::new("Đã đăng nhập.").font(plain(12.0)).color(pal.dim)); SHOWN.store(true, std::sync::atomic::Ordering::Relaxed); ui.ctx().request_repaint_after(std::time::Duration::from_millis(500)); } }
+        s.msg.clear();
     } else {
         static TRIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
         if !s.busy && !TRIED.swap(true, std::sync::atomic::Ordering::Relaxed) { // v1.1.8: đã liên kết thì tự lấy mã đăng nhập mới, không cần nhập mã
             s.busy = true; let ctx = ui.ctx().clone();
             std::thread::spawn(move || { let r = link::renew().map_err(|_| String::new()); st().done = Some(r); ctx.request_repaint(); });
         }
+        SHOWN.store(true, std::sync::atomic::Ordering::Relaxed);
         ui.label(RichText::new("Chưa đăng nhập website. Chỉ cần làm MỘT lần: trên PC vào Khám phá > Kết nối website > Tạo mã điện thoại, rồi nhập 8 số vào đây (sau đó điện thoại tự đăng nhập lại, không cần mã nữa):").font(plain(12.0)).color(pal.dim));
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut s.code).desired_width(140.0).font(plain(14.0)).hint_text("8 số"));
@@ -56,6 +63,6 @@ pub fn phone_box(ui: &mut Ui, pal: &Palette) -> bool {
         });
     }
     if s.busy { ui.ctx().request_repaint_after(std::time::Duration::from_millis(300)); }
-    if !s.msg.is_empty() { ui.label(RichText::new(s.msg.clone()).font(plain(12.0)).color(pal.dim)); }
+    if !s.msg.is_empty() && !api::jwt_ok() { ui.label(RichText::new(s.msg.clone()).font(plain(12.0)).color(pal.dim)); }
     ok
 }

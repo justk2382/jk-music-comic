@@ -137,6 +137,10 @@ impl ExplorePage {
     }
 
     fn body(&mut self, ui: &mut Ui, pal: &Palette) {
+        if cfg!(target_os = "android") && crate::comic::src::cur() != crate::comic::src::Src::Hvn { // v1.1.12: khung đăng nhập điện thoại cũng có ở Khám phá
+            if super::phone_login::phone_box(ui, pal) && !self.busy { self.request(0, true); }
+            ui.add_space(2.0);
+        }
         if self.items.is_empty() {
             ui.add_space(10.0);
             let dim = |t: &str| RichText::new(t.to_string()).font(plain(13.0)).color(pal.dim);
@@ -227,7 +231,7 @@ impl ExplorePage {
             let r = ui.interact(strip, ui.id().with("cm_retry"), Sense::click());
             let why = ellipsize(ui.painter(), &self.msg, &plain(12.5), strip.width() - 40.0); pill(ui, pal, strip, &why, r.hovered());
             if tip(r, &self.msg).clicked() { if api::is_blocked(&self.msg) { self.box_open = true; } self.request(self.next, false); }
-        } else if self.busy { pill(ui, pal, strip, &crate::comic::prog::LIST.label(), false); ui.ctx().request_repaint_after(std::time::Duration::from_millis(150)); }
+        } else if self.busy && !super::phone_login::showing() { pill(ui, pal, strip, &crate::comic::prog::LIST.label(), false); ui.ctx().request_repaint_after(std::time::Duration::from_millis(150)); }
         if off > 400.0 {
             let b = Rect::from_center_size(pos2(area.right() - 40.0, area.bottom() - 40.0), vec2(40.0, 40.0));
             let r = ui.interact(b, ui.id().with("cm_top"), Sense::click());

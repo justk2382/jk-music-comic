@@ -88,7 +88,7 @@ impl FollowPage {
         // v0.8.4: báo F5 / đồng bộ giống Khám phá (viên thuốc dưới giữa): đang chạy -> "Đang tải…", xong -> "Đã làm mới" 2 giây; lỗi hiện ở dòng trên cùng
         if self.msg.is_empty() && !self.det.is_open() {
             let strip = Rect::from_center_size(pos2(area.center().x, area.bottom() - 26.0), vec2(300.0, 28.0));
-            if self.busy { explore::pill(ui, pal, strip, &crate::comic::prog::FOL.label(), false); ui.ctx().request_repaint_after(std::time::Duration::from_millis(150)); }
+            if self.busy && !super::phone_login::showing() { explore::pill(ui, pal, strip, &crate::comic::prog::FOL.label(), false); ui.ctx().request_repaint_after(std::time::Duration::from_millis(150)); }
             else if let Some(t) = self.done_at { if t.elapsed().as_millis() < 2000 { explore::pill(ui, pal, strip, "Đã làm mới", false); ui.ctx().request_repaint_after(std::time::Duration::from_millis(400)); } }
         }
         if was_open && !self.det.is_open() { self.items = cache::follows_load(); } // đóng cửa sổ truyện: có thể vừa bỏ theo dõi
@@ -151,7 +151,7 @@ impl FollowPage {
         });
         if crate::input::hold::tick(ui.ctx(), so.state.offset.y <= 1.0 && !self.det.is_open(), so.inner_rect) { self.start_sync(); } // v1.1.10: Android: đè giữ 3 giây ở đầu = F5
         if let Some(d) = sd { ui.input_mut(|i| i.smooth_scroll_delta = d); }
-        if let Some(it) = opened { if cfg!(target_os = "android") { self.det.open_resume(&it); } else { self.det.open(&it); } } // v1.1.12: điện thoại: bấm truyện Theo dõi = đọc tiếp từ chương đang đọc gần nhất
+        if let Some(it) = opened { self.det.open(&it); }
     }
 }
 

@@ -1,7 +1,8 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v1.1.12 (lượt 243; lượt kế: 1.1.13). Lượt này: (a) Android đè giữ làm mới 1,5 giây, thêm cho Trình đọc (tải lại hình) + Thư viện nhạc (quét lại); (b) Android: bấm truyện Theo dõi = đọc tiếp từ chương đang đọc gần nhất; (c) PC: bỏ 2 chấm Mini / Cấu hình, Mini thành icon ở Thanh phát, Cấu hình vào Cài đặt, chấm trắng + nguồn truyện + phiên bản đổi chỗ; (d) cả hai app: sửa nút "Đọc từ đầu" (trước bị tắt nhầm) + thêm nút "Đã đọc" (QUY_TAC B31).
+- v1.1.13 (lượt 244; lượt kế: 1.1.14): hủy "bấm Theo dõi = đọc tiếp"; khung đăng nhập có ở Khám phá, ẩn khi đã đăng nhập, không chồng viên thuốc tải; đè giữ không reset khi trượt tay; bỏ vạch đen chương (B32).
+- v1.1.12 (lượt 243). Lượt này: (a) Android đè giữ làm mới 1,5 giây, thêm cho Trình đọc (tải lại hình) + Thư viện nhạc (quét lại); (b) Android: bấm truyện Theo dõi = đọc tiếp từ chương đang đọc gần nhất; (c) PC: bỏ 2 chấm Mini / Cấu hình, Mini thành icon ở Thanh phát, Cấu hình vào Cài đặt, chấm trắng + nguồn truyện + phiên bản đổi chỗ; (d) cả hai app: sửa nút "Đọc từ đầu" (trước bị tắt nhầm) + thêm nút "Đã đọc" (QUY_TAC B31).
 - v1.1.11 (lượt 242): bìa điện thoại to; đồng bộ chương đã đọc + Theo dõi PC <-> điện thoại (B30).
 
 ## 2. Việc còn lại (ưu tiên)

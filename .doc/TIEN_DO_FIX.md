@@ -1914,3 +1914,8 @@
 - Ảnh hưởng CPU / RAM: không thêm vòng vẽ mới; hold::tick chỉ chạy khi đang đè ngón tay ở đầu danh sách (Android). Tính khi nào / lưu ở đâu / khi nào tính lại: "Đã đọc" ghi một lần read_app.json (nền) và đẩy sang máy kia qua devsync; không tính lại.
 - Giả định cần xác nhận: "chương hiện tại" ở nút Đã đọc = chương mới nhất hiện có của truyện; nút Đã đọc chỉ báo website chương cuối.
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo); đã kiểm cân ngoặc các file sửa. Cần thử máy thật. Nghi API: `egui::Frame::popup`, `ScrollAreaOutput.state.offset`, `ctx.content_rect()`.
+
+## 2026-12-10 - v1.1.13 (lượt 244)
+- Việc đã xử lý: bỏ "bấm truyện Theo dõi = đọc tiếp" (follow.rs); khung đăng nhập điện thoại thêm vào Khám phá, ẩn khi đã đăng nhập (phone_login.rs `showing`, `OK_AT`), viên thuốc tiến độ không đè khung đăng nhập (explore.rs, follow.rs); hold.rs không reset khi tay trượt; detail.rs bỏ vạch đen + viền accent + chữ đậm của chương chưa đọc.
+- File: src/input/hold.rs, src/ui/comic/{phone_login,explore,follow,detail}.rs, Cargo.toml, Cargo.lock, .doc/*.
+- Ảnh hưởng CPU / RAM: không đáng kể. Kiểm thử: Rust CHƯA biên dịch; cần thử máy thật.

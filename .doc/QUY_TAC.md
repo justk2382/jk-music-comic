@@ -323,3 +323,9 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - PC: BỎ viên thuốc 2 chấm (vàng Mini-Player, xanh dương Cấu hình) trên thanh tab, thay các chỗ ghi 2 chấm ở B4 / B6 / B8 (giữ nguyên làm lịch sử). Mini-Player = biểu tượng ở Thanh phát (khối `b.mini`, phím M). Cấu hình (3 ô lưu) = Cài đặt > CHUNG > Cấu hình, nút "Mở bảng Cấu hình". Viên thuốc chấm trắng dời sang đầu thanh; nguồn truyện (COMIC) đứng ngay sau viên thuốc; số phiên bản dời sang bên phải, kế nút thu nhỏ.
 - Cả hai app: nút "Đọc từ đầu" phải bấm được (bản trước tắt nhầm); thêm nút "Đã đọc" ở cửa sổ truyện: (1) đã đọc đến chương mới nhất hiện có, (2) đã đọc đến chương chọn (bấm chương trong danh sách). Đánh dấu đồng bộ PC <-> điện thoại như B30; website chỉ được báo chương cuối.
 - Android: đè giữ ở đầu danh sách = làm mới giảm từ 3 giây xuống 1,5 giây (B29), áp dụng thêm cho Trình đọc (tải lại hình chương) và Thư viện nhạc (quét lại). Bấm một truyện ở Theo dõi = đọc tiếp ngay từ chương đang đọc gần nhất (chưa đọc gì thì chương đầu). Điều này THAY "3 giây" ở B29.
+
+## B32. Đính chính B31 (2026-12-10, v1.1.13, người dùng yêu cầu)
+- HỦY "bấm truyện Theo dõi = đọc tiếp" của B31 (về như trước: bấm mở cửa sổ truyện). Mã `open_resume` còn trong detail.rs nhưng không ai gọi.
+- Android: khung đăng nhập điện thoại có ở CẢ Khám phá và Theo dõi; đã đăng nhập thì ẨN (không còn dòng "Đã đăng nhập website..." và nút Đăng xuất), chỉ báo "Đã đăng nhập." vài giây sau khi vừa đăng nhập. Khung đăng nhập hiện thì viên thuốc tiến độ tải KHÔNG vẽ (không chồng nhau).
+- Đè giữ làm mới (hold.rs): đếm từ lúc chạm ở đầu danh sách; tay trượt đi đâu cũng KHÔNG reset thanh tiến độ, chỉ nhấc tay mới hủy; đủ 1,5 giây là làm mới.
+- Cả hai app: bỏ vạch đen / viền đậm trước khung chương; chương đã đọc chỉ mờ đi, chương chưa đọc bình thường.

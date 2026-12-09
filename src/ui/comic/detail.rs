@@ -320,12 +320,11 @@ impl DetailWin {
                                     let pp = ui.painter();
                                     let st = crate::comic::readstate::state(&it.id, &ch.num); // v0.7.12: 1 đã đọc (mờ, không viền), 2 chưa đọc (đậm, vạch màu nhấn)
                                     if st != 1 { pp.rect_filled(rc, 10.0, tint); }
-                                    pp.rect_stroke(rc, 10.0, Stroke::new(1.0, if resp.hovered() || st == 2 { pal.accent } else if st == 1 { Color32::TRANSPARENT } else { pal.line }), StrokeKind::Inside);
-                                    if st == 2 { pp.rect_filled(Rect::from_min_size(rc.min, vec2(3.0, rc.height())), egui::CornerRadius { nw: 10, sw: 10, ne: 0, se: 0 }, pal.accent); }
+                                    pp.rect_stroke(rc, 10.0, Stroke::new(1.0, if resp.hovered() { pal.accent } else if st == 1 { Color32::TRANSPARENT } else { pal.line }), StrokeKind::Inside);
                                     let (tc, dc) = if st == 1 { (pal.text.gamma_multiply(0.4), dim.gamma_multiply(0.4)) } else { (pal.text, dim) };
                                     let dw = if ch.date.is_empty() || narrow { 0.0 } else { pp.layout_no_wrap(ch.date.clone(), plain(11.0 * f), dim).size().x + 10.0 };
                                     if short[k].is_none() { short[k] = Some(ellipsize(pp, &name, &plain(12.5 * f), cw - 24.0 - dw)); }
-                                    pp.text(pos2(rc.left() + 12.0, rc.center().y), Align2::LEFT_CENTER, short[k].as_deref().unwrap_or(""), if st == 2 { bold(12.5 * f) } else { plain(12.5 * f) }, tc);
+                                    pp.text(pos2(rc.left() + 12.0, rc.center().y), Align2::LEFT_CENTER, short[k].as_deref().unwrap_or(""), plain(12.5 * f), tc);
                                     if !ch.date.is_empty() && !narrow { pp.text(pos2(rc.right() - 12.0, rc.center().y), Align2::RIGHT_CENTER, &ch.date, plain(11.0 * f), dc); }
                                     if resp.clicked() { pick = Some(n - 1 - k); }
                                     if resp.hovered() { tip(resp, &if pickm { format!("Đánh dấu đã đọc đến {name}") } else { format!("Đọc {name}") }); }
