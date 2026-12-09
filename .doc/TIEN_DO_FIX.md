@@ -1807,3 +1807,9 @@
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo). Ảnh hưởng CPU / RAM: không.
 - Việc kế: dựng APK 0.8.61, mở Thư viện nhạc: nếu hiện câu lỗi thì làm theo câu đó (thường là thiếu Secret DRIVE_KEY / Variable DRIVE_FOLDER, hoặc Drive trả 403 / 404).
 - File: src/library/gdrive.rs, src/ui/library/lib_page.rs, src/app.rs, src/comic/sync.rs, Cargo.toml, .doc/*.
+
+
+## 2026-12-09 - v0.8.62: APK nhận khóa Drive từ cả Secrets lẫn Variables
+- Người dùng gửi ảnh: DRIVE_KEY nằm ở tab Variables, trong khi android.yml chỉ đọc `secrets.DRIVE_KEY` => APK dựng thiếu khóa, app báo "chưa có khóa" (đúng nguyên nhân đã nghi ở v0.8.61).
+- Sửa: android.yml `JUSTK_DRIVE_KEY: ${{ secrets.DRIVE_KEY || vars.DRIVE_KEY }}`. Nên chuyển khóa sang Secrets (Variables hiện chữ trần, khóa còn lộ trong ảnh / chat: nên tạo khóa mới giới hạn Drive API).
+- Kiểm thử: chưa chạy workflow. Ảnh hưởng CPU / RAM: không. File: .github/workflows/android.yml, Cargo.toml, .doc/*.
