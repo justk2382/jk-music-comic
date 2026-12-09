@@ -1820,3 +1820,11 @@
 - Sửa: lib_page.rs hiện "Đang quét nhạc, đợi một chút..." khi trống và đang quét; scan.rs `spawn_drive` gửi gói 5 bài (trước 20). Kiểm thử: Rust CHƯA biên dịch. CPU / RAM: không đáng kể.
 - Việc kế: người dùng dựng APK 0.8.63 (kiểm số phiên bản cạnh logo / trong app), đợi 1-2 phút; nếu vẫn trống gửi câu báo hiện ra.
 - File: src/ui/library/lib_page.rs, src/library/scan.rs, Cargo.toml, .doc/*.
+
+
+## 2026-12-09 - v1.1.2: ĐÍNH CHÍNH phiên bản (không đổi code)
+- Người dùng báo các lượt trước đánh số sai luật B6 (Z vượt 20). Đếm lại từ nhật ký: 0.0.1-0.0.92 là lượt 1-92 (0.4.8 đúng); 0.4.9-0.4.20 = lượt 93-104; 0.5.x = 105-125; 0.6.x = 126-146; 0.7.0-0.7.21 = 147-168; 0.8.0-0.8.63 = 169-232. Theo công thức B6 mới: lượt 232 (ghi 0.8.63) = 1.1.1; lượt này (233) = 1.1.2.
+- Đã làm: Cargo.toml + Cargo.lock = 1.1.2; QUY_TAC B6 nối thêm công thức đếm; HANDOFF ghi đè. Mọi ghi chú "v0.8.xx" cũ trong tài liệu là lịch sử, giữ nguyên.
+- Trả lời người dùng: tag sửa trên PC, Android CÓ đọc được từ file Drive (scan.rs `spawn_drive` đọc đầu file 256 KB qua HTTP Range) nhưng chỉ đọc lại bài khi Drive báo ngày sửa / dung lượng đổi; sau khi Drive đồng bộ file mới, mở lại / quét lại Thư viện là nhận. Chưa xác minh trên máy thật. Lỗi ".flac: Drive: error sending request" là lỗi mạng lúc phát, không liên quan tag.
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo); không đổi mã Rust. Ảnh hưởng CPU / RAM: không.
+- File: Cargo.toml, Cargo.lock, .doc/QUY_TAC.md, .doc/TIEN_DO_FIX.md, .doc/HANDOFF.md, update.py.
