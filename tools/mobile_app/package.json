@@ -1,0 +1,1 @@
+{"name":"justk-rs-mobile","version":"3.1.19","private":true,"description":"Thuộc: MOBILE (app Android). Làm: khai báo gói Capacitor để dựng APK từ web/mobile. Không làm: mã giao diện.","dependencies":{"@capacitor/android":"^6.0.0","@capacitor/core":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.0.0"}}

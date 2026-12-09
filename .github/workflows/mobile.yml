@@ -1,0 +1,34 @@
+# Thuộc: MOBILE (app Android, hướng WebView dùng lại bản điện thoại app cũ, B22). Làm: dựng APK khung Capacitor bằng GitHub Actions; app mở giao diện từ Cloudflare Worker (biến WORKER_URL) nên đổi giao diện không cần cài lại APK. Không làm: ký bản phát hành, đưa lên cửa hàng, đưa Worker lên Cloudflare.
+# Cần biến WORKER_URL: Settings > Secrets and variables > Actions > Variables > New repository variable (ví dụ https://justk.ten-ban.workers.dev, không có dấu / cuối). Dùng lại Worker của app cũ được.
+name: mobile
+on: [workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Dung APK
+        working-directory: tools/mobile_app
+        env:
+          WORKER_URL: ${{ vars.WORKER_URL }}
+        run: |
+          test -n "$WORKER_URL" || { echo "Chua khai bao bien WORKER_URL (Settings > Secrets and variables > Actions > Variables)"; exit 1; }
+          rm -rf www && cp -r ../../web/mobile www
+          node -e "const fs=require('fs'),c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.server={androidScheme:'https',url:process.env.WORKER_URL.replace(/\/$/,'')};fs.writeFileSync('capacitor.config.json',JSON.stringify(c))"
+          grep -q '"url":"http' capacitor.config.json
+          npm install
+          npx cap add android
+          cp MainActivity.java android/app/src/main/java/vn/justk/rs/MainActivity.java
+          npx cap sync android
+          cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: justk-mobile-apk
+          path: tools/mobile_app/android/app/build/outputs/apk/debug/app-debug.apk

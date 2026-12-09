@@ -1661,3 +1661,9 @@
 - Sửa: ui/common/theme.rs nạp font hệ thống Android (Roboto / Noto) trước khi dựng họ đậm; app.rs chừa 2 dải trên / dưới theo `content_rect` (không có thì 34 / 50 dp), platform/runner.rs giữ `ANDROID_APP`; ẩn chữ "ctrl K" (tabbar, quick, comic/search) và đổi câu "phím 3" ở now_page.rs trên Android. Cargo.toml / Cargo.lock 0.8.43.
 - Kiểm thử: CHƯA biên dịch (không có NDK). Ảnh hưởng CPU / RAM: Android thêm 1 font (~0,5 MB); PC không đổi.
 - Còn lại A2: thanh phát nhạc hẹp (chồng chữ), thanh tab trên màn dọc, cuộn / chạm, cỡ chữ lớn. Hỏi người dùng gửi ảnh sau khi cài lại.
+
+### 2026-12-09 - v0.8.44: đổi hướng Android sang bản điện thoại cũ (WebView)
+- Người dùng: app cũ đã có giao diện điện thoại xong; yêu cầu dùng lại. Đã đọc app cũ: web/mobile (82 KB; truyện, theo dõi, bình luận, đăng nhập, nhạc chọn file từ máy; Google Drive nhạc chưa có) + tools/mobile_app (Capacitor) + tools/mobile_worker (Cloudflare Worker).
+- Làm: chép web/mobile, tools/mobile_app, tools/mobile_worker, tools/build_mobile_worker.py từ app cũ; đổi appId vn.justk.rs, tên "just.k RS"; thêm .github/workflows/mobile.yml. Ghi B22 vào QUY_TAC.md. Cargo.toml / Cargo.lock 0.8.44.
+- Kiểm thử: CHƯA chạy workflow mobile (cần người dùng khai báo WORKER_URL). Ảnh hưởng CPU / RAM: bản PC không đổi.
+- Việc kế: chạy mobile.yml, cài thử; đồng bộ Theo dõi / lịch sử với app mới; nhạc Google Drive (cần khóa API).

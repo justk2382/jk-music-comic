@@ -279,3 +279,8 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 
 ## B21. Bản Android (2026-12-08, người dùng chọn)
 - Làm bản Android bằng CHÍNH mã Rust / egui (không WebView, không Capacitor), theo KE_HOACH_BUILD mục "Kế hoạch Android" A1-A5, mỗi lượt một bước. Mã riêng Android đặt trong `src/platform/android/`; không làm hỏng bản PC. APK build bằng GitHub Actions. Yêu cầu bắt buộc: đồng bộ nhạc Google Drive và lịch sử đọc / Theo dõi truyện (qua tài khoản website).
+
+## B22. Android: dùng lại bản điện thoại của app cũ (2026-12-09, người dùng chọn)
+- THAY hướng Rust Android ở B21 (giữ nguyên làm lịch sử). Lý do người dùng: app cũ đã xong giao diện điện thoại; chỉnh Rust từng bước vừa chậm vừa sai ý.
+- Bản Android = ứng dụng web `web/mobile/` (PWA của app cũ) đóng gói bằng Capacitor (`tools/mobile_app/`), mở giao diện từ Cloudflare Worker (`tools/mobile_worker/worker.js`, ghép bằng `tools/build_mobile_worker.py`). appId `vn.justk.rs` (cài song song app cũ `vn.justk.mobile`). Workflow `.github/workflows/mobile.yml`, cần biến WORKER_URL. Đổi giao diện điện thoại thì chạy lại build_mobile_worker.py rồi dán worker.js lên Cloudflare.
+- Phần WebView này ĐƯỢC phép ngoại lệ so với B2 (không WebView) CHỈ cho Android. PC vẫn Rust / egui. Mã Rust Android (src/lib.rs, run_android, workflow android.yml / android-test.yml, build.rs) ngừng phát triển, giữ nguyên, không xóa.
