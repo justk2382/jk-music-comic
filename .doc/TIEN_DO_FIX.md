@@ -1695,3 +1695,12 @@
 - Kiểm thử: CHƯA biên dịch (không có NDK). Cách điều hướng vuốt là mặc định tự chọn (Chưa xác minh người dùng ưng).
 - Ảnh hưởng CPU / RAM: không; không tính nặng.
 - Việc kế: xem ảnh ssau khi cài; chỉnh bố cục trong từng trang (Thư viện, Khám phá, Theo dõi) cho màn dọc; sau đó tự cập nhật (Releases + kiểm tra trong app).
+
+
+### 2026-12-09 - v0.8.49: Android sửa lỗi đen màn hình sau khi tắt / mở máy + thanh tìm liền với thanh trạng thái
+- Lỗi người dùng báo: tắt màn hình rồi mở lại thì đen, phải thoát app vào lại. Nguyên nhân (suy luận, Chưa xác minh trên máy): Android hủy cửa sổ gốc khi tắt màn hình, mà runner.rs trước đây bỏ qua `resumed` lần hai nên bề mặt vẽ cũ chết.
+- Làm (platform/runner.rs): `Gl.surface` thành Option; thêm `suspended` (bỏ bề mặt, nhả ngữ cảnh GL); `resumed` lần sau tạo lại bề mặt từ cửa sổ hiện tại, giữ nguyên ngữ cảnh GL, egui và App; `redraw` bỏ qua khi chưa có bề mặt.
+- Giao diện (app.rs): bỏ dải chừa trên riêng (and_ins_t); thanh tìm nay cao 46 pt + chiều cao thanh trạng thái, cùng một nền liền khối, ô tìm nằm ngay dưới giờ / pin. Dải chừa dưới (and_ins_b) giữ nguyên. PC không đổi (and_t = 0).
+- Kiểm thử: CHƯA biên dịch. Nghi API: glutin 0.32 `make_not_current_in_place`, `ctx.config()`; winit `window_handle()` sau khi hệ thống cấp cửa sổ mới (Chưa xác minh). Nếu vẫn đen: cần ghi nhật ký (logcat) hoặc tạo lại cả cửa sổ.
+- Ảnh hưởng CPU / RAM: không; không tính nặng.
+- Việc kế: chỉnh bố cục trong từng trang cho màn dọc; rồi tự cập nhật (Releases).

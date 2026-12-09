@@ -1,7 +1,8 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v0.8.48 (lượt kế: 0.8.49): Android bỏ thanh tab, chỉ còn ô tìm + logo nguồn (B23); vuốt ngang đổi trang; chưa biên dịch.
+- v0.8.49 (lượt kế: 0.8.50): sửa lỗi đen màn hình sau tắt / mở máy (runner.rs suspended / resumed tạo lại bề mặt); thanh tìm liền khối với thanh trạng thái (app.rs and_t); chưa biên dịch.
+- v0.8.48: Android bỏ thanh tab, chỉ còn ô tìm + logo nguồn (B23); vuốt ngang đổi trang; chưa biên dịch.
 - v0.8.47: giảm dải trống thừa phía trên (app.rs). v0.8.46: thanh tab / thanh phát gọn (ảnh: đúng).
 
 ## 2. Việc còn lại (ưu tiên)
@@ -12,6 +13,7 @@
 5. PC: chip cảm xúc chưa tự tăng; chưa kiểm tra "Áp dụng lời này"; HOÃN theo B20.
 
 ## 3. Lỗi / nghi vấn đang mở
+- Đen màn hình sau tắt / mở: đã sửa v0.8.49 Chưa xác minh; nếu còn, cần logcat hoặc tạo lại cả cửa sổ.
 - Chưa biên dịch v0.8.27-0.8.48. Nghi API: lofty 0.22, windows-sys 0.59, image 0.25, egui 0.33, windows 0.54, rodio 0.20.
 - Dải trên Android: cap 40 pt (v0.8.47) Chưa xác minh trên máy. Vuốt ngang có thể trùng cuộn ngang (Chưa xác minh).
 - Android: cpal/oboe, directories còn nghi.

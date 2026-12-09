@@ -4,6 +4,7 @@ use crate::app::{App, WinReq};
 use egui_glow::EguiGlow;
 use glow::HasContext as _;
 use glutin::context::{ContextApi, ContextAttributesBuilder, PossiblyCurrentContext};
+use glutin::config::GetGlConfig;
 use glutin::display::GetGlDisplay;
 use glutin::prelude::*;
 use glutin::surface::{Surface, SurfaceAttributesBuilder, SwapInterval, WindowSurface};
@@ -20,7 +21,7 @@ use winit::window::{CursorIcon, ResizeDirection, Window, WindowAttributes, Windo
 
 enum UserEvent { Redraw(Duration), Media, Web }
 
-struct Gl { hwnd: usize, window: Window, surface: Surface<WindowSurface>, ctx: PossiblyCurrentContext, gl: Arc<glow::Context> }
+struct Gl { hwnd: usize, window: Window, surface: Option<Surface<WindowSurface>>, ctx: PossiblyCurrentContext, gl: Arc<glow::Context> }
 
 /// Tự giới hạn khung hình (cfg.fps_cap): bật thì tắt đồng bộ dọc (card đồ họa Intel chờ bằng vòng lặp, tốn CPU) và tự nghỉ giữa các khung.
 static FPS_CAP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -118,17 +119,17 @@ fn create_gl_with(el: &ActiveEventLoop, mica: bool) -> Result<Gl, String> {
     let mica_ok = mica && super::shell::enable_mica(hwnd);
     if mica_ok { super::shell::hide_sys_buttons(hwnd); }
     crate::ui::common::theme::set_mica(mica_ok);
-    Ok(Gl { hwnd, window, surface, ctx, gl: Arc::new(gl) })
+    Ok(Gl { hwnd, window, surface: Some(surface), ctx, gl: Arc::new(gl) })
 }
 
 impl Runner {
     fn redraw(&mut self, _el: &ActiveEventLoop) {
         let (Some(g), Some(eg), Some(app)) = (self.gl.as_ref(), self.egui_glow.as_mut(), self.app.as_mut()) else { return };
-        if g.window.is_minimized() == Some(true) { return; }
+        if g.window.is_minimized() == Some(true) || g.surface.is_none() { return; } // v0.8.49: Android tắt màn hình: bề mặt vẽ đã bị hủy, chờ resumed tạo lại
         let cap = FPS_CAP.load(std::sync::atomic::Ordering::Relaxed);
         if cap != self.cap_on {
             let si = if cap { SwapInterval::DontWait } else { SwapInterval::Wait(NonZeroU32::MIN) };
-            let _ = g.surface.set_swap_interval(&g.ctx, si);
+            if let Some(sf) = &g.surface { let _ = sf.set_swap_interval(&g.ctx, si); }
             self.cap_on = cap;
         }
         if cap { let gap = self.last_frame.elapsed(); if gap < FRAME { std::thread::sleep(FRAME - gap); } } // nghỉ (không chạy vòng lặp chờ) cho đủ 60 khung/giây
@@ -141,7 +142,7 @@ impl Runner {
             g.gl.clear(glow::COLOR_BUFFER_BIT);
         }
         eg.paint(&g.window);
-        let _ = g.surface.swap_buffers(&g.ctx);
+        if let Some(sf) = &g.surface { let _ = sf.swap_buffers(&g.ctx); }
         crate::platform::perf::frame(t1 - t0, t1.elapsed());
         if !g.window.is_maximized() && g.window.is_minimized() != Some(true) { if let Ok(p) = g.window.outer_position() { let s = g.window.inner_size(); app.geom = Some((p.x, p.y, s.width, s.height)); } } // để ô Cấu hình lưu đúng vị trí + cỡ
     }
@@ -201,7 +202,24 @@ impl Runner {
 
 impl ApplicationHandler<UserEvent> for Runner {
     fn resumed(&mut self, el: &ActiveEventLoop) {
-        if self.gl.is_some() { return; }
+        if let Some(g) = self.gl.as_mut() {
+            // v0.8.49 (lỗi đen màn hình sau khi tắt / mở máy): Android hủy cửa sổ gốc khi tắt màn hình; tạo lại bề mặt vẽ từ cửa sổ mới, giữ nguyên ngữ cảnh GL, egui và App
+            if g.surface.is_none() {
+                if let Ok(h) = g.window.window_handle() {
+                    let size = g.window.inner_size();
+                    let cfg = g.ctx.config();
+                    let sa = SurfaceAttributesBuilder::<WindowSurface>::new().build(h.as_raw(), nz(size.width), nz(size.height));
+                    if let Ok(sf) = unsafe { cfg.display().create_window_surface(&cfg, &sa) } {
+                        let _ = g.ctx.make_current(&sf);
+                        let _ = sf.set_swap_interval(&g.ctx, SwapInterval::Wait(NonZeroU32::MIN));
+                        g.surface = Some(sf);
+                        self.cap_on = false;
+                    }
+                }
+            }
+            g.window.request_redraw();
+            return;
+        }
         el.set_control_flow(ControlFlow::Wait);
         let g = match create_gl(el) {
             Ok(g) => g,
@@ -218,6 +236,11 @@ impl ApplicationHandler<UserEvent> for Runner {
         g.window.request_redraw();
         self.egui_glow = Some(eg);
         self.gl = Some(g);
+    }
+
+    fn suspended(&mut self, _el: &ActiveEventLoop) {
+        // Android: trước khi hệ thống thu hồi cửa sổ, bỏ bề mặt vẽ và nhả ngữ cảnh GL
+        if let Some(g) = self.gl.as_mut() { let _ = g.ctx.make_not_current_in_place(); g.surface = None; }
     }
 
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
@@ -258,7 +281,7 @@ impl ApplicationHandler<UserEvent> for Runner {
             }
         }
         if let WindowEvent::Resized(s) = &event {
-            if s.width > 0 && s.height > 0 { g.surface.resize(&g.ctx, nz(s.width), nz(s.height)); }
+            if s.width > 0 && s.height > 0 { if let Some(sf) = &g.surface { sf.resize(&g.ctx, nz(s.width), nz(s.height)); } }
             if crate::ui::common::theme::mica() { super::shell::hide_sys_buttons(g.hwnd); } // phóng to / khôi phục: gỡ lại nút hệ thống DWM vẽ đè
         }
         let resp = eg.on_window_event(&g.window, &event);

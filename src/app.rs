@@ -216,6 +216,7 @@ impl App {
 
     pub fn update(&mut self, ctx: &egui::Context) {
         // Android (A2): chừa chỗ cho thanh trạng thái (trên) và thanh điều hướng (dưới); không đọc được thì dùng số cố định (dp).
+        let mut and_t = 0.0_f32; // v0.8.49: Android: chiều cao thanh trạng thái, thanh tìm "ăn" luôn vùng này (nền liền một khối, không còn dải riêng)
         #[cfg(target_os = "android")]
         {
             let ppp = ctx.pixels_per_point().max(0.5);
@@ -227,7 +228,7 @@ impl App {
             }
             if t < 1.0 { t = 34.0; }
             if b < 1.0 { b = 50.0; }
-            egui::TopBottomPanel::top("and_ins_t").exact_height(t).frame(egui::Frame::none()).show(ctx, |_| {});
+            and_t = t;
             egui::TopBottomPanel::bottom("and_ins_b").exact_height(b).frame(egui::Frame::none()).show(ctx, |_| {});
         }
         if self.tab_fix { self.tab_fix = false; ctx.memory_mut(|m| if let Some(id) = m.focused() { m.surrender_focus(id); }); }
@@ -350,8 +351,8 @@ impl App {
         theme::set_dens(self.cfg.dens_tab, self.cfg.dens_page, self.cfg.dens_bar); theme::set_veil(self.cfg.glass_veil); theme::set_times(self.cfg.show_times);
         if self.cfg.page != 4 { self.follow.leave(); } if self.cfg.page != 3 { self.explore.leave(); } self.now.fr.now_pg = now_pg; self.now.fr.art_pg = self.artist.is_some(); self.now.fr.lib_pg = self.cfg.page == 2 && self.artist.is_none();
         self.now.fr.begin(); // gom khối kéo thả (thanh tìm kiếm, Thanh phát, trang Đang phát) trong khung này
-        egui::TopBottomPanel::top("tab").exact_height(if cfg!(target_os = "android") { 46.0 } else { 42.0 }).show_separator_line(false)
-            .frame(Frame::new().fill(theme::tab_fill(&pal)).inner_margin(Margin::symmetric(8, 0)))
+        egui::TopBottomPanel::top("tab").exact_height(if cfg!(target_os = "android") { 46.0 } else { 42.0 } + and_t).show_separator_line(false)
+            .frame(Frame::new().fill(theme::tab_fill(&pal)).inner_margin(Margin { left: 8, right: 8, top: and_t as i8, bottom: 0 }))
             .show(ctx, |ui| {
                 theme::set_zone(100, self.cfg.now_ui.layout.get("f.fstab"));
                 let a = tabbar::show(ui, ctx, &pal, &mut self.cfg.page, &mut self.quit, &mut mini_req, &mut self.now.fr, &self.cfg.now_ui, self.tech_pg.as_ref().and_then(|p| p.get()), self.cfg.win_lock);
