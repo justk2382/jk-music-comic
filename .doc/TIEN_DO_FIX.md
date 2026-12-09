@@ -1726,3 +1726,12 @@
 - Kiểm thử: CHƯA biên dịch / chưa xem ảnh. Chưa xác minh: bảng bài hát trên màn dọc có đủ đẹp (ảnh bìa + tên + ca sĩ).
 - Ảnh hưởng CPU / RAM: không.
 - Việc kế: ảnh người dùng trang Thư viện; rồi Khám phá, Theo dõi, Đang phát. Kiểm tra tự cập nhật (Releases).
+
+
+### 2026-12-09 - v0.8.53: sửa vuốt ngang đổi trang Android (app.rs)
+- Ảnh người dùng: app mở vào trang Đang phát trống ("Vào Thư viện nhạc và chạm một bài") nhưng KHÔNG có cách sang Thư viện (đã bỏ thanh tab ở v0.8.48).
+- Nguyên nhân (đọc egui 0.33.3 input_state/mod.rs dòng 1241): `press_origin` bị xóa ngay khung nhả tay, nên mã vuốt v0.8.48 (`press_origin().zip(latest_pos())` lúc nhả) luôn là None => vuốt KHÔNG BAO GIỜ chạy. Đính chính v0.8.48 ("vuốt ngang đổi trang").
+- Sửa (app.rs, khối vuốt Android): tự nhớ điểm chạm đầu và điểm cuối bằng ctx.data (temp) khi đang đè, dùng lúc nhả. Ngưỡng cũ giữ nguyên (ngang > 90 pt, lệch dọc < nửa).
+- Kiểm thử: CHƯA biên dịch, chưa thử trên máy. Chưa xác minh: vuốt có trùng cuộn ngang ở trang khác.
+- Ảnh hưởng CPU / RAM: không.
+- Việc kế: người dùng thử vuốt trái sang Thư viện, chụp ảnh Thư viện; nếu vuốt vẫn khó dùng thì hỏi người dùng có muốn thêm thanh 4 nút dưới đáy (trái B23, cần duyệt).

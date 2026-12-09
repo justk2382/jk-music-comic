@@ -301,7 +301,12 @@ impl App {
             #[cfg(target_os = "android")]
             if !self.mini && !self.reader.is_open() && !self.settings_open && !self.audio_open && self.artist.is_none() && !self.csearch.open {
                 let sr = ctx.screen_rect();
-                let sw = ctx.input(|s| if s.pointer.any_released() { s.pointer.press_origin().zip(s.pointer.latest_pos()) } else { None });
+                // v0.8.53: egui xóa press_origin ngay lúc nhả tay (vuốt cũ không bao giờ chạy) => tự nhớ điểm chạm đầu và điểm cuối
+                let (ido, ide) = (egui::Id::new("and_sw_o"), egui::Id::new("and_sw_e"));
+                let (pr, dn, rl, lp) = ctx.input(|s| (s.pointer.any_pressed(), s.pointer.any_down(), s.pointer.any_released(), s.pointer.latest_pos()));
+                if pr { if let Some(p) = lp { ctx.data_mut(|d| { d.insert_temp(ido, p); d.insert_temp(ide, p); }); } }
+                else if dn { if let Some(p) = lp { ctx.data_mut(|d| d.insert_temp(ide, p)); } }
+                let sw: Option<(egui::Pos2, egui::Pos2)> = if rl { ctx.data_mut(|d| { let o: Option<egui::Pos2> = d.get_temp(ido); let e: Option<egui::Pos2> = d.get_temp(ide); d.remove_temp::<egui::Pos2>(ido); d.remove_temp::<egui::Pos2>(ide); o.zip(e) }) } else { None };
                 if let Some((o, e)) = sw {
                     let (dx, dy) = (e.x - o.x, e.y - o.y);
                     if o.y > sr.top() + 110.0 && o.y < sr.bottom() - 190.0 && dx.abs() > 90.0 && dy.abs() < dx.abs() * 0.5 {
