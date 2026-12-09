@@ -284,6 +284,18 @@ impl App {
             if !self.mini { for (i, k) in keymap::PAGE_KEYS.iter().enumerate() { // v0.7.10: phím 1-4 đổi trang cả khi đang ở Trình đọc (đổi trang thì Trình đọc tự đóng)
                 if ctx.input(|s| s.key_pressed(*k)) { self.cfg.page = i + 1; }
             } }
+            // v0.8.48 Android: vuốt ngang để đổi trang 1-4 (thay cho chấm trang đã bỏ); không vuốt ở vùng thanh phát / thanh trên, khi mở bảng, Trình đọc hoặc trang Nghệ sĩ
+            #[cfg(target_os = "android")]
+            if !self.mini && !self.reader.is_open() && !self.settings_open && !self.audio_open && self.artist.is_none() && !self.csearch.open {
+                let sr = ctx.screen_rect();
+                let sw = ctx.input(|s| if s.pointer.any_released() { s.pointer.press_origin().zip(s.pointer.latest_pos()) } else { None });
+                if let Some((o, e)) = sw {
+                    let (dx, dy) = (e.x - o.x, e.y - o.y);
+                    if o.y > sr.top() + 110.0 && o.y < sr.bottom() - 190.0 && dx.abs() > 90.0 && dy.abs() < dx.abs() * 0.5 {
+                        if dx < 0.0 && self.cfg.page < 4 { self.cfg.page += 1; } else if dx > 0.0 && self.cfg.page > 1 { self.cfg.page -= 1; }
+                    }
+                }
+            }
             // v0.8.5: Tab ở trang Khám phá / Theo dõi = đổi qua lại Góc Truyện <-> HentaiVnx (không khi đang mở Trình đọc / Cài đặt / Âm thanh / Mini)
             if self.cfg.page >= 3 && !self.mini && !self.reader.is_open() && !self.settings_open && !self.audio_open && ctx.input(|s| s.key_pressed(keymap::SRC_KEY) && !s.modifiers.any()) {
                 use crate::comic::src::{cur, set, Src};
@@ -338,7 +350,7 @@ impl App {
         theme::set_dens(self.cfg.dens_tab, self.cfg.dens_page, self.cfg.dens_bar); theme::set_veil(self.cfg.glass_veil); theme::set_times(self.cfg.show_times);
         if self.cfg.page != 4 { self.follow.leave(); } if self.cfg.page != 3 { self.explore.leave(); } self.now.fr.now_pg = now_pg; self.now.fr.art_pg = self.artist.is_some(); self.now.fr.lib_pg = self.cfg.page == 2 && self.artist.is_none();
         self.now.fr.begin(); // gom khối kéo thả (thanh tìm kiếm, Thanh phát, trang Đang phát) trong khung này
-        egui::TopBottomPanel::top("tab").exact_height(42.0).show_separator_line(false)
+        egui::TopBottomPanel::top("tab").exact_height(if cfg!(target_os = "android") { 46.0 } else { 42.0 }).show_separator_line(false)
             .frame(Frame::new().fill(theme::tab_fill(&pal)).inner_margin(Margin::symmetric(8, 0)))
             .show(ctx, |ui| {
                 theme::set_zone(100, self.cfg.now_ui.layout.get("f.fstab"));

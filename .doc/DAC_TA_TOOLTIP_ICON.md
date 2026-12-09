@@ -954,3 +954,6 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 - (v0.8.30) Bình luận: nút cảm xúc đã chọn hiện ICON (tooltip "Bạn đã chọn: <tên> (bấm để đổi hoặc gỡ)"), không hiện chữ. Tùy chỉnh: Trình đọc > Bình luận > Cỡ chữ = "Cỡ chữ bình luận ở cuối mỗi chương trong Trình đọc (70-200%)".
 
 - (v0.8.38) Cửa sổ truyện > khung Lượt xem dưới bìa: "Số lượt xem của truyện".
+
+
+- (v0.8.48, Android) Ô Tìm nhanh: "Tìm nhanh bài hát, nghệ sĩ, album, truyện"; logo nguồn truyện: "Nguồn truyện: ... (chạm: đổi sang ...)". Chấm trang và nút cửa sổ không có trên Android.

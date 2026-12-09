@@ -1687,3 +1687,11 @@
 - Kiểm thử: CHƯA biên dịch (không có NDK). Nguyên nhân gốc (content_rect trả quá lớn?) Chưa xác minh; nếu còn thừa cần ảnh mới.
 - Ảnh hưởng CPU / RAM: không. Tính nặng: không có.
 - Việc kế: A2 các trang trong (Thư viện, Khám phá, Theo dõi) cho màn dọc.
+
+
+### 2026-12-09 - v0.8.48: Android bỏ thanh tab, chỉ còn ô tìm + logo nguồn
+- Yêu cầu người dùng (kèm 4 ảnh PC làm mẫu bố cục): bỏ thanh tab trên Android, chỉ giữ ô tìm chung và (trang Khám phá / Theo dõi) logo nguồn truyện ở góc phải; giữ thanh phát; 4 trang theo ảnh PC. Người dùng chọn tự cập nhật cách 2 (làm bước sau).
+- Làm: ui/common/tabbar.rs thêm `show_and` (Android: ô tìm cả bề ngang + logo, không chấm / nút cửa sổ); app.rs: thanh trên Android cao 46 pt, thêm VUỐT NGANG đổi trang 1-4 (bỏ vùng thanh phát / thanh trên, tắt khi mở bảng / Trình đọc / Nghệ sĩ). QUY_TAC B23. Cargo.toml / Cargo.lock 0.8.48. Bản PC không đổi.
+- Kiểm thử: CHƯA biên dịch (không có NDK). Cách điều hướng vuốt là mặc định tự chọn (Chưa xác minh người dùng ưng).
+- Ảnh hưởng CPU / RAM: không; không tính nặng.
+- Việc kế: xem ảnh ssau khi cài; chỉnh bố cục trong từng trang (Thư viện, Khám phá, Theo dõi) cho màn dọc; sau đó tự cập nhật (Releases + kiểm tra trong app).
