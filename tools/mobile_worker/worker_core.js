@@ -37,6 +37,17 @@ async function proxy(req, url) {
   return new Response("Không kết nối được website (" + errs.join("; ") + ")", { status: 502 });
 }
 
+async function hvn(req, url) { // v0.8.55: app Rust Android lấy trang HentaiVN qua Worker (chỉ đúng tên miền này, chỉ GET)
+  const path = url.searchParams.get("path") || "";
+  if (!path.startsWith("/") || path.startsWith("//") || path.length > 800) return new Response("Đường dẫn không hợp lệ", { status: 400 });
+  try {
+    const r = await fetch("https://www.hentaivnx.com" + path, { headers: { "User-Agent": UA, "Accept": "text/html,*/*;q=0.8", "Accept-Language": "vi,en;q=0.8", "Referer": "https://www.hentaivnx.com/" } });
+    const t = await r.text();
+    if (!r.ok || t.includes("Just a moment")) return new Response("HentaiVN chặn (mã " + r.status + ")", { status: 502 });
+    return new Response(t, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  } catch (e) { return new Response("HentaiVN: mạng lỗi", { status: 502 }); }
+}
+
 async function image(url) {
   let u; try { u = new URL(url.searchParams.get("u") || ""); } catch (e) { return new Response("Ảnh không hợp lệ", { status: 400 }); }
   if (u.protocol !== "https:" || /^(localhost|\d+\.\d+\.\d+\.\d+|\[)/.test(u.hostname)) return new Response("Ảnh không hợp lệ", { status: 400 });
@@ -100,6 +111,7 @@ export default {
     const url = new URL(req.url), o = req.headers.get("Origin");
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : "null", "Access-Control-Allow-Headers": "content-type, x-ck, x-ck-host, x-auth", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Max-Age": "86400", "Vary": "Origin" } });
     if (url.pathname === "/api/p") return cors(req, await proxy(req, url));
+    if (url.pathname === "/api/h") return cors(req, await hvn(req, url));
     if (url.pathname === "/api/hist") return cors(req, await hist(req, env));
     if (url.pathname === "/img") return cors(req, await image(url));
     const a = ASSETS[url.pathname === "/index.html" ? "/" : url.pathname];

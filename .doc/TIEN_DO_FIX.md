@@ -1751,3 +1751,12 @@
 - Sửa: Cargo.toml / Cargo.lock = 0.8.54. Nội dung code giống mục "v0.8.53 (bổ sung)": 4 chấm trang là của v0.8.54. Mục v0.8.53 giữ nguyên làm lịch sử.
 - Quy tắc nhớ: MỖI lần giao update.py đều phải tăng số, kể cả giao lại sau phản hồi.
 - Kiểm thử: CHƯA biên dịch. Ảnh hưởng CPU / RAM: không.
+
+## 2026-12-09 - v0.8.55: Android lấy truyện qua Worker (Khám phá / Theo dõi báo "không kết nối được")
+- Nguyên nhân (đọc code + ảnh người dùng): website chặn kết nối trực tiếp (Góc Truyện: mã 403 Cloudflare; HentaiVN: không có nội dung), mà cách vượt trên PC là trình duyệt nhúng WebView2 (platform/webfetch.rs) CHỈ có trên Windows; Android trả lỗi "trình duyệt nhúng chỉ có trên Windows". Chưa xác minh bằng log máy thật.
+- Sửa: THÊM src/platform/proxy.rs (chỉ không-Windows): gọi Cloudflare Worker `WORKER_URL/api/p?path=` (Góc Truyện, Worker đã có từ app cũ) hoặc `/api/h?path=` (HentaiVN, MỚI). webfetch.rs bản không-Windows gọi proxy::run (callers api.rs get1 / hvn.rs get giữ nguyên). Địa chỉ Worker: biến GitHub WORKER_URL đưa vào lúc dựng APK (android.yml, env JUSTK_WORKER_URL) hoặc file data/worker_url.txt (ghi đè).
+- Worker: tools/mobile_worker/worker_core.js thêm hàm `hvn` + route /api/h (chỉ GET, chỉ www.hentaivnx.com); sinh lại worker.js bằng build_mobile_worker.py. Cần deploy_worker.yml chạy (hoặc dán worker.js lên Cloudflare) thì /api/h mới có.
+- Chưa làm (cần trình duyệt nhúng): đăng nhập, đọc localStorage (chương đã đọc), Theo dõi qua tài khoản trên Android; báo lỗi rõ thay vì treo.
+- Còn mở: HentaiVN có thể vẫn bị Cloudflare chặn từ Worker (Chưa xác minh); Worker ra Góc Truyện đã chạy được ở app điện thoại cũ.
+- File: Cargo.toml / Cargo.lock 0.8.55, src/platform/{proxy.rs,mod.rs,webfetch.rs}, .github/workflows/android.yml, tools/mobile_worker/{worker_core.js,worker.js}, .doc/*.
+- Kiểm thử: CHƯA biên dịch (không có cargo trong môi trường); worker.js qua `node --check` OK. Ảnh hưởng CPU / RAM: không đổi (yêu cầu mạng ở luồng nền, như cũ).

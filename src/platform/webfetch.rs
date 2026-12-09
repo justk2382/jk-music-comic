@@ -195,7 +195,7 @@ mod imp {
 
 #[cfg(not(windows))]
 mod imp {
-    pub fn run(_h: &str, _p: &str, _b: Option<String>) -> Result<String, String> { Err("trình duyệt nhúng chỉ có trên Windows".to_string()) }
+    pub fn run(h: &str, p: &str, b: Option<String>) -> Result<String, String> { crate::platform::proxy::run(h, p, b) } // v0.8.55: không có WebView2 => đi qua Worker (platform/proxy.rs)
     pub fn keep_alive(_on: bool) {}
     pub fn pump(_w: &winit::window::Window) {}
     pub fn hide() {}
