@@ -1643,3 +1643,9 @@
 - Sửa: keystore tạo ngay thư mục dự án (`debug.keystore`, android.yml) và Cargo.toml `path = "debug.keystore"`. Cargo.toml / Cargo.lock 0.8.40.
 - Kiểm thử: chưa chạy Actions bản này. Ảnh hưởng CPU / RAM: không.
 - Việc còn lại: chạy lại android; nếu ra APK thì thử cài điện thoại, rồi A2.
+
+### 2026-12-09 - v0.8.41: Android mở lên bị tắt ngay; thêm workflow thử bằng máy ảo
+- Hiện tượng: APK cài được nhưng mở là tắt liền (người dùng không đọc được log trên điện thoại). Chưa biết nguyên nhân (Chưa xác minh).
+- Làm: (1) .github/workflows/android-test.yml: build x86_64, chạy máy ảo Android trên Actions, mở app, xuất logcat (in lỗi chính + file full_log.txt); (2) core/paths.rs: Android dùng /data/data/com.justk.rs/files/justk_rs thay đường dẫn tương đối (không ghi được). Cargo.toml / Cargo.lock 0.8.41.
+- Kiểm thử: chưa chạy. Ảnh hưởng CPU / RAM: không (bản PC không đổi).
+- Việc kế: chạy workflow android-test, đọc lỗi trong log, sửa đúng chỗ.

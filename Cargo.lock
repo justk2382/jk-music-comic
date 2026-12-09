@@ -2006,7 +2006,7 @@ dependencies = [
 
 [[package]]
 name = "justk-rs"
-version = "0.8.40"
+version = "0.8.41"
 dependencies = [
  "android-activity",
  "crossbeam-channel",
