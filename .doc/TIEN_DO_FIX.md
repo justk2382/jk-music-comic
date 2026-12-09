@@ -1744,3 +1744,10 @@
 - Kiểm thử: CHƯA biên dịch. Chưa xác minh: ô tìm còn đủ rộng cho logo nguồn truyện ở trang 3-4.
 - Ảnh hưởng CPU / RAM: không.
 - Việc kế: ảnh Thư viện / Khám phá / Theo dõi để chỉnh A2.
+
+
+### 2026-12-09 - v0.8.54: đính chính số phiên bản (bản 4 chấm trang)
+- Người dùng báo: app Android đã là 0.8.53 nên bản giao lại cùng số 0.8.53 (4 chấm trang) bị trùng, tự cập nhật không thấy bản mới. Lỗi của AI: vi phạm B6 (mỗi lần giao Z + 1).
+- Sửa: Cargo.toml / Cargo.lock = 0.8.54. Nội dung code giống mục "v0.8.53 (bổ sung)": 4 chấm trang là của v0.8.54. Mục v0.8.53 giữ nguyên làm lịch sử.
+- Quy tắc nhớ: MỖI lần giao update.py đều phải tăng số, kể cả giao lại sau phản hồi.
+- Kiểm thử: CHƯA biên dịch. Ảnh hưởng CPU / RAM: không.
