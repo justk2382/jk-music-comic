@@ -1649,3 +1649,9 @@
 - Làm: (1) .github/workflows/android-test.yml: build x86_64, chạy máy ảo Android trên Actions, mở app, xuất logcat (in lỗi chính + file full_log.txt); (2) core/paths.rs: Android dùng /data/data/com.justk.rs/files/justk_rs thay đường dẫn tương đối (không ghi được). Cargo.toml / Cargo.lock 0.8.41.
 - Kiểm thử: chưa chạy. Ảnh hưởng CPU / RAM: không (bản PC không đổi).
 - Việc kế: chạy workflow android-test, đọc lỗi trong log, sửa đúng chỗ.
+
+### 2026-12-09 - v0.8.42: sửa app Android tắt ngay khi mở (tìm ra nguyên nhân bằng máy ảo)
+- Log android-test: `dlopen failed: cannot locate symbol "__cxa_pure_virtual"` khi nạp libjustk_rs.so. Nguyên nhân: oboe-sys (cpal, âm thanh) viết bằng C++ nhưng không nối libc++ (dòng nối đã bị comment trong build.rs của oboe-sys 0.6.1).
+- Sửa: thêm build.rs (chỉ Android) nối `c++_static` + `c++abi`. Cargo.toml / Cargo.lock 0.8.42.
+- Kiểm thử: chưa chạy lại Actions. Ảnh hưởng CPU / RAM: không (bản PC không đổi).
+- Việc kế: chạy lại android-test; còn lỗi thì đọc log tiếp (có thể lộ lỗi mới ở bước khởi động app / OpenGL).

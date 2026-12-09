@@ -178,3 +178,4 @@ Quy ước (QUY_TAC B5): mỗi file một chức năng, header "Thuộc / Làm /
 
 - (v0.8.37) Thêm src/lib.rs (khai báo module, `android_main`); src/main.rs chỉ gọi `justk_rs::platform::runner::run()`. Cargo có [lib] cdylib+rlib. Thêm .github/workflows/android.yml.
 - (v0.8.39) audio/wasapi_x_stub.rs: thay wasapi_x.rs trên hệ không phải Windows (Android).
+- (v0.8.42) build.rs (gốc dự án): chỉ Android, nối libc++ tĩnh cho oboe.

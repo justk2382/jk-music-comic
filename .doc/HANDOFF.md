@@ -1,7 +1,7 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v0.8.41 (lượt kế: 0.8.42): Android mở lên tắt liền (chưa rõ nguyên nhân); thêm workflow android-test (máy ảo + logcat) và sửa data_dir Android. Chờ log. Trước đó v0.8.40: Android: v0.8.39 biên dịch được (Actions #4), v0.8.40 sửa ký APK (keystore trong thư mục dự án). Chờ chạy lại android; chưa thử cài lên điện thoại.
+- v0.8.42 (lượt kế: 0.8.43): sửa Android tắt ngay (thiếu libc++ cho oboe; build.rs mới). Chờ chạy lại android-test. Trước đó v0.8.41: Android mở lên tắt liền (chưa rõ nguyên nhân); thêm workflow android-test (máy ảo + logcat) và sửa data_dir Android. Chờ log. Trước đó v0.8.40: Android: v0.8.39 biên dịch được (Actions #4), v0.8.40 sửa ký APK (keystore trong thư mục dự án). Chờ chạy lại android; chưa thử cài lên điện thoại.
 - v0.8.38 (lượt kế: 0.8.39): PC - lượt xem còn khi cuộn Khám phá (bổ sung `vw`, tải lại nếu cache lẫn), khung Lượt xem dưới bìa trong cửa sổ truyện, logo nguồn truyện PNG trong suốt (bỏ ô nền trắng). Chưa biên dịch. v0.8.37: Android A1.
 
 ## 2. Việc còn lại
