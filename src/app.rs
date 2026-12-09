@@ -215,6 +215,21 @@ impl App {
     }
 
     pub fn update(&mut self, ctx: &egui::Context) {
+        // Android (A2): chừa chỗ cho thanh trạng thái (trên) và thanh điều hướng (dưới); không đọc được thì dùng số cố định (dp).
+        #[cfg(target_os = "android")]
+        {
+            let ppp = ctx.pixels_per_point().max(0.5);
+            let (mut t, mut b) = (0.0_f32, 0.0_f32);
+            if let Some(a) = crate::platform::runner::ANDROID_APP.get() {
+                let r = a.content_rect();
+                t = (r.top.max(0) as f32 / ppp).min(120.0);
+                if r.bottom > 0 { b = ((ctx.screen_rect().height() * ppp - r.bottom as f32).max(0.0) / ppp).min(160.0); }
+            }
+            if t < 1.0 { t = 34.0; }
+            if b < 1.0 { b = 50.0; }
+            egui::TopBottomPanel::top("and_ins_t").exact_height(t).frame(egui::Frame::none()).show(ctx, |_| {});
+            egui::TopBottomPanel::bottom("and_ins_b").exact_height(b).frame(egui::Frame::none()).show(ctx, |_| {});
+        }
         if self.tab_fix { self.tab_fix = false; ctx.memory_mut(|m| if let Some(id) = m.focused() { m.surrender_focus(id); }); }
         { let on = self.cfg.page >= 3; if on && !self.cm_in { crate::comic::src::set(crate::comic::src::Src::Goc); } self.cm_in = on; } // bấm vào Khám phá / Theo dõi (hoặc mở app ở đó) luôn vào Góc Truyện; Tab / nút G H đổi nguồn sau đó vẫn giữ trong lúc ở COMIC
         { let s = crate::comic::src::cur(); if s != self.last_src { self.last_src = s; self.explore.reset(); self.follow.reset(); self.csearch.open = false; } }

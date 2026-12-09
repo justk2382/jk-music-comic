@@ -83,7 +83,7 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
     ui.painter().rect(sr, sr.height() * 0.5, if pal.dark { pal.panel } else { egui::Color32::from_rgb(242, 243, 246) }, Stroke::new(1.0_f32, if pal.dark { pal.line } else { egui::Color32::from_rgb(232, 234, 238) }), egui::StrokeKind::Inside); // 0.0.38: ô tìm trắng như app cũ
     paint(ui.painter(), Icon::Search, Rect::from_center_size(pos2(sr.left() + 19.0 * ss, scy), vec2(13.0 * ss, 13.0 * ss)), pal.text);
     ui.painter().text(pos2(sr.left() + 36.0 * ss, scy), Align2::LEFT_CENTER, "Tìm nhanh...", FontId::proportional(crate::ui::common::theme::fz(13.0 * ss)), pal.dim);
-    ui.painter().text(pos2(sr.right() - 16.0 * ss, scy), Align2::RIGHT_CENTER, "ctrl K", FontId::monospace(crate::ui::common::theme::fz(10.0 * ss)), pal.dim);
+    if !cfg!(target_os = "android") { ui.painter().text(pos2(sr.right() - 16.0 * ss, scy), Align2::RIGHT_CENTER, "ctrl K", FontId::monospace(crate::ui::common::theme::fz(10.0 * ss)), pal.dim); }
     if tip(resp, "Tìm nhanh bài hát, nghệ sĩ, album (Ctrl+K)").clicked() { a.quick = true; }
     // Nút bên phải (từ phải sang trái); khoảng cách đo từ ảnh app cũ: 33 / 35 / 33 / 37 / 30; icon xám
     let g = pal.dim;

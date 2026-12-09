@@ -1655,3 +1655,9 @@
 - Sửa: thêm build.rs (chỉ Android) nối `c++_static` + `c++abi`. Cargo.toml / Cargo.lock 0.8.42.
 - Kiểm thử: chưa chạy lại Actions. Ảnh hưởng CPU / RAM: không (bản PC không đổi).
 - Việc kế: chạy lại android-test; còn lỗi thì đọc log tiếp (có thể lộ lỗi mới ở bước khởi động app / OpenGL).
+
+### 2026-12-09 - v0.8.43: Android A2 (phần 1) - chữ, thanh hệ thống, bỏ chữ phím tắt
+- Kết quả v0.8.42: app mở được trên điện thoại thật (ảnh người dùng), hiện giao diện PC; lỗi: ô vuông thay dấu tiếng Việt, thanh trên / dưới đè thanh trạng thái, còn chữ "phím 3" / "ctrl K", thanh phát chồng chữ.
+- Sửa: ui/common/theme.rs nạp font hệ thống Android (Roboto / Noto) trước khi dựng họ đậm; app.rs chừa 2 dải trên / dưới theo `content_rect` (không có thì 34 / 50 dp), platform/runner.rs giữ `ANDROID_APP`; ẩn chữ "ctrl K" (tabbar, quick, comic/search) và đổi câu "phím 3" ở now_page.rs trên Android. Cargo.toml / Cargo.lock 0.8.43.
+- Kiểm thử: CHƯA biên dịch (không có NDK). Ảnh hưởng CPU / RAM: Android thêm 1 font (~0,5 MB); PC không đổi.
+- Còn lại A2: thanh phát nhạc hẹp (chồng chữ), thanh tab trên màn dọc, cuộn / chạm, cỡ chữ lớn. Hỏi người dùng gửi ảnh sau khi cài lại.

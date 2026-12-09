@@ -45,7 +45,11 @@ pub fn run() { run_with(EventLoop::<UserEvent>::with_user_event().build()); }
 
 /// Android (A1): cùng khung chạy, vòng lặp tạo từ AndroidApp do NativeActivity đưa vào.
 #[cfg(target_os = "android")]
+pub static ANDROID_APP: std::sync::OnceLock<android_activity::AndroidApp> = std::sync::OnceLock::new(); // A2: để app.rs đọc vùng nội dung (chừa thanh trạng thái / điều hướng)
+
+#[cfg(target_os = "android")]
 pub fn run_android(app: android_activity::AndroidApp) {
+    let _ = ANDROID_APP.set(app.clone());
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let mut b = EventLoop::<UserEvent>::with_user_event();
     b.with_android_app(app);

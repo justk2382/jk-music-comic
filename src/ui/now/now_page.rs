@@ -191,7 +191,7 @@ impl NowPage {
         let mut off_change: Option<f32> = None; // Some(giá trị mới)
         let mut pl_add: Option<Option<usize>> = None; // Some(Some(k)) thêm vào danh sách k; Some(None) tạo danh sách mới
         let Some(t) = p.cur_track() else {
-            ui.centered_and_justified(|ui| ui.label(RichText::new("Chưa phát bài nào. Vào Thư viện nhạc (phím 3) và bấm một bài.").color(pal.dim)));
+            ui.centered_and_justified(|ui| ui.label(RichText::new(if cfg!(target_os = "android") { "Chưa phát bài nào. Vào Thư viện nhạc và chạm một bài." } else { "Chưa phát bài nào. Vào Thư viện nhạc (phím 3) và bấm một bài." }).color(pal.dim)));
             return None;
         };
         let full = ui.available_rect_before_wrap();

@@ -42,7 +42,7 @@ impl Quick {
             ui.set_min_size(sr.size());
             ui.painter().rect(sr, sr.height() * 0.5, box_fill, Stroke::new(1.0_f32, pal.text.gamma_multiply(0.55)), StrokeKind::Inside);
             super::icon::paint(ui.painter(), super::icon::Icon::Search, Rect::from_center_size(pos2(sr.left() + 19.0 * ks, sr.center().y), vec2(13.0 * ks, 13.0 * ks)), pal.text);
-            ui.painter().text(pos2(sr.right() - 16.0 * ks, sr.center().y), Align2::RIGHT_CENTER, "ctrl K", egui::FontId::monospace(10.0 * ks), pal.dim);
+            if !cfg!(target_os = "android") { ui.painter().text(pos2(sr.right() - 16.0 * ks, sr.center().y), Align2::RIGHT_CENTER, "ctrl K", egui::FontId::monospace(10.0 * ks), pal.dim); }
             let er = Rect::from_min_max(pos2(sr.left() + 36.0 * ks, sr.top() + 3.0), pos2(sr.right() - 62.0 * ks, sr.bottom() - 3.0));
             let te = ui.put(er, TextEdit::singleline(&mut self.q).id(Id::new("quick_te")).frame(false).margin(Margin::ZERO).font(plain(12.5 * ks)).hint_text("Tìm nhanh...").desired_width(er.width()).vertical_align(egui::Align::Center));
             if self.focus || (!te.has_focus() && !ui.input(|i| i.pointer.any_down())) { te.request_focus(); self.focus = false; } // luôn có con trỏ nháy khi ô đang mở

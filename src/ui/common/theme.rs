@@ -118,6 +118,15 @@ pub fn semi(size: f32) -> egui::FontId { match zw() { 1 => egui::FontId::proport
 /// Nạp Segoe UI của Windows (nếu có) để chắc đủ dấu tiếng Việt; thêm bản đậm / bán đậm. Không có thì dùng font mặc định (luôn khai báo đủ họ font để không lỗi).
 pub fn load_fonts(ctx: &egui::Context) {
     let mut f = egui::FontDefinitions::default();
+    // Android (A2): font hệ thống có đủ dấu tiếng Việt (Roboto / Noto), nạp TRƯỚC khi dựng họ đậm / bán đậm.
+    #[cfg(target_os = "android")]
+    for (k, list) in [("and_lat", &["Roboto-Regular.ttf", "NotoSans-Regular.ttf", "DroidSans.ttf"][..]), ("and_sym", &["NotoSansSymbols-Regular-Subsetted.ttf"][..])] {
+        if let Some(b) = list.iter().find_map(|n| std::fs::read(format!("/system/fonts/{n}")).ok()) {
+            f.font_data.insert(k.into(), std::sync::Arc::new(egui::FontData::from_owned(b)));
+            let v = f.families.entry(egui::FontFamily::Proportional).or_default();
+            if k == "and_lat" { v.insert(0, k.into()); } else { v.push(k.into()); }
+        }
+    }
     let base = f.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
     let reg = |f: &mut egui::FontDefinitions, key: &str, file: &str, fam: Option<egui::FontFamily>| -> bool {
         match std::fs::read(format!(r"C:\Windows\Fonts\{}", file)) {
