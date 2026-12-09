@@ -1,11 +1,12 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v1.1.3 (lượt 234; lượt kế: 1.1.4). Lượt này: gdrive.rs kiểm đầu file nhạc + hiện lý do lỗi thật (chẩn đoán nhạc Drive không tag / không phát).
+- v1.1.4 (lượt 235; lượt kế: 1.1.5). Lượt này: gdrive.rs hiện lý do 403 thật (reason) + thử lại khi quá nhanh. Người dùng báo: "lỗi drive 403 khi tải đoạn nhạc".
+- v1.1.3 (lượt 234): gdrive.rs kiểm đầu file nhạc + hiện lý do lỗi thật (chẩn đoán nhạc Drive không tag / không phát).
 - v1.1.2 (lượt 233): đính chính phiên bản. Bản ghi 0.7.21 và 0.8.21-0.8.63 là SAI (0.8.63 = 1.1.1); công thức đếm ở QUY_TAC B6. Tính lại trước khi giao.
 
 ## 2. Việc còn lại (ưu tiên)
-0. Người dùng: dựng APK 1.1.3, bấm một bài Drive, gửi ảnh câu lỗi. Nguyên văn: "vẫn bị như cụ bãn ơi , ảnh bìa , tag tên tên bài - nghệ sĩ k có + bấm vào k có phát". Lỗi cũ: "unsupported feature: core (probe): no suitable format reader found" (cả quét tag lẫn phát đều fail => nghi dữ liệu Drive trả về không phải FLAC). Lỗi mới sẽ nói rõ Drive trả gì.
+0. Người dùng: dựng APK 1.1.4, bấm một bài Drive, gửi câu lỗi (có chữ reason: downloadQuotaExceeded / cannotDownloadFile / rateLimitExceeded...). Trước đó: Nguyên văn: "vẫn bị như cụ bãn ơi , ảnh bìa , tag tên tên bài - nghệ sĩ k có + bấm vào k có phát". Lỗi cũ: "unsupported feature: core (probe): no suitable format reader found" (giờ biết là 403 khi tải nội dung). Lỗi mới sẽ nói rõ reason.
 1. Nếu báo thiếu khóa: GitHub Secret DRIVE_KEY + Variable DRIVE_FOLDER. Nếu 403 / 404: thư mục chia sẻ "Bất kỳ ai có liên kết", khóa bật Drive API.
 2. Người dùng hỏi: "trên pc tôi có sửa tag k biết app android nhận đc k nữa?" -> đã trả lời (TIEN_DO_FIX 1.1.2); cần người dùng thử: sửa tag, đợi Drive đồng bộ, quét lại Thư viện.
 3. Thời lượng MP3 thiếu (không Xing): Chưa xác minh. HentaiVN Worker; A2 màn dọc; Android đăng nhập Theo dõi, A4 âm thanh nền. PC: chip cảm xúc chưa tự tăng; "Áp dụng lời này" chưa kiểm tra.

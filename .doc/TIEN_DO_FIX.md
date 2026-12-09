@@ -1836,3 +1836,11 @@
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo). CPU / RAM: không đáng kể (đoạn đầu đã được tải sẵn, không thêm yêu cầu mạng).
 - Việc kế: người dùng dựng APK 1.1.3, mở bài, gửi ảnh câu lỗi mới. Nếu hiện "Drive trả dữ liệu không phải nhạc: ..." thì sửa theo chữ đó; nếu đầu file đúng mà vẫn lỗi probe thì nghi seek / ID3 trong HttpRange.
 - File: src/library/gdrive.rs, Cargo.toml, Cargo.lock, .doc/*.
+
+
+## 2026-12-10 - v1.1.4: Drive 403 khi tải đoạn nhạc
+- Người dùng báo: "lỗi drive 403 khi tải đoạn nhạc". Mở danh sách / hỏi dung lượng vẫn được, riêng tải nội dung (alt=media) bị 403 => không phải lỗi khóa API; nghi: (a) hạn mức tải của file / thư mục Drive bị vượt (downloadQuotaExceeded), (b) chủ file tắt "Người xem có thể tải xuống", (c) gọi quá nhanh (rateLimitExceeded). Chưa xác minh cái nào.
+- Sửa (src/library/gdrive.rs): `why()` đọc lý do thật trong thân trả lời Drive (reason + message) và hiện ra thay vì chỉ "403"; `fetch` thử lại tối đa 4 lần có nghỉ khi lỗi là quá nhanh (rateLimit / 429), lỗi quyền / hạn mức thì dừng ngay; lỗi hỏi dung lượng cũng hiện lý do.
+- Kiểm thử: Rust CHƯA biên dịch. CPU / RAM: không đáng kể.
+- Việc kế: người dùng dựng APK 1.1.4, gửi câu lỗi mới (có chữ reason). Gợi ý chữa theo reason: downloadQuotaExceeded = đợi 24 giờ hoặc chép thư mục sang Drive riêng rồi chia sẻ lại; cannotDownloadFile = chủ file bật cho người xem tải xuống; rateLimitExceeded = đã tự thử lại.
+- File: src/library/gdrive.rs, Cargo.toml, Cargo.lock, .doc/*.

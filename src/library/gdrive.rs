@@ -97,14 +97,30 @@ pub fn list(folder: &str) -> Result<Vec<Item>, String> {
 
 pub fn track_path(it: &Item) -> std::path::PathBuf { std::path::PathBuf::from(format!("gd://{}/{}", it.id, it.name)) }
 
+/// v1.1.4: đọc lý do lỗi từ thân trả lời của Drive ("reason: message"), vd downloadQuotaExceeded, rateLimitExceeded, cannotDownloadFile.
+fn why(r: reqwest::blocking::Response) -> (String, bool) {
+    let st = r.status().as_u16();
+    let body = r.text().unwrap_or_default();
+    let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    let reason = v["error"]["errors"][0]["reason"].as_str().unwrap_or("").to_string();
+    let msg = v["error"]["message"].as_str().unwrap_or("").chars().take(120).collect::<String>();
+    let rate = reason.to_lowercase().contains("ratelimit") || st == 429;
+    (format!("Drive mã {st}: {} {}", if reason.is_empty() { "(không rõ lý do)" } else { &reason }, msg).trim().to_string(), rate)
+}
+
 fn fetch(c: &Client, url: &str, start: u64, n: u64) -> Option<Vec<u8>> {
-    for _ in 0..2 {
+    for i in 0..4u64 {
         match c.get(url).header("Range", format!("bytes={}-{}", start, start + n - 1)).header("Accept-Encoding", "identity").send() {
             Ok(r) => {
                 let st = r.status().as_u16();
                 if st == 206 || (st == 200 && start == 0) {
                     if let Ok(b) = r.bytes() { let mut v = b.to_vec(); v.truncate(n as usize); if !v.is_empty() { return Some(v); } }
-                } else { set_err(&format!("Drive mã {st} khi tải đoạn nhạc")); } // v1.1.3: nhớ lý do để hiện cho người dùng
+                } else {
+                    let (m, rate) = why(r);
+                    set_err(&m);
+                    if !rate { return None; } // lỗi hạn mức / quyền: thử lại vô ích
+                    std::thread::sleep(Duration::from_millis(800 * (i + 1))); // quá nhanh: nghỉ rồi thử lại
+                }
             }
             Err(e) => set_err(&format!("Drive: {}", e.without_url())),
         }
@@ -131,7 +147,7 @@ impl HttpRange {
         let c = cli();
         let bad = |m: &str| io::Error::new(io::ErrorKind::Other, m.to_string());
         let r = c.get(format!("https://www.googleapis.com/drive/v3/files/{id}")).query(&[("fields", "size"), ("key", k.as_str())]).send().map_err(|e| bad(&format!("Drive: {}", e.without_url())))?;
-        if !r.status().is_success() { return Err(bad(&format!("Drive mã {}", r.status().as_u16()))); }
+        if !r.status().is_success() { let (m, _) = why(r); set_err(&m); return Err(bad(&m)); }
         let t = r.text().map_err(|e| bad(&e.to_string()))?;
         let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| bad(&e.to_string()))?;
         let len: u64 = v["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
