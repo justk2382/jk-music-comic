@@ -1,6 +1,6 @@
 //! Thuộc: phát nhạc. Làm: nguồn âm dự phòng dùng symphonia trực tiếp (khi bộ giải mã của rodio báo lỗi / panic), có tua. Không làm: thiết bị âm thanh, hàng đợi (engine.rs, player.rs).
 use rodio::{source::SeekError, Source};
-use std::{fs::File, path::Path, time::Duration};
+use std::{path::Path, time::Duration};
 use symphonia::core::{
     audio::SampleBuffer,
     codecs::{Decoder, DecoderOptions, CODEC_TYPE_NULL},
@@ -78,8 +78,8 @@ impl Source for SymSource {
 }
 
 pub fn open(p: &Path) -> Result<SymSource, String> {
-    let f = File::open(p).map_err(|e| e.to_string())?;
-    let mss = MediaSourceStream::new(Box::new(f), Default::default());
+    let f = crate::library::gdrive::open_media(p, false).map_err(|e| e.to_string())?;
+    let mss = MediaSourceStream::new(f, Default::default());
     let mut hint = Hint::new();
     if let Some(e) = p.extension().and_then(|e| e.to_str()) { hint.with_extension(e); }
     let probed = symphonia::default::get_probe().format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default()).map_err(|e| e.to_string())?;

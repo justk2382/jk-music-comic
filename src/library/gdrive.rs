@@ -1,0 +1,171 @@
+//! Thuộc: Thư viện nhạc (Google Drive). Làm: liệt kê thư mục Drive chia sẻ công khai (Drive API v3 + khóa API), mở bài nhạc như một nguồn đọc-tua-được qua HTTP Range (nghe trực tuyến, không lưu file về máy). Không làm: đọc tag (scan.rs), giải mã / phát (audio/), giao diện.
+//! Đường dẫn bài Drive trong Track.path có dạng `gd://<fileId>/<tên file>`; thư viện Drive có "thư mục nhạc" dạng `gd:<folderId>`.
+use std::{io::{self, Read, Seek, SeekFrom}, path::Path, sync::{Mutex, OnceLock}, thread::JoinHandle, time::Duration};
+use reqwest::blocking::Client;
+use symphonia::core::io::MediaSource;
+
+const EXTS: [&str; 6] = ["mp3", "flac", "m4a", "aac", "wav", "ogg"];
+const B_KEY: Option<&str> = option_env!("JUSTK_DRIVE_KEY");       // GitHub Secret DRIVE_KEY (dựng APK)
+const B_DIR: Option<&str> = option_env!("JUSTK_DRIVE_FOLDER");    // GitHub Variable DRIVE_FOLDER (dựng APK)
+
+static KEY: Mutex<String> = Mutex::new(String::new());
+static ERR: Mutex<String> = Mutex::new(String::new());
+static CLI: OnceLock<Client> = OnceLock::new();
+
+fn cli() -> Client { CLI.get_or_init(|| Client::builder().timeout(Duration::from_secs(30)).build().unwrap_or_else(|_| Client::new())).clone() }
+pub fn last_err() -> String { ERR.lock().map(|g| g.clone()).unwrap_or_default() }
+fn set_err(s: &str) { if let Ok(mut g) = ERR.lock() { *g = s.to_string(); } }
+fn key() -> String { KEY.lock().map(|g| g.clone()).unwrap_or_default() }
+
+/// Nhận liên kết thư mục hoặc mã thư mục, trả về mã thư mục (rỗng nếu không có).
+pub fn folder_id(s: &str) -> String {
+    let s = s.trim();
+    let rest = if let Some(i) = s.find("/folders/") { &s[i + 9..] } else if let Some(i) = s.find("id=") { &s[i + 3..] } else { s };
+    rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect()
+}
+
+/// "Thư mục nhạc" của thư viện: `gd:<mã>` khi đã có thư mục + khóa Drive (ô Cài đặt hoặc biến lúc dựng APK), ngược lại là thư mục nhạc trên máy. Cũng nhớ khóa cho lúc phát.
+pub fn lib_dir(folder: &str, key_in: &str, music: &str) -> String {
+    let k = if key_in.trim().is_empty() { B_KEY.unwrap_or("").trim().to_string() } else { key_in.trim().to_string() };
+    if let Ok(mut g) = KEY.lock() { *g = k.clone(); }
+    let id = folder_id(if folder.trim().is_empty() { B_DIR.unwrap_or("") } else { folder });
+    if !id.is_empty() && !k.is_empty() { format!("gd:{id}") } else { music.trim().to_string() }
+}
+
+pub fn is_gd(p: &Path) -> bool { p.to_str().map_or(false, |s| s.starts_with("gd://")) }
+fn file_id(p: &Path) -> Option<String> { let s = p.to_str()?.strip_prefix("gd://")?; let id = s.split('/').next()?; if id.is_empty() { None } else { Some(id.to_string()) } }
+
+pub struct Item { pub id: String, pub name: String, pub size: u64, pub mtime: u64, pub album: String }
+
+/// "2024-05-01T12:34:56.789Z" -> giây từ 1970 (0 nếu không đọc được).
+fn parse_time(s: &str) -> u64 {
+    let b: Vec<i64> = s.split(|c: char| !c.is_ascii_digit()).filter(|x| !x.is_empty()).take(6).filter_map(|x| x.parse().ok()).collect();
+    if b.len() < 6 { return 0; }
+    let (y, m, d) = (b[0], b[1], b[2]);
+    let y2 = if m <= 2 { y - 1 } else { y };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    (days * 86400 + b[3] * 3600 + b[4] * 60 + b[5]).max(0) as u64
+}
+
+/// Liệt kê toàn bộ file nhạc trong thư mục (kể cả thư mục con). Gọi từ luồng nền.
+pub fn list(folder: &str) -> Result<Vec<Item>, String> {
+    let k = key();
+    if k.is_empty() { let m = "Chưa có khóa Drive API".to_string(); set_err(&m); return Err(m); }
+    let c = cli();
+    let mut out = Vec::new();
+    let mut stack = vec![(folder.to_string(), String::new())];
+    while let Some((fid, album)) = stack.pop() {
+        let mut tok = String::new();
+        loop {
+            let q = format!("'{}' in parents and trashed=false", fid);
+            let mut req = c.get("https://www.googleapis.com/drive/v3/files").query(&[("q", q.as_str()), ("fields", "nextPageToken,files(id,name,mimeType,size,modifiedTime)"), ("pageSize", "1000"), ("key", k.as_str())]);
+            if !tok.is_empty() { req = req.query(&[("pageToken", tok.as_str())]); }
+            let r = req.send().map_err(|e| { let m = format!("Drive: {}", e.without_url()); set_err(&m); m })?;
+            let st = r.status();
+            let t = r.text().map_err(|e| { let m = format!("Drive: {e}"); set_err(&m); m })?;
+            if !st.is_success() { let m = format!("Drive mã {}: {}", st.as_u16(), t.chars().take(160).collect::<String>()); set_err(&m); return Err(m); }
+            let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| { let m = format!("Drive: {e}"); set_err(&m); m })?;
+            for f in v["files"].as_array().into_iter().flatten() {
+                let id = f["id"].as_str().unwrap_or("").to_string();
+                let name = f["name"].as_str().unwrap_or("").replace('/', "_");
+                if id.is_empty() { continue; }
+                if f["mimeType"].as_str() == Some("application/vnd.google-apps.folder") { stack.push((id, name)); continue; }
+                let ext = name.rsplit('.').next().unwrap_or("").to_lowercase();
+                if !EXTS.contains(&ext.as_str()) { continue; }
+                let size = f["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
+                out.push(Item { id, name, size, mtime: parse_time(f["modifiedTime"].as_str().unwrap_or("")), album: album.clone() });
+            }
+            tok = v["nextPageToken"].as_str().unwrap_or("").to_string();
+            if tok.is_empty() { break; }
+        }
+    }
+    set_err("");
+    Ok(out)
+}
+
+pub fn track_path(it: &Item) -> std::path::PathBuf { std::path::PathBuf::from(format!("gd://{}/{}", it.id, it.name)) }
+
+fn fetch(c: &Client, url: &str, start: u64, n: u64) -> Option<Vec<u8>> {
+    for _ in 0..2 {
+        if let Ok(r) = c.get(url).header("Range", format!("bytes={}-{}", start, start + n - 1)).send() {
+            let st = r.status().as_u16();
+            if st == 206 || (st == 200 && start == 0) {
+                if let Ok(b) = r.bytes() { let mut v = b.to_vec(); v.truncate(n as usize); if !v.is_empty() { return Some(v); } }
+            }
+        }
+    }
+    None
+}
+
+/// Nguồn đọc + tua được qua HTTP Range: giữ MỘT đoạn trong RAM (256 KB khi quét tag, 1 MB khi phát) và tải trước đoạn kế khi phát.
+pub struct HttpRange { c: Client, url: String, len: u64, pos: u64, start: u64, buf: Vec<u8>, chunk: u64, pre: bool, ahead: Option<(u64, JoinHandle<Option<Vec<u8>>>)> }
+
+impl HttpRange {
+    fn open(id: &str, scan: bool) -> io::Result<Self> {
+        let k = key();
+        let c = cli();
+        let bad = |m: &str| io::Error::new(io::ErrorKind::Other, m.to_string());
+        let r = c.get(format!("https://www.googleapis.com/drive/v3/files/{id}")).query(&[("fields", "size"), ("key", k.as_str())]).send().map_err(|e| bad(&format!("Drive: {}", e.without_url())))?;
+        if !r.status().is_success() { return Err(bad(&format!("Drive mã {}", r.status().as_u16()))); }
+        let v: serde_json::Value = r.json().map_err(|e| bad(&e.to_string()))?;
+        let len: u64 = v["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
+        if len == 0 { return Err(bad("Drive: không biết dung lượng file")); }
+        let url = format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}");
+        Ok(Self { c, url, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None })
+    }
+
+    fn load(&mut self, at: u64) -> io::Result<()> {
+        let st = at / self.chunk * self.chunk;
+        let want = self.chunk.min(self.len - st);
+        let got = match self.ahead.take() { Some((s, h)) if s == st => h.join().ok().flatten(), _ => None };
+        let data = match got { Some(d) if !d.is_empty() => d, _ => fetch(&self.c, &self.url, st, want).ok_or_else(|| io::Error::new(io::ErrorKind::Other, "Drive: không tải được đoạn nhạc"))? };
+        self.start = st;
+        self.buf = data;
+        if self.pre {
+            let ns = st + self.chunk;
+            if ns < self.len {
+                let (c, u, n) = (self.c.clone(), self.url.clone(), self.chunk.min(self.len - ns));
+                self.ahead = Some((ns, std::thread::spawn(move || fetch(&c, &u, ns, n))));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Read for HttpRange {
+    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+        if self.pos >= self.len || out.is_empty() { return Ok(0); }
+        if !(self.pos >= self.start && self.pos < self.start + self.buf.len() as u64) { self.load(self.pos)?; }
+        if self.pos < self.start || self.pos >= self.start + self.buf.len() as u64 { return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "Drive: đoạn nhạc bị thiếu")); }
+        let off = (self.pos - self.start) as usize;
+        let n = out.len().min(self.buf.len() - off);
+        out[..n].copy_from_slice(&self.buf[off..off + n]);
+        self.pos += n as u64;
+        Ok(n)
+    }
+}
+
+impl Seek for HttpRange {
+    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+        let np = match to { SeekFrom::Start(n) => n as i64, SeekFrom::Current(d) => self.pos as i64 + d, SeekFrom::End(d) => self.len as i64 + d };
+        if np < 0 { return Err(io::Error::new(io::ErrorKind::InvalidInput, "tua về trước đầu file")); }
+        self.pos = (np as u64).min(self.len);
+        Ok(self.pos)
+    }
+}
+
+impl MediaSource for HttpRange {
+    fn is_seekable(&self) -> bool { true }
+    fn byte_len(&self) -> Option<u64> { Some(self.len) }
+}
+
+/// Mở bài nhạc: file trên máy hoặc bài Drive (`gd://`). `scan` = true: đoạn nhỏ, không tải trước (đọc tag / bìa); false: để phát.
+pub fn open_media(p: &Path, scan: bool) -> io::Result<Box<dyn MediaSource>> {
+    if let Some(id) = file_id(p) { return HttpRange::open(&id, scan).map(|r| Box::new(r) as Box<dyn MediaSource>); }
+    std::fs::File::open(p).map(|f| Box::new(f) as Box<dyn MediaSource>)
+}

@@ -47,6 +47,14 @@ pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mu
                                 if tip(ui.button("Quét"), "Quét thư mục nhạc vừa nhập và nạp vào Thư viện nhạc").clicked() { scan_now = true; }
                             });
                             ui.add_space(6.0);
+                            ui.label("Nhạc trực tuyến Google Drive (không tải về máy)");
+                            let r = ui.add(egui::TextEdit::singleline(&mut cfg.drive_folder).hint_text("Dán liên kết thư mục Drive (chia sẻ công khai)").desired_width(300.0));
+                            tip(r, "Liên kết thư mục Google Drive chứa nhạc (đặt chia sẻ 'Bất kỳ ai có liên kết'). Có khóa Drive bên dưới thì Thư viện nghe thẳng từ Drive, không lưu file về máy. Để trống = dùng nhạc trên máy");
+                            let r = ui.add(egui::TextEdit::singleline(&mut cfg.drive_key).password(true).hint_text("Khóa Drive API").desired_width(300.0));
+                            tip(r, "Khóa Google Drive API dùng để đọc danh sách và phát nhạc từ thư mục Drive; bấm Quét để nạp lại");
+                            let e = crate::library::gdrive::last_err();
+                            if !e.is_empty() { ui.label(RichText::new(e).size(12.0).weak()); }
+                            ui.add_space(6.0);
                             ui.horizontal(|ui| {
                                 if tip(ui.button("Tùy chỉnh giao diện"), "Kéo, đổi to / nhỏ, đổi dài / hẹp cây thư mục và các nút trang album của Thư viện (phím Shift + `)").clicked() { cfg.page = 2; *edit_req = true; }
                                 if tip(ui.button("Đặt lại bố cục"), "Đưa cây thư mục và các khối trang album về vị trí, cỡ mặc định").clicked() { for k in ["n.libtree", "f.libtree", "n.libdiv", "f.libdiv", "n.libdiv2", "f.libdiv2", "n.libinfo", "f.libinfo", "l.back", "l.cov", "l.play", "l.shuf"] { cfg.now_ui.layout.remove(k); } }

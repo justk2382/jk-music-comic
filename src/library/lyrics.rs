@@ -1,5 +1,5 @@
 //! Thuộc: Thư viện nhạc. Làm: lấy lời của bài (ưu tiên file .lrc cùng tên, sau đó lời nhúng trong tag), lưu lời đã sửa, phân tích mốc thời gian hoặc chữ thường. Không làm: vẽ UI (ui/now), phát nhạc.
-use std::{fs::File, path::Path};
+use std::path::Path;
 use symphonia::core::{formats::FormatOptions, io::MediaSourceStream, meta::{MetadataOptions, StandardTagKey, Tag}, probe::Hint};
 
 pub struct Lyrics {
@@ -45,8 +45,8 @@ fn is_lyrics(t: &Tag) -> bool {
 pub fn embedded_text(p: &Path) -> Option<String> { embedded(p) }
 
 fn embedded(p: &Path) -> Option<String> {
-    let f = File::open(p).ok()?;
-    let mss = MediaSourceStream::new(Box::new(f), Default::default());
+    let f = super::gdrive::open_media(p, true).ok()?;
+    let mss = MediaSourceStream::new(f, Default::default());
     let mut hint = Hint::new();
     if let Some(e) = p.extension().and_then(|e| e.to_str()) { hint.with_extension(e); }
     let mut probed = symphonia::default::get_probe().format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default()).ok()?;

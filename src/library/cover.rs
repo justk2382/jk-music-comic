@@ -1,7 +1,7 @@
 //! Thuộc: Thư viện nhạc. Làm: luồng nền đọc ảnh bìa nhúng trong file nhạc, giải mã + thu nhỏ (B3.3), gửi về dạng ColorImage. Không làm: tạo texture / vẽ (ui/now/), phát nhạc.
 use crossbeam_channel::{unbounded, Receiver, Sender};
 use egui::ColorImage;
-use std::{fs::File, path::{Path, PathBuf}, thread};
+use std::{path::{Path, PathBuf}, thread};
 use symphonia::core::{formats::FormatOptions, io::MediaSourceStream, meta::MetadataOptions, probe::Hint};
 
 const MAX_PX: u32 = 512;
@@ -24,8 +24,8 @@ pub fn spawn(ctx: egui::Context) -> (Sender<PathBuf>, Receiver<CoverMsg>) {
 }
 
 fn embedded_picture(p: &Path) -> Option<Vec<u8>> {
-    let f = File::open(p).ok()?;
-    let mss = MediaSourceStream::new(Box::new(f), Default::default());
+    let f = super::gdrive::open_media(p, true).ok()?;
+    let mss = MediaSourceStream::new(f, Default::default());
     let mut hint = Hint::new();
     if let Some(e) = p.extension().and_then(|e| e.to_str()) { hint.with_extension(e); }
     let mut probed = symphonia::default::get_probe().format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default()).ok()?;

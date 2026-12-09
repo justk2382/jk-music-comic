@@ -13,7 +13,7 @@ fn append_src(s: &Sink, path: &Path, eq: &Arc<EqShared>) -> Result<(), String> {
 
 /// Như append_src nhưng bỏ qua `skip` đầu bài (tua dự phòng cho file mà tua trực tiếp không được).
 fn append_from(s: &Sink, path: &Path, eq: &Arc<EqShared>, skip: Duration) -> Result<(), String> {
-    let file = File::open(path).map_err(|e| format!("Không mở được file: {e}"))?;
+    let file = crate::library::gdrive::open_media(path, false).map_err(|e| format!("Không mở được file: {e}"))?;
     // rodio có thể panic khi mở một số file (B8.5): bắt lại để file lỗi không làm chết luồng âm thanh.
     let first = catch_unwind(AssertUnwindSafe(|| Decoder::new(BufReader::new(file))));
     match first {

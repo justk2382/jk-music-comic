@@ -28,6 +28,8 @@ pub struct Config {
     pub ui_scale: f32,
     pub page: usize,
     pub music_dir: String,
+    pub drive_folder: String, // v0.8.59: liên kết / mã thư mục Google Drive (rỗng = dùng biến lúc dựng APK hoặc nhạc trên máy)
+    pub drive_key: String,    // khóa Drive API (rỗng = dùng biến lúc dựng APK)
     pub volume: f32,
     pub shuffle: bool,
     pub repeat: u8,
@@ -74,7 +76,7 @@ pub struct Config {
 }
 impl Default for Config {
     fn default() -> Self {
-        Self { cm_ui: ComicUi::default(), cm_fl: ComicUi::lib(), audio_mode: 2, theme: defaults::THEME.into(), ui_scale: defaults::UI_SCALE, page: defaults::PAGE, music_dir: defaults::MUSIC_DIR.into(), volume: defaults::VOLUME, shuffle: defaults::SHUFFLE, repeat: defaults::REPEAT, thumb_cap: defaults::THUMB_CAP, cover_px: defaults::COVER_PX, show_year: defaults::SHOW_YEAR, device: defaults::DEVICE.into(), eq_on: false, crossfeed: false, eq_gains: [0; 10], eq_pre: 0, replaygain: defaults::REPLAYGAIN, rg_mode: defaults::RG_MODE, rg_target: defaults::RG_TARGET, rg_pre: 0.0, rg_clip: defaults::RG_CLIP, gapless: defaults::GAPLESS, crossfade: defaults::CROSSFADE, cf_len: defaults::CF_LEN, tray_close: defaults::TRAY_CLOSE, fps_cap: defaults::FPS_CAP, mica: defaults::MICA, glass_veil: defaults::GLASS_VEIL, show_times: defaults::SHOW_TIMES, dens_tab: defaults::DENS, dens_page: defaults::DENS, dens_bar: defaults::DENS, seek_color: defaults::SEEK_COLOR, cover_tint: defaults::COVER_TINT, now_ui: NowUi::default(), fs_bar: defaults::FS_ZONE, fs_now: defaults::FS_ZONE, last_pos: 0.0, win_lock: defaults::WIN_LOCK, win_saved: false, win_x: defaults::WIN_X, win_y: defaults::WIN_Y, win_w: defaults::WIN_W as u32, win_h: defaults::WIN_H as u32, last_track: String::new(), slot_on: [true; 3], cur_slot: 0 }
+        Self { cm_ui: ComicUi::default(), cm_fl: ComicUi::lib(), audio_mode: 2, theme: defaults::THEME.into(), ui_scale: defaults::UI_SCALE, page: defaults::PAGE, music_dir: defaults::MUSIC_DIR.into(), drive_folder: String::new(), drive_key: String::new(), volume: defaults::VOLUME, shuffle: defaults::SHUFFLE, repeat: defaults::REPEAT, thumb_cap: defaults::THUMB_CAP, cover_px: defaults::COVER_PX, show_year: defaults::SHOW_YEAR, device: defaults::DEVICE.into(), eq_on: false, crossfeed: false, eq_gains: [0; 10], eq_pre: 0, replaygain: defaults::REPLAYGAIN, rg_mode: defaults::RG_MODE, rg_target: defaults::RG_TARGET, rg_pre: 0.0, rg_clip: defaults::RG_CLIP, gapless: defaults::GAPLESS, crossfade: defaults::CROSSFADE, cf_len: defaults::CF_LEN, tray_close: defaults::TRAY_CLOSE, fps_cap: defaults::FPS_CAP, mica: defaults::MICA, glass_veil: defaults::GLASS_VEIL, show_times: defaults::SHOW_TIMES, dens_tab: defaults::DENS, dens_page: defaults::DENS, dens_bar: defaults::DENS, seek_color: defaults::SEEK_COLOR, cover_tint: defaults::COVER_TINT, now_ui: NowUi::default(), fs_bar: defaults::FS_ZONE, fs_now: defaults::FS_ZONE, last_pos: 0.0, win_lock: defaults::WIN_LOCK, win_saved: false, win_x: defaults::WIN_X, win_y: defaults::WIN_Y, win_w: defaults::WIN_W as u32, win_h: defaults::WIN_H as u32, last_track: String::new(), slot_on: [true; 3], cur_slot: 0 }
     }
 }
 impl Config {

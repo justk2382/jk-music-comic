@@ -459,3 +459,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v0.8.57) HentaiVN Android: `src/comic/hvn.rs` (`get` kiểm tra nội dung, `page_bytes` lùi Worker), `src/comic/covers.rs` (`via_worker`), `src/platform/proxy.rs` (`img_hvn`), Worker `/api/h` + `/img?h=hvn`.
 
 - (v0.8.58) Android: nhãn Kết nối ẩn (ui/comic/explore.rs); thư mục nhạc mặc định (core/config.rs `load_from`).
+
+- (v0.8.59) Nhạc Google Drive: liệt kê + phát qua HTTP Range = src/library/gdrive.rs; quét Drive = `spawn_drive` trong src/library/scan.rs; nguồn thư viện chọn ở `App::lib_dir()` (src/app.rs); ô nhập Drive ở src/ui/settings/settings_win.rs (mục Thư viện nhạc).

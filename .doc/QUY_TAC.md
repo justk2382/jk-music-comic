@@ -294,3 +294,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 
 ## B24. Android: COMIC lấy dữ liệu qua Worker (2026-12-09, v0.8.55)
 - Android không có trình duyệt nhúng (B2: WebView2 chỉ Windows). Khi website chặn kết nối trực tiếp, bản Android lấy dữ liệu qua Cloudflare Worker của người dùng (`src/platform/proxy.rs`, route /api/p và /api/h). Đây là ngoại lệ CHỈ cho Android; PC giữ nguyên trình duyệt nhúng. Không dùng Worker cho việc cần đăng nhập cho tới khi người dùng yêu cầu. Địa chỉ Worker = biến GitHub WORKER_URL (B22).
+
+## B25. Nhạc Google Drive (2026-12-09, người dùng yêu cầu; A5)
+- Điện thoại ít dung lượng: nghe TRỰC TUYẾN từ thư mục Drive chia sẻ công khai bằng khóa Drive API, KHÔNG lưu file nhạc về máy (chỉ cache danh sách bài + bìa thu nhỏ theo B3.8). Code: src/library/gdrive.rs. Bài Drive: `gd://<fileId>/<tên>`; không soi phổ / không sửa tag (Cần tải cả file).
+- Khóa Drive KHÔNG ghi vào mã nguồn / tài liệu (zip đưa lên GitHub): PC nhập ở Cài đặt > Thư viện nhạc; Android lấy từ Secret DRIVE_KEY và Variable DRIVE_FOLDER lúc dựng APK.

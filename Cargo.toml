@@ -1,6 +1,6 @@
 [package]
 name = "justk-rs"
-version = "0.8.58"
+version = "0.8.59"
 edition = "2021"
 description = "JUST.K RS - nghe nhac + doc truyen (Rust native)"
 

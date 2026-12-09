@@ -95,7 +95,7 @@ impl App {
         { let m = app.cfg.audio_mode; crate::ui::audio::actions::set_mode(&mut app.cfg, &mut app.player, m); } // áp chế độ đầu ra đã lưu (Bit-Perfect khóa DSP)
         app.player.gapless = app.cfg.gapless;
         app.player.crossfade = app.cfg.crossfade as f32;
-        let dir = app.cfg.music_dir.trim().to_string();
+        let dir = crate::library::gdrive::lib_dir(&app.cfg.drive_folder, &app.cfg.drive_key, &app.cfg.music_dir);
         if !dir.is_empty() {
             match cache::load(&dir).filter(|v| !v.iter().any(|t| t.dur > 43200.0 || t.info.contains(" 0.0 kHz") || t.info.starts_with("0.0 kHz"))) { Some(v) => { app.player.set_tracks(v); app.restore_last(); app.start_tech(); } None => app.start_scan() }
         }
@@ -171,15 +171,18 @@ impl App {
 
     /// Soi thông số (Cutoff / DR / RG) các bài chưa nhớ, một lần, ở nền.
     fn start_tech(&mut self) {
-        let v: Vec<PathBuf> = self.player.tracks.iter().map(|t| t.path.clone()).collect();
+        let v: Vec<PathBuf> = self.player.tracks.iter().filter(|t| !crate::library::gdrive::is_gd(&t.path)).map(|t| t.path.clone()).collect(); // bài Drive không soi phổ (phải tải cả file)
         if let Some(o) = &self.tech_pg { o.stop.store(true, std::sync::atomic::Ordering::Relaxed); } // dừng luồng cũ
         let (rx, pg) = crate::library::techscan::spawn(v, self.ctx.clone());
         self.tech_rx = Some(rx); self.tech_pg = Some(pg);
     }
 
+    /// Nguồn thư viện: `gd:<mã thư mục>` (Google Drive) hoặc thư mục nhạc trên máy.
+    fn lib_dir(&self) -> String { crate::library::gdrive::lib_dir(&self.cfg.drive_folder, &self.cfg.drive_key, &self.cfg.music_dir) }
+
     fn start_scan(&mut self) {
         // v0.4.15: quét lại TĂNG DẦN: giữ danh sách + bìa đang có, chỉ đọc file mới / đã đổi; không đổi gì thì không dựng lại gì (hết ngốn CPU khi bấm Làm mới).
-        self.scan_rx = Some(scan::spawn(PathBuf::from(self.cfg.music_dir.trim()), self.ctx.clone(), self.player.tracks.clone()));
+        self.scan_rx = Some(scan::spawn(PathBuf::from(self.lib_dir()), self.ctx.clone(), self.player.tracks.clone()));
     }
 }
 
@@ -273,14 +276,14 @@ impl App {
                     ScanMsg::Batch(v) => self.player.add_tracks(v),
                     ScanMsg::Done => done = true,
                     ScanMsg::Full(v, changed) => { // quét lại tăng dần: chỉ khi có thay đổi mới thay danh sách + soi thông số bài mới
-                        if changed { self.player.replace_tracks(v); self.restore_last(); self.start_tech(); cache::save_async(self.cfg.music_dir.trim().to_string(), self.player.tracks.clone()); }
+                        if changed { self.player.replace_tracks(v); self.restore_last(); self.start_tech(); cache::save_async(self.lib_dir(), self.player.tracks.clone()); }
                         self.scan_rx = None;
                     }
                 }
             }
             if done {
                 self.player.finish_scan(); self.scan_rx = None; self.restore_last(); self.start_tech();
-                cache::save_async(self.cfg.music_dir.trim().to_string(), self.player.tracks.clone());
+                cache::save_async(self.lib_dir(), self.player.tracks.clone());
             }
         }
         { use crate::input::esc::Ov; // thứ tự mở các bảng, phải chạy trước mọi xử lý Esc
@@ -412,7 +415,8 @@ impl App {
                 } else if self.cfg.page == 2 {
                     let fl = (100.0 + self.cfg.now_ui.layout.get("f.fslib").map_or(0.0, |v| v[0])).clamp(70.0, 150.0) as u16; // cỡ chữ riêng trang Thư viện
                     theme::set_page(fl, theme::weight_of(self.cfg.now_ui.layout.get("f.fslib")));
-                    rescan |= self.lib.ui(ui, &pal, &mut self.player, &mut self.thumbs, self.cfg.music_dir.trim(), self.scan_rx.is_some(), &mut self.now.fr, &self.cfg.now_ui);
+                    let ldir = self.lib_dir();
+                    rescan |= self.lib.ui(ui, &pal, &mut self.player, &mut self.thumbs, &ldir, self.scan_rx.is_some(), &mut self.now.fr, &self.cfg.now_ui);
                     theme::set_page(100, 0);
                 } else if self.cfg.page == 3 {
                     self.explore.cu = self.cfg.cm_ui.clone();
@@ -465,7 +469,7 @@ impl App {
             let mut edit_req = false;
             let scan_now = settings_win::show(ctx, &mut self.cfg, &mut self.settings_open, &mut self.win_req, &mut edit_req);
             if edit_req { self.settings_open = false; self.now.fr.edit = true; } // trang cần chỉnh do Cài đặt đặt sẵn (cfg.page)
-            if scan_now && !self.cfg.music_dir.trim().is_empty() { self.start_scan(); }
+            if scan_now && !self.lib_dir().is_empty() { self.start_scan(); }
         }
         if self.audio_open { audio_center::show(ctx, &pal, &mut self.cfg, &mut self.player, &mut self.devs, &mut self.audio_open); }
         if self.meter.on { self.meter.show(ctx); }

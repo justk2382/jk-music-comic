@@ -17,6 +17,8 @@ jobs:
       - name: "Dung APK (WORKER_URL: Worker lay truyen, v0.8.57)"
         env:
           JUSTK_WORKER_URL: ${{ vars.WORKER_URL }}
+          JUSTK_DRIVE_KEY: ${{ secrets.DRIVE_KEY }}
+          JUSTK_DRIVE_FOLDER: ${{ vars.DRIVE_FOLDER }}
         run: cargo apk build --release --lib
       - uses: actions/upload-artifact@v4
         with: { name: justk-rs-android, path: target/release/apk/*.apk }

@@ -2,7 +2,7 @@
 use crossbeam_channel::{unbounded, Receiver};
 use serde::{Deserialize, Serialize};
 use std::{fs::File, path::{Path, PathBuf}, thread};
-use symphonia::core::{codecs::{CODEC_TYPE_ALAC, CODEC_TYPE_FLAC}, formats::FormatOptions, io::MediaSourceStream, meta::{MetadataOptions, StandardTagKey}, probe::Hint};
+use symphonia::core::{codecs::{CODEC_TYPE_ALAC, CODEC_TYPE_FLAC}, formats::FormatOptions, io::{MediaSource, MediaSourceStream}, meta::{MetadataOptions, StandardTagKey}, probe::Hint};
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Track {
@@ -34,6 +34,7 @@ pub fn fmt_time(s: f32) -> String {
 
 /// `known` = danh sách đang có: file chưa đổi (cùng ngày sửa + dung lượng) dùng lại nguyên, chỉ đọc tag file mới / đã đổi. Rỗng = quét lần đầu.
 pub fn spawn(dir: PathBuf, ctx: egui::Context, known: Vec<Track>) -> Receiver<ScanMsg> {
+    if let Some(fid) = dir.to_str().and_then(|s| s.strip_prefix("gd:")) { return spawn_drive(fid.to_string(), ctx, known); } // v0.8.59: thư viện Google Drive
     let (tx, rx) = unbounded();
     thread::spawn(move || {
         crate::platform::shell::low_priority(); // quét nền không tranh CPU với giao diện / nhạc
@@ -70,13 +71,58 @@ pub fn spawn(dir: PathBuf, ctx: egui::Context, known: Vec<Track>) -> Receiver<Sc
     rx
 }
 
+/// v0.8.59: quét thư mục Google Drive (library/gdrive.rs): liệt kê qua Drive API, đọc tag bằng đoạn đầu / cuối file (HTTP Range), không tải file về máy. Cùng cách tăng dần như quét máy: bài chưa đổi (cùng ngày sửa + dung lượng) dùng lại nguyên.
+fn spawn_drive(fid: String, ctx: egui::Context, known: Vec<Track>) -> Receiver<ScanMsg> {
+    let (tx, rx) = unbounded();
+    thread::spawn(move || {
+        crate::platform::shell::low_priority();
+        let first = known.is_empty();
+        let old_n = known.len();
+        let mut old: std::collections::HashMap<PathBuf, Track> = known.into_iter().map(|t| (t.path.clone(), t)).collect();
+        let items = match super::gdrive::list(&fid) {
+            Ok(v) => v,
+            Err(_) => { let _ = tx.send(if first { ScanMsg::Done } else { ScanMsg::Full(Vec::new(), false) }); ctx.request_repaint(); return; } // lỗi: giữ danh sách đang có, lý do hiện ở Cài đặt
+        };
+        let (mut out, mut batch, mut changed) = (Vec::<Track>::new(), Vec::<Track>::new(), false);
+        for it in items {
+            let p = super::gdrive::track_path(&it);
+            let t = match old.remove(&p) {
+                Some(t) if t.added == it.mtime && t.size == it.size => t,
+                _ => {
+                    changed = true;
+                    let mut t = read_track_src(&p, super::gdrive::open_media(&p, true).ok(), it.size, it.mtime);
+                    if t.album.is_empty() && !it.album.is_empty() { t.album = crate::core::nfc::nfc_vi(&it.album); t.search = crate::core::fold::fold(&format!("{} {} {}", t.title, t.artist, t.album)); }
+                    t
+                }
+            };
+            if first { batch.push(t); if batch.len() >= 20 { let _ = tx.send(ScanMsg::Batch(std::mem::take(&mut batch))); ctx.request_repaint(); } } else { out.push(t); }
+        }
+        if first {
+            if !batch.is_empty() { let _ = tx.send(ScanMsg::Batch(batch)); }
+            let _ = tx.send(ScanMsg::Done);
+        } else {
+            if !old.is_empty() || out.len() != old_n { changed = true; }
+            let _ = tx.send(ScanMsg::Full(if changed { out } else { Vec::new() }, changed));
+        }
+        ctx.request_repaint();
+    });
+    rx
+}
+
 fn read_track(p: &Path) -> Track {
+    let md = std::fs::metadata(p).ok();
+    let size = md.as_ref().map_or(0, |m| m.len());
+    let added = md.and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+    read_track_src(p, File::open(p).ok().map(|f| Box::new(f) as Box<dyn MediaSource>), size, added)
+}
+
+fn read_track_src(p: &Path, src: Option<Box<dyn MediaSource>>, size: u64, added: u64) -> Track {
     let (mut title, mut artist, mut album, mut dur) = (String::new(), String::new(), String::new(), 0.0_f32);
     let (mut bits, mut sr, mut nom) = (0_u32, 0_u32, 0_u32);
     let (mut year, mut lossless) = (0_u16, false);
     let mut genre = String::new();
-    if let Ok(f) = File::open(p) {
-        let mss = MediaSourceStream::new(Box::new(f), Default::default());
+    if let Some(f) = src {
+        let mss = MediaSourceStream::new(f, Default::default());
         let mut hint = Hint::new();
         if let Some(e) = p.extension().and_then(|e| e.to_str()) { hint.with_extension(e); }
         if let Ok(mut probed) = symphonia::default::get_probe().format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default()) {
@@ -129,9 +175,8 @@ fn read_track(p: &Path) -> Track {
     if sr > 0 { parts.push(if sr % 1000 == 0 { format!("{} kHz", sr / 1000) } else { format!("{:.1} kHz", sr as f32 / 1000.0) }); }
     if nom > 0 { parts.push(format!("{} kbps", nom)); }
     else if dur > 1.0 {
-        if let Ok(m) = std::fs::metadata(p) { parts.push(format!("{} kbps", (m.len() as f32 * 8.0 / dur / 1000.0).round() as u32)); }
+        if size > 0 { parts.push(format!("{} kbps", (size as f32 * 8.0 / dur / 1000.0).round() as u32)); }
     }
     let info = parts.join(" · ");
-    let added = std::fs::metadata(p).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
-    Track { size: std::fs::metadata(p).map_or(0, |m| m.len()), path: p.to_path_buf(), dur_text: fmt_time(dur.round()), title, artist, album, dur, search, fmt, info, year, genre, lossless, added }
+    Track { size, path: p.to_path_buf(), dur_text: fmt_time(dur.round()), title, artist, album, dur, search, fmt, info, year, genre, lossless, added }
 }

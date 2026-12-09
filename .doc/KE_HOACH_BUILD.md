@@ -102,3 +102,5 @@ Tiêu chí người dùng: đồng bộ nhạc Google Drive + lịch sử đọc
 - Bỏ trên Android: Sửa tag, Cắt / Ghép, WASAPI Exclusive, tải nhạc.
 
 - (v0.8.37) A1 đã viết (chưa biên dịch): src/lib.rs + `run_android` + .github/workflows/android.yml. Kế tiếp: A2 (sau khi người dùng gửi kết quả build Actions).
+
+- (v0.8.59) A5 đã viết (chưa biên dịch): nhạc Google Drive trực tuyến (src/library/gdrive.rs). Cần Secret DRIVE_KEY + Variable DRIVE_FOLDER trên GitHub để APK có Drive.

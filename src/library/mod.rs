@@ -5,6 +5,7 @@ pub mod cache;
 pub mod cover;
 pub mod covsearch;
 pub mod favs;
+pub mod gdrive;
 pub mod lyrics;
 pub mod lrclib;
 pub mod playlists;

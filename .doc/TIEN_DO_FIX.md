@@ -1785,3 +1785,13 @@
 - Kiểm thử: Rust CHƯA biên dịch; YAML chưa chạy thật. Ảnh hưởng CPU / RAM: không.
 - Việc kế: người dùng bấm Run workflow deploy_worker (hoặc push), dựng APK 0.8.58, thử HentaiVN + Thư viện; tiếp A2 (Đang phát, lưới Theo dõi).
 - File: .github/workflows/deploy_worker.yml, src/ui/comic/explore.rs, src/core/config.rs, src/ui/library/lib_page.rs, Cargo.toml, .doc/*.
+
+## 2026-12-09 - v0.8.59: A5 Nhạc Google Drive (nghe trực tuyến, không lưu về máy) - Chưa biên dịch
+- Yêu cầu người dùng: điện thoại ít dung lượng, muốn nghe nhạc trực tuyến từ thư mục Google Drive; đã đưa liên kết thư mục + khóa API.
+- Đã làm: `src/library/gdrive.rs` (mới): liệt kê thư mục Drive qua Drive API v3 + khóa (kể cả thư mục con, thư mục con = album khi tag trống); `HttpRange` đọc + tua qua HTTP Range (đoạn 256 KB khi quét tag, 1 MB khi phát, tải trước đoạn kế ở luồng riêng) => rodio / symphonia phát trực tiếp, không lưu file. Bài Drive có `Track.path` = `gd://<fileId>/<tên>`; thư viện Drive có "thư mục nhạc" = `gd:<mã thư mục>`.
+- scan.rs: `spawn` nhận `gd:`; `spawn_drive` quét tăng dần (cùng ngày sửa + dung lượng thì dùng lại, B3.10); `read_track` tách `read_track_src` dùng chung cho file máy và Drive. engine.rs / symsrc.rs / cover.rs / lyrics.rs mở file qua `gdrive::open_media`.
+- Cấu hình: `drive_folder`, `drive_key` (Cài đặt > Thư viện nhạc, PC). Android không có Cài đặt nên lấy từ biến lúc dựng APK: Secret `DRIVE_KEY` + Variable `DRIVE_FOLDER` (android.yml, `JUSTK_DRIVE_KEY`, `JUSTK_DRIVE_FOLDER`). Có đủ khóa + thư mục thì Thư viện dùng Drive thay cho nhạc trên máy.
+- Tính khi nào / lưu ở đâu / tính lại khi nào / CPU: tag + thời lượng đọc một lần khi quét, lưu library_cache.json (khóa = `gd:<mã>`), quét lại chỉ bài mới / đã đổi. Soi phổ (techscan) BỎ QUA bài Drive (phải tải cả file). Mạng: mỗi lần quét 1 yêu cầu liệt kê + ~2-4 yêu cầu nhỏ mỗi bài mới; phát = 1 yêu cầu dung lượng + đoạn 1 MB liên tục.
+- Giới hạn đã biết (Chưa xác minh trên máy): MP3 không có Xing có thể thiếu thời lượng (thanh tua); bài Drive không có ReplayGain, Soi phổ, Sửa tag; m4a có moov ở cuối cần thêm yêu cầu tua; mất mạng giữa bài thì dừng; `lib_dir()` tính mỗi khung ở trang Thư viện (chuỗi ngắn, cần cache nếu đo thấy tốn).
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo trong phiên); YAML qua PyYAML OK. Nghi API: reqwest `query` / `without_url`, `Decoder::new(BufReader<Box<dyn MediaSource>>)`.
+- File: src/library/gdrive.rs (mới), mod.rs, scan.rs, cover.rs, lyrics.rs, src/audio/engine.rs, symsrc.rs, src/core/config.rs, src/app.rs, src/ui/settings/settings_win.rs, .github/workflows/android.yml, Cargo.toml, .doc/*.
