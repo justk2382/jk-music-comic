@@ -1667,3 +1667,15 @@
 - Làm: chép web/mobile, tools/mobile_app, tools/mobile_worker, tools/build_mobile_worker.py từ app cũ; đổi appId vn.justk.rs, tên "just.k RS"; thêm .github/workflows/mobile.yml. Ghi B22 vào QUY_TAC.md. Cargo.toml / Cargo.lock 0.8.44.
 - Kiểm thử: CHƯA chạy workflow mobile (cần người dùng khai báo WORKER_URL). Ảnh hưởng CPU / RAM: bản PC không đổi.
 - Việc kế: chạy mobile.yml, cài thử; đồng bộ Theo dõi / lịch sử với app mới; nhạc Google Drive (cần khóa API).
+
+### 2026-12-09 - v0.8.45: tự đưa Worker lên Cloudflare
+- Làm: thêm .github/workflows/deploy_worker.yml (ghép worker.js, tạo wrangler.toml từ WORKER_NAME / KV_ID, gắn kho HIST, wrangler deploy); .gitignore thêm tools/mobile_worker/wrangler.toml. Cargo.toml / Cargo.lock 0.8.45. Tham khảo mô tả deploy_worker.yml của app cũ (file gốc không có trong zip, viết lại theo mô tả: Chưa xác minh giống 100%).
+- Kiểm thử: CHƯA chạy. Người dùng cần tạo lại 2 Secrets + 3 Variables ở repo mới (repo app cũ Jusk-comic-music đã có đủ; không sao chép tự động được).
+- Lưu ý: dùng cùng WORKER_NAME `justk` thì repo mới GHI ĐÈ Worker của app cũ (nội dung giao diện giống nhau).
+
+
+### 2026-12-09 - v0.8.46: Rust Android A2 phần 2 (thanh tab + thanh phát gọn)
+- Người dùng quay lại hướng Rust (sau khi hiểu WebView khác gì). Ảnh v0.8.43: chữ có dấu và thanh hệ thống đã đúng; còn nút cửa sổ PC, thanh phát chồng chữ.
+- Làm: ui/common/tabbar.rs (Android: bỏ nút thu nhỏ / phóng to / đóng, bỏ số phiên bản, ô tìm thành nút kính lúp bên phải); ui/common/playbar.rs thêm `compact` (hàng trên: bìa + tên bài + Trước / Phát / Kế; hàng dưới: thời gian + thanh tua; bỏ Thích / Âm lượng / Trung tâm âm thanh trên điện thoại). Cargo.toml / Cargo.lock 0.8.46.
+- Kiểm thử: CHƯA biên dịch (không có NDK); bản PC không đổi đường chạy (`cfg!` chỉ đổi khi Android).
+- Còn lại A2: các trang bên trong (Thư viện, Khám phá, Theo dõi) chưa chỉnh cho màn dọc; cần ảnh chụp sau khi cài.

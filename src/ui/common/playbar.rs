@@ -94,7 +94,45 @@ fn blk_btn(ui: &mut Ui, fr: &mut Free, nu: &NowUi, id: &'static str, name: &'sta
 }
 
 /// Trả về true nếu người dùng vừa đổi âm lượng (để lưu cấu hình). `center` = true khi bấm nút Trung tâm âm thanh; `mixer` = phản hồi của nút đó (app gắn menu chuột phải). Mỗi khối (b.*) dời / đổi cỡ được trong Tùy chỉnh giao diện (`fr`, `nu`).
+/// Android (A2): thanh phát gọn cho màn hình dọc: hàng trên = bìa + tên bài + Trước / Phát / Kế; hàng dưới = thời gian + thanh tua. Không làm: Thích, Âm lượng, Trung tâm âm thanh (dùng nút âm lượng điện thoại).
+#[allow(clippy::too_many_arguments)]
+fn compact(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, meta: &mut Option<(u8, String)>, fr: &mut Free, nu: &NowUi, open_ok: bool, seek_color: bool) -> bool {
+    use crate::ui::common::theme::{plain, semi};
+    let rect = ui.max_rect();
+    fr.bar = Some(rect);
+    ui.painter().rect_filled(rect, 14.0, pal.panel);
+    let top = rect.top() + 8.0;
+    let cover = Rect::from_min_size(pos2(rect.left() + 10.0, top), vec2(44.0, 44.0));
+    match p.cur_track().and_then(|t| thumbs.get(&t.path)) {
+        Some(tex) => { ui.put(cover, egui::Image::new(egui::load::SizedTexture::new(tex.id(), tex.size_vec2())).fit_to_exact_size(cover.size()).corner_radius(8.0)); }
+        None => { ui.painter().rect_filled(cover, 8.0, pal.line); }
+    }
+    if open_ok && !fr.edit && p.cur_track().is_some() && tip(ui.interact(cover, egui::Id::new("bar_cover_open"), egui::Sense::click()), "Mở trang Đang phát").clicked() { *meta = Some((9, String::new())); }
+    let by = top + 22.0;
+    let (next_x, play_x, prev_x) = (rect.right() - 26.0, rect.right() - 70.0, rect.right() - 114.0);
+    if tip(blk_btn(ui, fr, nu, "b.prev", "Thanh phát: Bài trước", pos2(prev_x, by), Icon::Prev, 18.0, pal.text), "Bài trước (về đầu bài nếu đã nghe quá 3 giây)").clicked() { p.prev(); }
+    let (ic, t) = if p.playing { (Icon::Pause, "Tạm dừng") } else { (Icon::Play, "Phát") };
+    if tip(blk_btn(ui, fr, nu, "b.play", "Thanh phát: Phát / Tạm dừng", pos2(play_x, by), ic, 22.0, pal.text), t).clicked() { p.toggle(); }
+    if tip(blk_btn(ui, fr, nu, "b.next", "Thanh phát: Bài kế", pos2(next_x, by), Icon::Next, 18.0, pal.text), "Bài kế").clicked() { p.next(); }
+    let mr = Rect::from_min_max(pos2(cover.right() + 10.0, top), pos2(prev_x - 24.0, top + 44.0));
+    let pt = ui.painter_at(mr);
+    let (title, artist) = p.cur_track().map(|t| (t.title.clone(), t.artist.clone())).unwrap_or_else(|| ("Chưa phát bài nào".to_string(), String::new()));
+    pt.text(pos2(mr.left(), mr.center().y - 2.0), Align2::LEFT_BOTTOM, title, semi(14.0), pal.text);
+    pt.text(pos2(mr.left(), mr.center().y + 2.0), Align2::LEFT_TOP, artist, plain(12.0), pal.dim);
+    let sy = rect.bottom() - 20.0;
+    let sr = Rect::from_center_size(pos2(rect.center().x, sy), vec2((rect.width() - 112.0).max(60.0), 8.0));
+    let dur = p.dur().max(1.0);
+    let (resp, f) = slider(ui, "pb_seek", sr, p.pos / dur, pal, if seek_color { pal.accent } else { pal.text }, seek_color, Some(dur));
+    if resp.drag_stopped() || resp.clicked() { p.seek(f * dur); }
+    let shown = if resp.dragged() { fmt_time(f * dur) } else { p.pos_text.clone() };
+    let dt = p.cur_track().map(|t| t.dur_text.clone()).unwrap_or_else(|| fmt_time(0.0));
+    ui.painter().text(pos2(rect.left() + 14.0, sy), Align2::LEFT_CENTER, shown, plain(12.0), pal.dim);
+    ui.painter().text(pos2(rect.right() - 14.0, sy), Align2::RIGHT_CENTER, dt, plain(12.0), pal.dim);
+    false
+}
+
 pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, center: &mut bool, mixer: &mut Option<Response>, seek_color: bool, meta: &mut Option<(u8, String)>, fr: &mut Free, nu: &NowUi, open_ok: bool) -> bool {
+    if cfg!(target_os = "android") { return compact(ui, pal, p, thumbs, meta, fr, nu, open_ok, seek_color); }
     let fsb = crate::ui::common::theme::fs_get(); // cỡ gốc Thanh phát; khu tên bài f.fsbmeta, khu thời gian f.fsbtime nhân thêm
     let mut vol_changed = false;
     let rect = ui.max_rect();

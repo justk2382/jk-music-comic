@@ -1,0 +1,32 @@
+# Thuộc: MOBILE (Cloudflare Worker). Làm: tự ghép worker.js từ web/mobile + tools/mobile_worker rồi đưa lên Cloudflare khi đẩy mã lên GitHub (giao diện điện thoại tự cập nhật, không cần dựng lại APK). Không làm: dựng APK (mobile.yml).
+# Cần Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Cần Variables: WORKER_NAME (tên Worker), KV_ID (kho lịch sử HIST; bỏ trống thì không gắn kho).
+name: deploy_worker
+on:
+  push:
+    paths: ['web/mobile/**', 'tools/mobile_worker/**', 'tools/build_mobile_worker.py', '.github/workflows/deploy_worker.yml']
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Ghep worker.js
+        run: python3 tools/build_mobile_worker.py
+      - name: Tao wrangler.toml
+        working-directory: tools/mobile_worker
+        env:
+          WORKER_NAME: ${{ vars.WORKER_NAME }}
+          KV_ID: ${{ vars.KV_ID }}
+        run: |
+          test -n "$WORKER_NAME" || { echo "Chua khai bao bien WORKER_NAME"; exit 1; }
+          printf 'name = "%s"\nmain = "worker.js"\ncompatibility_date = "2024-11-01"\n' "$WORKER_NAME" > wrangler.toml
+          if [ -n "$KV_ID" ]; then printf '\n[[kv_namespaces]]\nbinding = "HIST"\nid = "%s"\n' "$KV_ID" >> wrangler.toml; fi
+      - name: Dua len Cloudflare
+        working-directory: tools/mobile_worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@3 deploy

@@ -63,7 +63,7 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
         if tip(resp, PAGE_TIPS[i]).clicked() { *page = i; }
     }
     // Phiên bản: ngay sau viên thuốc chấm (bỏ chữ logo just.k)
-    let vg = ui.painter().layout_no_wrap(env!("CARGO_PKG_VERSION").into(), crate::ui::common::theme::plain(11.5), pal.dim);
+    let vg = ui.painter().layout_no_wrap(if cfg!(target_os = "android") { String::new() } else { env!("CARGO_PKG_VERSION").into() }, crate::ui::common::theme::plain(11.5), pal.dim);
     ui.painter().galley(pos2(pill.right() + 10.0, cy - vg.size().y * 0.5 + 1.0), vg.clone(), pal.dim);
     let sx = pill.right() + 10.0 + vg.size().x + 12.0;
     // Tiến độ quét thông số thư viện (chỉ hiện khi đang quét), ngay sau viên thuốc
@@ -74,27 +74,28 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
         tip(ui.interact(r, ui.id().with("tech_prog"), Sense::hover()), "Đang quét một lần Cutoff / DR / ReplayGain của các bài chưa có; xong sẽ tự ẩn, các lần sau không quét lại");
     }
     // Ô Tìm nhanh (giữa)
-    let sw = 440.0_f32.min((rect.width() - 760.0).max(220.0));
+    let and = cfg!(target_os = "android"); // A2: màn hình dọc: ô tìm thu thành nút kính lúp bên phải, bỏ nút cửa sổ PC
+    let sw = if and { 40.0 } else { 440.0_f32.min((rect.width() - 760.0).max(220.0)) };
     fr.top = Some(rect);
-    let (sr, ss) = fr.xf_wh(nu, "t.search", "f.srch", "Thanh tìm kiếm", Rect::from_center_size(pos2(rect.center().x, cy), vec2(sw, 30.0))); // dời / to nhỏ / dài ngắn / rộng hẹp trong Tùy chỉnh giao diện
+    let (sr, ss) = fr.xf_wh(nu, "t.search", "f.srch", "Thanh tìm kiếm", Rect::from_center_size(pos2(if and { rect.right() - 30.0 } else { rect.center().x }, cy), vec2(sw, 30.0))); // dời / to nhỏ / dài ngắn / rộng hẹp trong Tùy chỉnh giao diện
     let scy = sr.center().y;
     fr.search = Some(sr);
     let resp = ui.interact(sr, ui.id().with("search"), Sense::click());
     ui.painter().rect(sr, sr.height() * 0.5, if pal.dark { pal.panel } else { egui::Color32::from_rgb(242, 243, 246) }, Stroke::new(1.0_f32, if pal.dark { pal.line } else { egui::Color32::from_rgb(232, 234, 238) }), egui::StrokeKind::Inside); // 0.0.38: ô tìm trắng như app cũ
     paint(ui.painter(), Icon::Search, Rect::from_center_size(pos2(sr.left() + 19.0 * ss, scy), vec2(13.0 * ss, 13.0 * ss)), pal.text);
-    ui.painter().text(pos2(sr.left() + 36.0 * ss, scy), Align2::LEFT_CENTER, "Tìm nhanh...", FontId::proportional(crate::ui::common::theme::fz(13.0 * ss)), pal.dim);
+    if !and { ui.painter().text(pos2(sr.left() + 36.0 * ss, scy), Align2::LEFT_CENTER, "Tìm nhanh...", FontId::proportional(crate::ui::common::theme::fz(13.0 * ss)), pal.dim); }
     if !cfg!(target_os = "android") { ui.painter().text(pos2(sr.right() - 16.0 * ss, scy), Align2::RIGHT_CENTER, "ctrl K", FontId::monospace(crate::ui::common::theme::fz(10.0 * ss)), pal.dim); }
     if tip(resp, "Tìm nhanh bài hát, nghệ sĩ, album (Ctrl+K)").clicked() { a.quick = true; }
     // Nút bên phải (từ phải sang trái); khoảng cách đo từ ảnh app cũ: 33 / 35 / 33 / 37 / 30; icon xám
     let g = pal.dim;
-    let mut x = rect.right() - 20.0;
-    if ib(ui, "w_close", x, cy, Icon::Close, 12.0, g, "Đóng") { *quit = true; }
+    let mut x = if and { rect.right() - 76.0 } else { rect.right() - 20.0 };
+    if !and && ib(ui, "w_close", x, cy, Icon::Close, 12.0, g, "Đóng") { *quit = true; }
     x -= 33.0;
     let max = ctx.input(|i| i.viewport().maximized).unwrap_or(false);
     let (ic, t) = if lock { (if max { Icon::Restore } else { Icon::Max }, "Cửa sổ đang khóa (tắt ở Cài đặt > Cửa sổ)") } else if max { (Icon::Restore, "Thu nhỏ lại") } else { (Icon::Max, "Phóng to") };
-    if ib(ui, "w_max", x, cy, ic, 12.0, g, t) && !lock { a.toggle_max = true; } // phóng to / khôi phục do runner làm trực tiếp qua Windows (lệnh của egui bị kẹt khi đang phóng to)
+    if !and && ib(ui, "w_max", x, cy, ic, 12.0, g, t) && !lock { a.toggle_max = true; } // phóng to / khôi phục do runner làm trực tiếp qua Windows (lệnh của egui bị kẹt khi đang phóng to)
     x -= 35.0;
-    if ib(ui, "w_min", x, cy, Icon::Min, 12.0, g, "Thu nhỏ") { ctx.send_viewport_cmd(ViewportCommand::Minimized(true)); }
+    if !and && ib(ui, "w_min", x, cy, Icon::Min, 12.0, g, "Thu nhỏ") { ctx.send_viewport_cmd(ViewportCommand::Minimized(true)); }
     // v0.8.33/0.8.35: nguồn truyện (chỉ ở COMIC, trang 3-4): MỘT logo của website đang dùng, kế nút thu nhỏ; bấm = đổi nguồn (Tab cũng được)
     if *page >= 3 {
         use crate::comic::src::{cur, set, Src};

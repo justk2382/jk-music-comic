@@ -1,2 +1,3 @@
 target/
 data/
+tools/mobile_worker/wrangler.toml
