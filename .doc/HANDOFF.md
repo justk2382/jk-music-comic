@@ -1,7 +1,7 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v0.8.62 (lượt kế: 0.8.63): android.yml nhận khóa Drive từ Secrets hoặc Variables (người dùng để ở Variables nên APK thiếu khóa). v0.8.61 (trước): Thư viện trống giờ hiện lý do (lỗi Drive / APK thiếu khóa); cache rỗng thì quét lại; Theo dõi trên Android báo "chưa đồng bộ" (sync.rs `pull_all`).
+- v0.8.63 (lượt kế: 0.8.64): Thư viện báo "đang quét", gói Drive 5 bài. v0.8.62 (trước): android.yml nhận khóa Drive từ Secrets hoặc Variables (người dùng để ở Variables nên APK thiếu khóa). v0.8.61 (trước): Thư viện trống giờ hiện lý do (lỗi Drive / APK thiếu khóa); cache rỗng thì quét lại; Theo dõi trên Android báo "chưa đồng bộ" (sync.rs `pull_all`).
 - v0.8.60: sửa E0599 reqwest json. v0.8.59: A5 nhạc Google Drive (QUY_TAC B25).
 
 ## 2. Việc còn lại (ưu tiên)

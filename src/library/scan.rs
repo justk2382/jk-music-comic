@@ -95,7 +95,7 @@ fn spawn_drive(fid: String, ctx: egui::Context, known: Vec<Track>) -> Receiver<S
                     t
                 }
             };
-            if first { batch.push(t); if batch.len() >= 20 { let _ = tx.send(ScanMsg::Batch(std::mem::take(&mut batch))); ctx.request_repaint(); } } else { out.push(t); }
+            if first { batch.push(t); if batch.len() >= 5 { let _ = tx.send(ScanMsg::Batch(std::mem::take(&mut batch))); ctx.request_repaint(); } } else { out.push(t); } // v0.8.63: 5 bài / gói để thấy nhạc sớm
         }
         if first {
             if !batch.is_empty() { let _ = tx.send(ScanMsg::Batch(batch)); }

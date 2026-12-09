@@ -1813,3 +1813,10 @@
 - Người dùng gửi ảnh: DRIVE_KEY nằm ở tab Variables, trong khi android.yml chỉ đọc `secrets.DRIVE_KEY` => APK dựng thiếu khóa, app báo "chưa có khóa" (đúng nguyên nhân đã nghi ở v0.8.61).
 - Sửa: android.yml `JUSTK_DRIVE_KEY: ${{ secrets.DRIVE_KEY || vars.DRIVE_KEY }}`. Nên chuyển khóa sang Secrets (Variables hiện chữ trần, khóa còn lộ trong ảnh / chat: nên tạo khóa mới giới hạn Drive API).
 - Kiểm thử: chưa chạy workflow. Ảnh hưởng CPU / RAM: không. File: .github/workflows/android.yml, Cargo.toml, .doc/*.
+
+
+## 2026-12-09 - v0.8.63: Thư viện báo "đang quét" + gói đầu nhỏ hơn
+- Người dùng gửi ảnh: Thư viện Android vẫn trống, có tiêu đề cột, không có câu báo lỗi => hoặc APK cũ, hoặc đang quét Drive (lần đầu đọc tag từng bài qua mạng, gói 20 bài nên lâu mới hiện): Chưa xác minh.
+- Sửa: lib_page.rs hiện "Đang quét nhạc, đợi một chút..." khi trống và đang quét; scan.rs `spawn_drive` gửi gói 5 bài (trước 20). Kiểm thử: Rust CHƯA biên dịch. CPU / RAM: không đáng kể.
+- Việc kế: người dùng dựng APK 0.8.63 (kiểm số phiên bản cạnh logo / trong app), đợi 1-2 phút; nếu vẫn trống gửi câu báo hiện ra.
+- File: src/ui/library/lib_page.rs, src/library/scan.rs, Cargo.toml, .doc/*.

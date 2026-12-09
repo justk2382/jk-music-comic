@@ -396,6 +396,11 @@ impl LibPage {
             ui.centered_and_justified(|ui| ui.label(RichText::new(if cfg!(target_os = "android") { "Chưa có nhạc. Chép nhạc vào thư mục Music của điện thoại, cấp quyền Âm nhạc cho app rồi kéo xuống làm mới." } else { "Chưa chọn thư mục nhạc. Mở Cài đặt (phím `) và nhập đường dẫn thư mục nhạc." }).color(pal.dim)));
             return rescan;
         }
+        if p.tracks.is_empty() && scanning { // v0.8.63: đang quét lần đầu thì báo, không để trống im lặng
+            crate::ui::common::theme::set_fs(base);
+            ui.centered_and_justified(|ui| ui.label(RichText::new("Đang quét nhạc, đợi một chút...").color(pal.dim)));
+            return rescan;
+        }
         if p.tracks.is_empty() && !scanning { // v0.8.61: thư viện trống thì nói rõ lý do (trước đây im lặng)
             let why = crate::library::gdrive::status();
             crate::ui::common::theme::set_fs(base);
