@@ -1,10 +1,12 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v0.8.55 (lượt kế: 0.8.56): Android lấy truyện qua Worker (Khám phá / Theo dõi hết báo "không kết nối được"); chưa biên dịch.
+- v0.8.56 (lượt kế: 0.8.57): sửa lỗi YAML android.yml dòng 17 (workflow Android chạy lại được). Mã Rust không đổi.
+- v0.8.55: Android lấy truyện qua Worker (Khám phá / Theo dõi); chưa biên dịch.
 - v0.8.54: 4 chấm trang bên trái ô Tìm nhanh (Android). v0.8.50: tự cập nhật (platform/update.rs, debug.keystore cố định).
 
 ## 2. Việc còn lại (ưu tiên)
+0. Người dùng: chạy lại workflow android (không còn lỗi dòng 17).
 1. Người dùng: đảm bảo biến GitHub WORKER_URL đã có; deploy Worker mới (deploy_worker.yml tự chạy khi push, hoặc dán tools/mobile_worker/worker.js lên Cloudflare); dựng APK 0.8.55; mở Khám phá / Theo dõi, gửi ảnh.
 2. Nếu Góc Truyện báo "Worker mã ..." hoặc HentaiVN vẫn lỗi: xin ảnh lỗi, xem Worker có bị Cloudflare chặn (Chưa xác minh).
 3. A2: chỉnh từng trang màn dọc (Thư viện, Khám phá lưới 2-3 cột, Theo dõi lưới 2 cột, Đang phát).
@@ -19,7 +21,7 @@
 - B19-B24 (B24: Android lấy truyện qua Worker). Mỗi lần giao update.py phải tăng số (B6).
 
 ## 5. Kiểm thử
-- worker.js `node --check` OK. Rust chưa biên dịch.
+- android.yml qua PyYAML OK (v0.8.56). worker.js `node --check` OK. Rust chưa biên dịch.
 
 ## 6. Người dùng cần làm
 - Chép update.py vào justk-rs, bấm đúp; push GitHub; kiểm tra biến WORKER_URL; cài APK mới.

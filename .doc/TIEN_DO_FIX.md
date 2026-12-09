@@ -1760,3 +1760,11 @@
 - Còn mở: HentaiVN có thể vẫn bị Cloudflare chặn từ Worker (Chưa xác minh); Worker ra Góc Truyện đã chạy được ở app điện thoại cũ.
 - File: Cargo.toml / Cargo.lock 0.8.55, src/platform/{proxy.rs,mod.rs,webfetch.rs}, .github/workflows/android.yml, tools/mobile_worker/{worker_core.js,worker.js}, .doc/*.
 - Kiểm thử: CHƯA biên dịch (không có cargo trong môi trường); worker.js qua `node --check` OK. Ảnh hưởng CPU / RAM: không đổi (yêu cầu mạng ở luồng nền, như cũ).
+
+
+## 2026-12-09 - v0.8.56: sửa lỗi cú pháp workflow android.yml
+- Lỗi (ảnh người dùng): GitHub báo "Invalid workflow file, lỗi YAML dòng 17". Nguyên nhân: tên bước `Dung APK (WORKER_URL: Worker lay truyen, v0.8.55)` có dấu `: ` nên YAML hiểu thành khóa/giá trị (v0.8.55 gây ra). Đã kiểm tra bằng PyYAML: chỉ android.yml lỗi, 4 workflow còn lại OK.
+- Sửa: đặt tên bước trong dấu nháy kép (.github/workflows/android.yml). Không đổi mã Rust / Worker.
+- Kiểm thử: PyYAML đọc android.yml OK sau sửa. Rust vẫn CHƯA biên dịch. Ảnh hưởng CPU / RAM: không.
+- File: .github/workflows/android.yml, Cargo.toml / Cargo.lock 0.8.56, .doc/{TIEN_DO_FIX,HANDOFF,BAN_DO_APP}.md.
+- Việc kế: chạy lại workflow android, dựng APK, thử Khám phá / Theo dõi (xem HANDOFF).

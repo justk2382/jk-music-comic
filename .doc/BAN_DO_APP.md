@@ -453,3 +453,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 
 - (v0.8.38) Lượt xem: src/ui/comic/explore.rs (`poll` bổ sung `vw`, `start` tải lại nếu cache lẫn), src/ui/comic/detail.rs (khung Lượt xem dưới bìa, `VW_H`); logo trong suốt: src/ui/common/logos/*.png + tabbar.rs.
 - (v0.8.55) COMIC trên Android (Khám phá / Theo dõi báo lỗi 403): `src/platform/proxy.rs` (gọi Worker /api/p, /api/h), `src/platform/webfetch.rs` (bản không-Windows gọi proxy), Worker: `tools/mobile_worker/worker_core.js` (`hvn`), `.github/workflows/android.yml` (env JUSTK_WORKER_URL).
+
+- (v0.8.56) `.github/workflows/android.yml`: sửa cú pháp YAML dòng 17 (tên bước có dấu hai chấm, nay để trong nháy kép).
