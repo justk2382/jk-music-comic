@@ -336,3 +336,5 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 
 ## B34. Danh mục nhạc PC -> điện thoại (2026-12-10, v1.1.15, người dùng chọn)
 - Lý do: điện thoại dò từng bài trên Drive thì chậm và bị Google chặn (403) nên thiếu tag, bìa, thời lượng. Thư mục nhạc trên PC chính là thư mục Drive đồng bộ, nên PC đọc tag + bìa 256 px + thời lượng MỘT lần rồi gửi lên Worker (`/api/cat?k=<khóa liên kết>`, KV `cat:<k>`, tối đa 20 MB); điện thoại tải danh mục, khớp bài Drive theo TÊN FILE + DUNG LƯỢNG và dùng luôn, KHÔNG dò Drive. Bài không có trong danh mục vẫn dò như B25 / B33. Chỉ gửi lại khi chữ ký (tên + dung lượng + ngày sửa) đổi (B3.8, B3.10). Code: src/library/musiccat.rs. Không đổi B25 (nghe trực tuyến từ Drive).
+
+- (v1.1.16, người dùng yêu cầu) Việc chạy nền lâu / có thể lỗi âm thầm (như gửi danh mục B34) PHẢI có dòng trạng thái + tiến độ + lý do lỗi hiện trong app (Cài đặt, khu của tính năng đó) và nút chạy lại; không để người dùng phải tự đoán qua file.

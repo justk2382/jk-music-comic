@@ -1,6 +1,7 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
+- v1.1.16 (lượt 247; lượt kế: 1.1.17): thêm dòng trạng thái + nút "Gửi danh mục ngay" (Cài đặt > Thư viện nhạc) vì người dùng không thấy musiccat_sig.txt. Người dùng đọc dòng trạng thái gửi lại; nếu "Đã gửi N bài" thì thử điện thoại.
 - v1.1.15 (lượt 246; lượt kế: 1.1.16): danh mục nhạc PC -> Worker -> điện thoại (B34): tag, bìa, thời lượng không dò Drive nữa. Thử: dán worker.js lên Cloudflare; PC mở app 1.1.15 (đã liên kết), đợi vài phút; điện thoại dựng APK 1.1.15, quét lại Thư viện, gửi ảnh. Rust CHƯA biên dịch. Phát nhạc vẫn qua Drive: còn lỗi 403 thì làm tiếp đăng nhập Google.
 - v1.1.14 (lượt 245; lượt kế: 1.1.15): nhạc Drive 3 đường tải + quét lại bài lỗi + ước tính thời lượng MP3 + thanh tua không kẹt 100% (B33).
 - v1.1.13 (lượt 244): hủy "bấm Theo dõi = đọc tiếp"; khung đăng nhập; đè giữ (B32).

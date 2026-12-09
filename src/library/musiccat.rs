@@ -12,6 +12,14 @@ struct Cat { #[serde(default)] e: Vec<E>, #[serde(default)] c: Vec<String> } // 
 
 static LOADED: Mutex<Option<(Cat, HashMap<String, usize>)>> = Mutex::new(None);
 static BUSY: AtomicBool = AtomicBool::new(false);
+static FORCE: AtomicBool = AtomicBool::new(false);
+static STATUS: Mutex<String> = Mutex::new(String::new());
+fn st(s: impl Into<String>) { if let Ok(mut g) = STATUS.lock() { *g = s.into(); } }
+/// v1.1.15: dòng trạng thái gửi danh mục (hiện ở Cài đặt > Thư viện nhạc); rỗng = chưa chạy lần nào.
+pub fn status() -> String { STATUS.lock().map(|g| g.clone()).unwrap_or_default() }
+/// Người dùng bấm "Gửi danh mục ngay": bỏ chữ ký cũ, app.rs thấy cờ này thì gọi `kick`.
+pub fn force() { let _ = std::fs::remove_file(sig_file()); FORCE.store(true, Relaxed); }
+pub fn take_force() -> bool { FORCE.swap(false, Relaxed) }
 
 const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 fn b64enc(d: &[u8]) -> String {
@@ -78,7 +86,10 @@ fn thumb(p: &Path) -> Option<String> {
 
 /// PC: gửi danh mục lên Worker khi thư viện đổi (so chữ ký tên + dung lượng + ngày sửa; không đổi thì không làm gì). Chạy luồng nền mức thấp. Chỉ khi đã liên kết điện thoại.
 pub fn kick(tracks: Vec<Track>) {
-    if cfg!(target_os = "android") || tracks.is_empty() || link::linked_key().is_none() || BUSY.swap(true, Relaxed) { return; }
+    if cfg!(target_os = "android") { return; }
+    if tracks.is_empty() { st("Chưa gửi: thư viện nhạc đang trống"); return; }
+    if link::linked_key().is_none() { st("Chưa gửi: PC chưa có khóa liên kết (Khám phá > Kết nối website > Tạo mã điện thoại)"); return; }
+    if BUSY.swap(true, Relaxed) { return; }
     std::thread::spawn(move || {
         crate::platform::shell::low_priority();
         let _ = std::panic::catch_unwind(|| publish(&tracks));
@@ -94,11 +105,16 @@ fn publish(tracks: &[Track]) {
     keys.sort();
     keys.hash(&mut h);
     let sig = format!("{:016x}", h.finish());
-    if std::fs::read_to_string(sig_file()).map_or(false, |s| s.trim() == sig) { return; }
-    let (Some(k), Ok(w)) = (link::linked_key(), link::worker()) else { return };
+    if loc.is_empty() { st("Chưa gửi: thư viện đang là Google Drive, cần thư mục nhạc trên máy (Cài đặt > Thư viện nhạc)"); return; }
+    if std::fs::read_to_string(sig_file()).map_or(false, |s| s.trim() == sig) { st(format!("Đã gửi {} bài, không có gì mới", loc.len())); return; }
+    let Some(k) = link::linked_key() else { return };
+    let w = match link::worker() { Ok(w) => w, Err(e) => { st(format!("Lỗi: {e}")); return; } };
+    let total = loc.len();
+    st(format!("Đang đọc bìa: 0 / {total} bài"));
     let (mut cat, mut seen) = (Cat::default(), HashMap::<String, i32>::new());
     let mut bytes = 0usize;
-    for t in loc {
+    for (done, t) in loc.into_iter().enumerate() {
+        if done % 10 == 0 { st(format!("Đang đọc bìa: {done} / {total} bài")); }
         let n = t.path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
         if n.is_empty() { continue; }
         let ck = if t.album.is_empty() { t.path.to_string_lossy().to_string() } else { format!("{}|{}", t.path.parent().map(|d| d.to_string_lossy().to_string()).unwrap_or_default(), t.album) };
@@ -112,9 +128,13 @@ fn publish(tracks: &[Track]) {
         };
         cat.e.push(E { n, s: t.size, t: t.title.clone(), a: t.artist.clone(), al: t.album.clone(), d: t.dur, y: t.year, g: t.genre.clone(), f: t.fmt.clone(), i: t.info.clone(), l: t.lossless, c });
     }
-    let Ok(body) = serde_json::to_string(&cat) else { return };
-    let ok = api::client().post(format!("{w}/api/cat?k={k}")).header("Content-Type", "text/plain").body(body).timeout(Duration::from_secs(180)).send().map_or(false, |r| r.status().is_success());
-    if ok { let _ = std::fs::write(sig_file(), sig); }
+    let Ok(body) = serde_json::to_string(&cat) else { st("Lỗi: không đóng gói được danh mục"); return };
+    st(format!("Đang gửi lên Worker ({:.1} MB)...", body.len() as f32 / 1e6));
+    match api::client().post(format!("{w}/api/cat?k={k}")).header("Content-Type", "text/plain").body(body).timeout(Duration::from_secs(180)).send() {
+        Ok(r) if r.status().is_success() => { let _ = std::fs::write(sig_file(), sig); st(format!("Đã gửi {} bài lên Worker", cat.e.len())); }
+        Ok(r) => { let c = r.status().as_u16(); let t = r.text().unwrap_or_default(); st(format!("Lỗi Worker mã {c}: {}", t.chars().take(120).collect::<String>())); }
+        Err(e) => st(format!("Lỗi mạng khi gửi: {}", e.without_url())),
+    }
 }
 
 /// Dựng Track từ danh mục (không đụng tới Drive). `added` = ngày sửa trên Drive (để so tăng dần như quét thường).

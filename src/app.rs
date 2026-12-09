@@ -268,6 +268,7 @@ impl App {
         }
         crate::audio::analyze::set_bg_factor(if self.player.playing { 10 } else { 2 }); // đang phát: soi nền chậm hơn nữa
         if let Some(rx) = &self.tech_rx { if rx.try_iter().count() > 0 { self.now.reload_techs(); } }
+        if crate::library::musiccat::take_force() { crate::library::musiccat::kick(self.player.tracks.clone()); } // bấm "Gửi danh mục ngay" ở Cài đặt
         if self.scan_rx.is_some() {
             let msgs: Vec<ScanMsg> = self.scan_rx.as_ref().map(|rx| rx.try_iter().collect()).unwrap_or_default();
             let mut done = false;

@@ -1931,3 +1931,9 @@
 - File: src/library/{musiccat,scan,cover,mod}.rs, src/app.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml, Cargo.lock, .doc/*.
 - Tính khi nào / lưu ở đâu / tính lại / CPU: PC tính lúc quét xong nếu chữ ký đổi (luồng nền mức thấp), lưu Worker KV + data/musiccat_sig.txt; điện thoại lưu data/musiccat.json. Phát nhạc vẫn qua Drive (B25).
 - Kiểm thử: Rust CHƯA biên dịch. Worker: node --check không có lỗi cú pháp (xem báo cáo). Việc cần người dùng: dán worker.js lên Cloudflare (hoặc đẩy GitHub), PC đã liên kết điện thoại.
+
+## 2026-12-10 - v1.1.16 (lượt 247)
+- Việc đã xử lý: người dùng không biết danh mục đã gửi chưa (không file musiccat_sig.txt, không báo lỗi). Thêm dòng trạng thái + tiến độ + lý do lỗi (musiccat.rs `status`, mọi nhánh thoát đều ghi lý do) và nút "Gửi danh mục ngay" ở Cài đặt > Thư viện nhạc (settings_win.rs); app.rs gọi `kick` khi bấm nút.
+- File: src/library/musiccat.rs, src/ui/settings/settings_win.rs, src/app.rs, Cargo.toml, Cargo.lock, .doc/*.
+- Ảnh hưởng CPU / RAM: không đáng kể (vẽ lại 700 ms chỉ khi đang gửi và đang mở Cài đặt). Kiểm thử: Rust CHƯA biên dịch.
+- Còn lại: nguyên nhân v1.1.15 không gửi được: Chưa xác minh (dòng trạng thái mới sẽ cho biết).

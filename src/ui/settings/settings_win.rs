@@ -57,6 +57,16 @@ pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mu
                             tip(r, "Khóa Google Drive API dùng để đọc danh sách và phát nhạc từ thư mục Drive; bấm Quét để nạp lại");
                             let e = crate::library::gdrive::last_err();
                             if !e.is_empty() { ui.label(RichText::new(e).size(12.0).weak()); }
+                            if !cfg!(target_os = "android") {
+                                ui.add_space(6.0);
+                                ui.label("Danh mục nhạc cho điện thoại");
+                                ui.horizontal(|ui| {
+                                    if tip(ui.button("Gửi danh mục ngay"), "Gửi tên bài, nghệ sĩ, bìa, thời lượng của nhạc trên máy lên Worker để điện thoại hiện đủ thông tin (tự gửi khi thư viện đổi)").clicked() { crate::library::musiccat::force(); }
+                                    let s = crate::library::musiccat::status();
+                                    if s.starts_with("Đang") { ui.ctx().request_repaint_after(std::time::Duration::from_millis(700)); } // cập nhật tiến độ khi đang gửi
+                                    ui.label(RichText::new(if s.is_empty() { "Chưa chạy lần nào (đợi quét xong hoặc bấm nút)".to_string() } else { s }).size(12.0).weak());
+                                });
+                            }
                             ui.add_space(6.0);
                             ui.horizontal(|ui| {
                                 if tip(ui.button("Tùy chỉnh giao diện"), "Kéo, đổi to / nhỏ, đổi dài / hẹp cây thư mục và các nút trang album của Thư viện (phím Shift + `)").clicked() { cfg.page = 2; *edit_req = true; }

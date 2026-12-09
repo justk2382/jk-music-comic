@@ -978,3 +978,5 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 | Mục Đã đọc đến chương mới nhất | Đánh dấu đã đọc mọi chương, từ chương đầu đến chương mới nhất hiện có |
 | Mục Đã đọc đến chương chọn... | Rồi bấm một chương trong danh sách: các chương từ đầu đến chương đó được đánh dấu đã đọc |
 | Chương trong danh sách (đang chờ chọn) | Đánh dấu đã đọc đến Chương N |
+
+| Cài đặt > Thư viện nhạc: nút "Gửi danh mục ngay" (v1.1.16) | Gửi tên bài, nghệ sĩ, bìa, thời lượng của nhạc trên máy lên Worker để điện thoại hiện đủ thông tin (tự gửi khi thư viện đổi) |
