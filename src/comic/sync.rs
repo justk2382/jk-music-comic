@@ -82,6 +82,7 @@ fn pull_read() -> Result<bool, String> {
 pub fn pull_all() -> Result<Report, String> {
     let hv = super::src::cur() == super::src::Src::Hvn;
     if hv { return Ok(Report { total: cache::follows_load().len(), added: 0, removed: 0, changed: false }); } // v0.8.11: Theo dõi HentaiVnx chỉ lưu trong máy (người dùng yêu cầu), không đọc / đẩy website
+    if cfg!(target_os = "android") { return Err("bản điện thoại chưa nối được tài khoản website nên Theo dõi và chương đã đọc chưa đồng bộ. Danh sách đang hiện là bản lưu trong máy.".to_string()); } // v0.8.61: báo rõ thay vì im lặng (B24: Android chưa đăng nhập)
     super::prog::FOL.begin(if hv { 2 } else { 4 }); // v0.8.5 / v0.8.6: hiện % trên viên thuốc Theo dõi (bước 1 = trang đầu danh sách về)
     let mut r = pull()?;
     super::prog::FOL.step();

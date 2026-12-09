@@ -1798,3 +1798,12 @@
 
 ## 2026-12-09 - v0.8.60: sửa lỗi biên dịch E0599 của v0.8.59
 - Nguyên nhân (suy ra từ log, chưa thấy dòng lỗi gốc): `reqwest::blocking::Response::json()` cần tính năng `json` mà Cargo.toml không bật. Sửa: src/library/gdrive.rs đọc `text()` rồi `serde_json::from_str`. Rust vẫn CHƯA biên dịch trong phiên; nếu Actions còn lỗi, gửi dòng `error[...]` đầu tiên.
+
+
+## 2026-12-09 - v0.8.61: Thư viện trống phải nói rõ lý do; Theo dõi Android báo chưa đồng bộ
+- Người dùng: "không thấy nhạc trong app; Theo dõi truyện không thấy báo là chưa đồng bộ".
+- Nguyên nhân (suy ra từ code, CHƯA xác minh trên máy): (1) lỗi Drive / thiếu khóa chỉ hiện ở Cài đặt (Android không có Cài đặt) nên Thư viện trống im lặng; quét Drive lỗi lần đầu còn lưu cache RỖNG, lần mở sau đọc cache rỗng và không quét lại. (2) `pull_all` trên Android không báo gì khi chưa nối được tài khoản website (B24).
+- Sửa: gdrive.rs thêm `status()` (câu dễ hiểu: lỗi Drive hoặc APK thiếu khóa, chỉ nói thiếu khóa trên Android); lib_page.rs: thư viện trống và không đang quét thì hiện câu đó; app.rs: cache rỗng thì quét lại; comic/sync.rs `pull_all`: Android trả lỗi "bản điện thoại chưa nối được tài khoản website..." (hiện ở dòng đầu trang Theo dõi, không xóa danh sách trong máy; câu không chứa chữ kích hoạt nút đăng nhập PC).
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo). Ảnh hưởng CPU / RAM: không.
+- Việc kế: dựng APK 0.8.61, mở Thư viện nhạc: nếu hiện câu lỗi thì làm theo câu đó (thường là thiếu Secret DRIVE_KEY / Variable DRIVE_FOLDER, hoặc Drive trả 403 / 404).
+- File: src/library/gdrive.rs, src/ui/library/lib_page.rs, src/app.rs, src/comic/sync.rs, Cargo.toml, .doc/*.

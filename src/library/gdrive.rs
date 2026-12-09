@@ -13,6 +13,13 @@ static ERR: Mutex<String> = Mutex::new(String::new());
 static CLI: OnceLock<Client> = OnceLock::new();
 
 fn cli() -> Client { CLI.get_or_init(|| Client::builder().timeout(Duration::from_secs(30)).build().unwrap_or_else(|_| Client::new())).clone() }
+/// v0.8.61: lý do Thư viện trống, dạng câu dễ hiểu (rỗng nếu Drive ổn / không dùng Drive).
+pub fn status() -> String {
+    let e = last_err();
+    if !e.is_empty() { return format!("Không tải được nhạc từ Google Drive. {e}"); }
+    if cfg!(target_os = "android") && key().is_empty() && B_KEY.unwrap_or("").trim().is_empty() { return "App chưa có khóa Google Drive (bản APK dựng thiếu Secret DRIVE_KEY / Variable DRIVE_FOLDER trên GitHub).".to_string(); }
+    String::new()
+}
 pub fn last_err() -> String { ERR.lock().map(|g| g.clone()).unwrap_or_default() }
 fn set_err(s: &str) { if let Ok(mut g) = ERR.lock() { *g = s.to_string(); } }
 fn key() -> String { KEY.lock().map(|g| g.clone()).unwrap_or_default() }
