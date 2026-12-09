@@ -307,3 +307,6 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B27. Android: liên kết MỘT lần, không nhập mã lại (2026-12-10, người dùng chọn hướng A)
 - Bổ sung B26 (giữ nguyên làm lịch sử): mã 8 số chỉ dùng để LIÊN KẾT lần đầu (hết hạn 1 giờ, dùng 1 lần). PC tạo khóa liên kết riêng (data/link_key.txt); Worker giữ mã đăng nhập mới nhất theo khóa 90 ngày (`sess:<khóa>`). PC đã đăng nhập tự đẩy mã mới lên mỗi lần mở app; điện thoại hết hạn thì tự lấy lại, không nhập mã. Khóa và mã đăng nhập KHÔNG ghi vào tài liệu / log.
 - Giới hạn đã biết: nếu PC lâu ngày không mở và mã đăng nhập website hết hạn thì điện thoại phải chờ PC mở lại. Đăng nhập Google ngay trên điện thoại (không PC) chưa làm (Google chặn cửa sổ nhúng); người dùng chọn A.
+
+## B28. Android: trình đọc và lưới (2026-12-10, người dùng yêu cầu)
+- Android: trang đọc khít bề ngang màn hình; chấm tròn góc phải chạm để mở danh sách chương, chạm lần nữa để tắt (không dùng rê chuột); Khám phá và Theo dõi luôn 3 bìa một hàng. PC giữ nguyên.

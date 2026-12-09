@@ -28,6 +28,7 @@ pub struct Reader {
     seq: u64,
     cur: usize, // chương đang đọc (chỉ số trong nums)
     list_open: bool,
+    list_tog: bool, // v1.1.9: Android: chạm chấm tròn mở / đóng danh sách chương
     shown: std::collections::HashSet<String>, // bình luận spoil đã mở / cụm trả lời đã bung
     fs: bool, // F: toàn màn hình cả desktop
     pub fs_req: Option<bool>, // app lấy để đổi toàn màn hình cửa sổ
@@ -44,7 +45,7 @@ impl Reader {
     pub fn new(ctx: &Context) -> Self {
         let (tx, rx) = unbounded();
         let cap = NonZeroUsize::new(defaults::COMIC_PAGE_CAP).unwrap_or(NonZeroUsize::MIN);
-        Self { req: None, segs: vec![], tex: LruCache::new(cap), inflight: HashSet::new(), seq: 0, cur: 0, list_open: false, shown: Default::default(), fs: false, fs_req: None, goto_top: false, drafts: Default::default(), pend: None, top: None, saved: None, last_save: std::time::Instant::now(), tx, rx, ctx: ctx.clone() }
+        Self { req: None, segs: vec![], tex: LruCache::new(cap), inflight: HashSet::new(), seq: 0, cur: 0, list_open: false, list_tog: false, shown: Default::default(), fs: false, fs_req: None, goto_top: false, drafts: Default::default(), pend: None, top: None, saved: None, last_save: std::time::Instant::now(), tx, rx, ctx: ctx.clone() }
     }
 
     pub fn is_open(&self) -> bool { self.req.is_some() }
@@ -65,7 +66,7 @@ impl Reader {
 
     pub fn close(&mut self) {
         self.save_pos();
-        self.seq += 1; self.req = None; self.segs.clear(); self.tex.clear(); self.inflight.clear(); self.list_open = false;
+        self.seq += 1; self.req = None; self.segs.clear(); self.tex.clear(); self.inflight.clear(); self.list_open = false; self.list_tog = false;
         if self.fs { self.fs = false; self.fs_req = Some(false); } // thoát Trình đọc thì cửa sổ về như cũ
     }
 
@@ -217,12 +218,14 @@ impl Reader {
         let txt = if dark { Color32::from_gray(220) } else { Color32::from_gray(50) };
         let dim = if dark { Color32::from_gray(150) } else { Color32::from_gray(120) };
         let pw = (rect.width() * (if full { cu.rwf } else { cu.rw }).clamp(30, 100) as f32 / 100.0).max(200.0); // v0.7.10: toàn màn hình (F) và đọc thường mỗi kiểu một độ rộng
+        let pw = if cfg!(target_os = "android") { rect.width() } else { pw }; // v1.1.9: điện thoại: trang truyện khít bề ngang màn hình như trên web
         let gap = cu.rg as f32;
         let tint = Color32::from_gray((cu.rb.clamp(30, 100) as f32 * 2.55) as u8);
         let x0 = rect.center().x - pw / 2.0;
         let n_ch = r.nums.len();
         let (mut leave, mut jump, mut open_out) = (false, None::<usize>, false);
         let (cur0, list_was) = (self.cur, self.list_open);
+        let (tog0, mut tog_new) = (self.list_tog, self.list_tog);
         let (mut bottom, mut mid) = (0.0f32, self.cur);
         let mut want: Vec<usize> = vec![];
         let sh: Vec<f32> = self.segs.iter().map(|g| HEAD + if g.urls.is_empty() { 110.0 } else { g.asp.iter().map(|a| pw * if *a > 0.0 { *a } else { EST } + gap).sum::<f32>() + g.cm_h + 24.0 }).collect();
@@ -305,15 +308,18 @@ impl Reader {
             if cur0 > 0 { prev = circ(ui, pos2(rect.left() + 26.0, rect.center().y), true, "cm_rd_prev", "Chương trước (phím ←)"); }
             if cur0 + 1 < n_ch { next = circ(ui, pos2(rect.right() - 34.0, rect.center().y), false, "cm_rd_next", "Chương sau (phím →)"); }
             // ---- chấm tròn góc phải: rê vào hiện bảng chọn chương
+            let touch = cfg!(target_os = "android"); // v1.1.9: điện thoại không có rê chuột: chạm chấm để mở, chạm lần nữa để tắt
             let dc = pos2(rect.right() - 34.0, rect.top() + 24.0);
             let dr = Rect::from_center_size(dc, vec2(30.0, 30.0));
-            let dresp = ui.interact(dr, ui.id().with("cm_rd_dot"), Sense::hover());
+            let dresp = ui.interact(dr, ui.id().with("cm_rd_dot"), if touch { Sense::click() } else { Sense::hover() });
+            let mut tog = tog0; if touch && dresp.clicked() { tog = !tog; }
             ui.painter().circle_filled(dc, 15.0, Color32::from_black_alpha(if dresp.hovered() { 170 } else { 110 }));
             ui.painter().circle_filled(dc, 4.0, Color32::from_gray(235));
             let lw = cu.chw.clamp(140.0, 360.0);
             let panel = Rect::from_min_size(pos2(rect.right() - lw - 14.0, rect.top() + 46.0), vec2(lw, (rect.height() - 60.0).max(120.0)));
             let mp = ui.input(|i| i.pointer.hover_pos());
-            open_out = mp.map_or(false, |m| dr.contains(m) || (list_was && panel.contains(m)));
+            open_out = if touch { tog } else { mp.map_or(false, |m| dr.contains(m) || (list_was && panel.contains(m))) };
+            tog_new = tog;
             if open_out {
                 let fill = if dark { Color32::from_rgb(40, 40, 46) } else { Color32::from_rgb(238, 238, 242) };
                 ui.painter().rect_filled(panel, 12.0, fill);
@@ -338,9 +344,10 @@ impl Reader {
                         }
                     });
                 });
-            } else { tip(dresp, "Danh sách chương: rê chuột vào để chọn chương"); }
+            } else { tip(dresp, if touch { "Danh sách chương: chạm để mở, chạm lần nữa để tắt" } else { "Danh sách chương: rê chuột vào để chọn chương" }); }
         });
         self.list_open = open_out;
+        self.list_tog = tog_new;
         self.drafts = drafts;
         if let Some(i) = send_idx { self.send_cmt(i); }
         if pend_done { self.pend = None; }
@@ -350,7 +357,7 @@ impl Reader {
         for i in more_cm { self.cmt_req(i); }
         for k in want { self.want(k); }
         if leave { self.close(); return; }
-        if let Some(i) = jump { self.start(i); return; }
+        if let Some(i) = jump { self.list_tog = false; self.start(i); return; }
         if prev { self.step(-1); return; }
         if next { self.step(1); return; }
         if mid != self.cur { self.cur = mid; self.track(mid); }

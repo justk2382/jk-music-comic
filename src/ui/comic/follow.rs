@@ -116,7 +116,7 @@ impl FollowPage {
         }
         let gap = cu.gap;
         let aw = ui.available_width() - 16.0;
-        let cols = (((aw + gap) / (cu.cw + gap)).floor() as usize).max(1);
+        let cols = if cfg!(target_os = "android") { 3 } else { (((aw + gap) / (cu.cw + gap)).floor() as usize).max(1) }; // v1.1.9: điện thoại luôn 3 bìa / hàng
         let cw = ((aw - gap * (cols - 1) as f32) / cols as f32).max(60.0);
         let ch = (cw * cu.ar / 100.0).round();
         let row_h = ch + ROWS_H + gap; // bìa + 2 hàng chương (app cũ: .cma-rows)

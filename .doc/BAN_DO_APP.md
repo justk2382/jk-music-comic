@@ -468,3 +468,4 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.1.7) Đăng nhập điện thoại bằng mã 8 số: src/platform/link.rs (Worker /api/link), src/ui/comic/phone_login.rs (PC `pc_box` trong hộp Kết nối website; Android `phone_box` đầu trang Theo dõi), comic/api.rs `jwt*`, platform/proxy.rs (header x-auth), tools/mobile_worker/worker_core.js `link`. Chương trong cửa sổ truyện màn hẹp: 3 cột (detail.rs).
 
 - (v1.1.8) Liên kết điện thoại MỘT lần: platform/link.rs `key_or_new` / `push` (PC đẩy im lặng mã mới, gọi từ comic/sync.rs `pull_all`) / `renew` (Android tự lấy mã mới, gọi từ sync.rs và phone_login.rs); Worker /api/link giữ `sess:<khóa>` 90 ngày.
+- (v1.1.9) Android: reader.rs `list_tog` (chạm chấm mở / đóng chương), `pw` khít màn hình; explore.rs / follow.rs `cols` = 3.

@@ -1884,3 +1884,10 @@
 - Kiểm thử: Rust CHƯA biên dịch (không có cargo); worker.js qua `node --check` OK. Chưa thử máy thật. Hạn mã đăng nhập website: Chưa xác minh; PC lâu không mở thì có thể hết hạn.
 - Tính khi nào / lưu ở đâu / ảnh hưởng: chỉ gọi mạng khi mở Theo dõi / đồng bộ; CPU / RAM không đáng kể.
 - File: src/platform/link.rs, src/comic/sync.rs, src/ui/comic/phone_login.rs, tools/mobile_worker/{worker_core,worker}.js, Cargo.toml, Cargo.lock, .doc/*.
+
+## 2026-12-10 - v1.1.9: Android: trình đọc khít màn hình, chạm mở/đóng danh sách chương, 3 bìa mỗi hàng
+- Người dùng yêu cầu: (1) trang đọc bản điện thoại khít bề ngang màn hình như web; (2) chấm tròn danh sách chương: chạm hiện, chạm lần nữa tắt; (3) Khám phá và Theo dõi 3 bìa một hàng (đang 2).
+- ui/comic/reader.rs: Android `pw` = bề ngang khung (không theo % Độ rộng trang); chấm tròn nhận chạm (`list_tog`), chọn chương thì đóng; PC giữ nguyên rê chuột. ui/comic/explore.rs, follow.rs: Android `cols` = 3 (PC giữ cách tính theo Độ rộng bìa).
+- Kiểm thử: Rust CHƯA biên dịch (không có cargo); chưa thử máy thật. CPU / RAM: không đổi.
+- Việc kế: người dùng dựng APK 1.1.9, kiểm 3 điểm trên. Lỗi Worker 404 mã 1042 trên điện thoại: nghi WORKER_URL trỏ nhầm Worker `justk` (cần https://justk-rs.ktdester238.workers.dev), Chưa xác minh.
+- File: src/ui/comic/{reader,explore,follow}.rs, Cargo.toml, Cargo.lock, .doc/*.
