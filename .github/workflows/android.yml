@@ -1,9 +1,14 @@
 name: android
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: write
 jobs:
   apk:
+    # v1.1.19: tự build APK khi đẩy code có tên commit dạng u44 / u-44 (không phân biệt hoa thường); bấm tay trên GitHub vẫn được
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'u-') || startsWith(github.event.head_commit.message, 'u1') || startsWith(github.event.head_commit.message, 'u2') || startsWith(github.event.head_commit.message, 'u3') || startsWith(github.event.head_commit.message, 'u4') || startsWith(github.event.head_commit.message, 'u5') || startsWith(github.event.head_commit.message, 'u6') || startsWith(github.event.head_commit.message, 'u7') || startsWith(github.event.head_commit.message, 'u8') || startsWith(github.event.head_commit.message, 'u9') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

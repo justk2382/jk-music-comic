@@ -1947,3 +1947,7 @@
 - Việc đã xử lý (người dùng: tag + bìa đã đúng; còn mở bài ALAC .m4a từ Apple Music chờ ~25 giây, có bài m4a báo không đọc được, tua trước / sau không dùng được): gdrive.rs: bộ đệm 3 đoạn, tải trước chỉ khi tuần tự, tải song song phần cuối file M4A, nhớ đường tải tốt (GOOD), số liệu tải `stats()` hiện ở settings_win.rs. Nguyên nhân chậm: nghi nhảy giữa moov (cuối file) và mdat (đầu file) tải lại mỗi lần; Chưa xác minh (cần dòng số liệu mới). Bài m4a báo lỗi: Chưa xác minh, cần nguyên văn dòng lỗi đỏ (có thể là Dolby Atmos / codec không hỗ trợ).
 - File: src/library/gdrive.rs, src/ui/settings/settings_win.rs, Cargo.toml, Cargo.lock, .doc/*.
 - Kiểm thử: Rust CHƯA biên dịch. Ảnh hưởng RAM: thêm tối đa ~3 MB đệm mỗi bài đang phát.
+
+## 2026-12-10 - v1.1.19 (lượt 250)
+- Việc đã xử lý: người dùng muốn bớt thao tác build Android thủ công. android.yml thêm kích hoạt khi push lên main với tên commit dạng u44 / u-44 (B37). Không cần cài thêm gì.
+- File: .github/workflows/android.yml, Cargo.toml, Cargo.lock, .doc/*. Kiểm thử: Chưa xác minh (chỉ chạy được trên GitHub); cú pháp YAML chưa chạy thử.

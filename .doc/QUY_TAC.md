@@ -345,3 +345,6 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 
 ## B36. Nhạc Drive: bộ đệm đoạn và số liệu tải (2026-12-10, v1.1.18, người dùng yêu cầu)
 - `HttpRange` giữ 3 đoạn đã tải gần nhất (tua lại / nhảy giữa đầu và cuối file không tải lại); chỉ tải trước đoạn kế khi đọc tuần tự; M4A / MP4 tải song song phần cuối file (bảng moov) ngay khi mở; đường tải dùng được gần nhất được nhớ chung cho các bài sau (`GOOD`). Cài đặt > Thư viện nhạc hiện dòng số liệu `gdrive::stats()` để đo mạng. Mọi thay đổi tốc độ sau này PHẢI đối chiếu dòng số liệu này, không đoán.
+
+## B37. Build Android tự chạy (2026-12-10, v1.1.19, người dùng yêu cầu)
+- Quy trình người dùng: GitHub Desktop (repo jk-music-comic, nhánh main): Commit với tên `uN` (số lượt, ví dụ u44) rồi Push origin. `.github/workflows/android.yml` tự chạy khi tên commit bắt đầu bằng `u` + số hoặc `u-` (không phân biệt hoa thường); tên commit khác thì không build Android. Vẫn bấm tay được ở tab Actions. Người dùng chỉ còn mở app Android bấm cập nhật.
