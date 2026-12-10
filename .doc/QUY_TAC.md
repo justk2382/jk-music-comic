@@ -348,3 +348,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 
 ## B37. Build Android tự chạy (2026-12-10, v1.1.19, người dùng yêu cầu)
 - Quy trình người dùng: GitHub Desktop (repo jk-music-comic, nhánh main): Commit với tên `uN` (số lượt, ví dụ u44) rồi Push origin. `.github/workflows/android.yml` tự chạy khi tên commit bắt đầu bằng `u` + số hoặc `u-` (không phân biệt hoa thường); tên commit khác thì không build Android. Vẫn bấm tay được ở tab Actions. Người dùng chỉ còn mở app Android bấm cập nhật.
+
+## B38. Nhạc Drive mượt như nghe trực tuyến (2026-12-10, v1.1.20, người dùng yêu cầu)
+- Mục tiêu người dùng: mở bài, chuyển bài, tua phải mượt như app nghe nhạc trực tuyến; bản 1.1.18 mở bài ~6 giây và khựng mỗi 3-4 giây (nghi: file ALAC bitrate cao, mỗi lượt tải 1 MB chỉ đủ ~3-4 giây nhạc, tải tuần tự một đoạn).
+- `HttpRange`: đoạn 512 KB, tải trước 5 đoạn kế SONG SONG (`PREFETCH`); giữ tối đa 12 đoạn đã tải. `gdrive::warm(path)`: khi bài hiện tại phát quá 8 giây, tải sẵn đầu bài kế (và cuối file nếu M4A) vào kho 2 bài; `player.rs maybe_preload` gọi. Cần dòng số liệu `gdrive::stats()` (Cài đặt) để biết tốc độ mạng thật: nếu MB/giây thấp hơn bitrate file thì không bộ đệm nào cứu được, phải dùng cách khác (bộ nhớ tạm trên đĩa / nhạc chép về máy).

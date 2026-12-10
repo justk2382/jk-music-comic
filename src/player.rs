@@ -33,6 +33,7 @@ pub struct Player {
     pub crossfade: f32, // giây chồng hai bài (0 = tắt; bật thì thay Gapless)
     preloaded: Option<usize>, // bài kế đã gửi nối sẵn cho engine
     preload_sent: bool,
+    warm_cur: Option<usize>, // bài đang phát đã gọi tải sẵn bài kế chưa (nhạc Drive)
     resume: f32, // giây nhớ từ lần trước: bấm Phát lần đầu thì nhảy tới đó
     pub favs: Favs, // bài đã Thích (lưu favorites.json)
     pub lists: Playlists, // danh sách phát (lưu playlists.json)
@@ -52,7 +53,7 @@ impl Player {
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(88172645463325252);
         Self {
             tracks: vec![], ver: 0, cur: None, playing: false, ended: false, pos: 0.0, pos_text: "0:00".into(),
-            volume, mute_prev: volume, shuffle, repeat, error: None, out_note: String::new(), locked: false, gapless: false, crossfade: 0.0, preloaded: None, preload_sent: false, resume: 0.0, favs: Favs::load(), lists: Playlists::load(), queue: vec![], qpos: 0, pending: vec![], hist: vec![], rng: seed | 1, tx, rx,
+            volume, mute_prev: volume, shuffle, repeat, error: None, out_note: String::new(), locked: false, gapless: false, crossfade: 0.0, preloaded: None, warm_cur: None, preload_sent: false, resume: 0.0, favs: Favs::load(), lists: Playlists::load(), queue: vec![], qpos: 0, pending: vec![], hist: vec![], rng: seed | 1, tx, rx,
         }
     }
     fn rand(&mut self) -> usize {
@@ -241,6 +242,10 @@ impl Player {
     pub fn cur_track(&self) -> Option<&Track> { self.cur.and_then(|i| self.tracks.get(i)) }
     /// Gapless / Crossfade: gần hết bài thì báo engine nối sẵn (10 giây) hoặc chồng (đúng số giây Crossfade) bài kế; chỉ một lần mỗi bài.
     fn maybe_preload(&mut self) {
+        if self.playing && self.pos > 8.0 && self.warm_cur != self.cur { // v1.1.20: bài đang phát được vài giây thì tải sẵn đầu bài kế (Drive)
+            self.warm_cur = self.cur;
+            if let Some(j) = self.next_index(true) { if let Some(t) = self.tracks.get(j) { crate::library::gdrive::warm(&t.path); } }
+        }
         let cf = if self.locked { 0.0 } else { self.crossfade };
         if self.preload_sent || !self.playing || (!self.gapless && cf <= 0.0) { return; }
         let d = self.dur();

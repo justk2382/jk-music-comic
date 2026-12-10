@@ -1951,3 +1951,7 @@
 ## 2026-12-10 - v1.1.19 (lượt 250)
 - Việc đã xử lý: người dùng muốn bớt thao tác build Android thủ công. android.yml thêm kích hoạt khi push lên main với tên commit dạng u44 / u-44 (B37). Không cần cài thêm gì.
 - File: .github/workflows/android.yml, Cargo.toml, Cargo.lock, .doc/*. Kiểm thử: Chưa xác minh (chỉ chạy được trên GitHub); cú pháp YAML chưa chạy thử.
+
+## 2026-12-10 - v1.1.20 (lượt 251)
+- Việc đã xử lý: người dùng báo 1.1.18 mở bài ~6s, khựng 3-4s một lần. gdrive.rs: tải trước 5 đoạn song song, đoạn 512 KB, kho "tải sẵn" bài kế (`warm`, `take_warm`, `harvest`); player.rs gọi `warm` khi bài phát quá 8 giây (B38). Hiệu quả thực tế: Chưa xác minh.
+- File: src/library/gdrive.rs, src/player.rs, Cargo.toml, Cargo.lock, .doc/*. Ảnh hưởng RAM: thêm tối đa ~10 MB đệm khi phát + 2 bài tải sẵn (~7 MB). Kiểm thử: Rust CHƯA biên dịch. Mạng: tải thêm khoảng 3 MB đầu bài kế dù người dùng có nghe hay không.
