@@ -97,46 +97,42 @@ fn blk_btn(ui: &mut Ui, fr: &mut Free, nu: &NowUi, id: &'static str, name: &'sta
 /// Android (A2): thanh phát gọn cho màn hình dọc: hàng trên = bìa + tên bài + Trước / Phát / Kế; hàng dưới = thời gian + thanh tua. Không làm: Thích, Âm lượng, Trung tâm âm thanh (dùng nút âm lượng điện thoại).
 #[allow(clippy::too_many_arguments)]
 fn compact(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, meta: &mut Option<(u8, String)>, fr: &mut Free, nu: &NowUi, open_ok: bool, seek_color: bool) -> bool {
-    use crate::ui::common::theme::{plain, semi};
+    use crate::ui::common::theme::plain;
     let rect = ui.max_rect();
     fr.bar = Some(rect);
     ui.painter().rect_filled(rect, 14.0, pal.panel);
-    let top = rect.top() + 8.0;
-    let cover = Rect::from_min_size(pos2(rect.left() + 10.0, top), vec2(44.0, 44.0));
+    // v1.2.7: gọn 2 hàng: bìa vuông bên trái (bấm mở Đang phát); bên phải hàng nút (Ngẫu nhiên, Trước, Phát, Kế, Lặp, +, Danh sách) và hàng thanh tua. Không tên bài / nghệ sĩ.
+    let cs = (rect.height() - 20.0).clamp(40.0, 64.0);
+    let cover = Rect::from_min_size(pos2(rect.left() + 10.0, rect.center().y - cs * 0.5), vec2(cs, cs));
     match p.cur_track().and_then(|t| thumbs.get(&t.path)) {
         Some(tex) => { ui.put(cover, egui::Image::new(egui::load::SizedTexture::new(tex.id(), tex.size_vec2())).fit_to_exact_size(cover.size()).corner_radius(8.0)); }
         None => { ui.painter().rect_filled(cover, 8.0, pal.line); }
     }
     if open_ok && !fr.edit && p.cur_track().is_some() && tip(ui.interact(cover, egui::Id::new("bar_cover_open"), egui::Sense::click()), "Mở trang Đang phát").clicked() { *meta = Some((9, String::new())); }
-    // Hàng 1: bìa + tên bài + [Thêm vào danh sách phát] [Chọn danh sách để phát]
-    let by = top + 22.0;
-    let (plist_x, padd_x) = (rect.right() - 26.0, rect.right() - 68.0);
-    let (padd_r, _) = fr.xf(nu, "b.padd", "Thanh phát: Thêm vào danh sách phát", Rect::from_center_size(pos2(padd_x, by), vec2(38.0, 34.0)));
-    let (plist_r, _) = fr.xf(nu, "b.plist", "Thanh phát: Chọn danh sách phát", Rect::from_center_size(pos2(plist_x, by), vec2(38.0, 34.0)));
-    let (pid_a, pid_l) = (egui::Id::new("pb_menu_add"), egui::Id::new("pb_menu_list"));
-    let (mut open_a, mut open_l) = (ui.ctx().data(|d| d.get_temp::<bool>(pid_a)).unwrap_or(false), ui.ctx().data(|d| d.get_temp::<bool>(pid_l)).unwrap_or(false));
-    if tip(btn_r(ui, "b.padd", padd_r, Icon::Plus, 18.0, pal.text), "Thêm bài đang phát vào một danh sách phát (hoặc tạo danh sách mới)").clicked() { open_a = !open_a; open_l = false; }
-    if tip(btn_r(ui, "b.plist", plist_r, Icon::Folder, 18.0, if p.queue_is_list() { pal.accent } else { pal.text }), "Chọn danh sách phát: phát các bài trong danh sách đó (kể cả Ngẫu nhiên / Lặp lại)").clicked() { open_l = !open_l; open_a = false; }
-    let mr = Rect::from_min_max(pos2(cover.right() + 10.0, top), pos2(padd_x - 24.0, top + 44.0));
-    let pt = ui.painter_at(mr);
-    let (title, artist) = p.cur_track().map(|t| (t.title.clone(), t.artist.clone())).unwrap_or_else(|| ("Chưa phát bài nào".to_string(), String::new()));
-    pt.text(pos2(mr.left(), mr.center().y - 2.0), Align2::LEFT_BOTTOM, title, semi(14.0), pal.text);
-    pt.text(pos2(mr.left(), mr.center().y + 2.0), Align2::LEFT_TOP, artist, plain(12.0), pal.dim);
-    // Hàng 2: Ngẫu nhiên / Trước / Phát-Tạm dừng / Kế / Lặp lại
-    let (cx, cy) = (rect.center().x, top + 44.0 + 4.0 + 18.0);
+    let x0 = cover.right() + 6.0;
+    let x1 = rect.right() - 6.0;
+    let step = (x1 - x0) / 7.0;
+    let cy = rect.top() + 24.0;
+    let cx = |k: f32| x0 + step * (k + 0.5);
     let sc = if p.shuffle { pal.text } else { pal.dim };
     let st = if p.shuffle { "Ngẫu nhiên: đang bật (bấm để tắt)" } else { "Ngẫu nhiên: đang tắt (bấm để bật phát ngẫu nhiên)" };
-    if tip(blk_btn(ui, fr, nu, "b.shuf", "Thanh phát: Ngẫu nhiên", pos2(cx - 120.0, cy), Icon::Shuffle, 18.0, sc), st).clicked() { p.shuffle = !p.shuffle; }
-    if tip(blk_btn(ui, fr, nu, "b.prev", "Thanh phát: Bài trước", pos2(cx - 60.0, cy), Icon::Prev, 18.0, pal.text), "Bài trước (về đầu bài nếu đã nghe quá 3 giây)").clicked() { p.prev(); }
+    if tip(blk_btn(ui, fr, nu, "b.shuf", "Thanh phát: Ngẫu nhiên", pos2(cx(0.0), cy), Icon::Shuffle, 18.0, sc), st).clicked() { p.shuffle = !p.shuffle; }
+    if tip(blk_btn(ui, fr, nu, "b.prev", "Thanh phát: Bài trước", pos2(cx(1.0), cy), Icon::Prev, 18.0, pal.text), "Bài trước (về đầu bài nếu đã nghe quá 3 giây)").clicked() { p.prev(); }
     let (ic, t) = if p.playing { (Icon::Pause, "Tạm dừng") } else { (Icon::Play, "Phát") };
-    if tip(blk_btn(ui, fr, nu, "b.play", "Thanh phát: Phát / Tạm dừng", pos2(cx, cy), ic, 22.0, pal.text), t).clicked() { p.toggle(); }
-    if tip(blk_btn(ui, fr, nu, "b.next", "Thanh phát: Bài kế", pos2(cx + 60.0, cy), Icon::Next, 18.0, pal.text), "Bài kế").clicked() { p.next(); }
+    if tip(blk_btn(ui, fr, nu, "b.play", "Thanh phát: Phát / Tạm dừng", pos2(cx(2.0), cy), ic, 22.0, pal.text), t).clicked() { p.toggle(); }
+    if tip(blk_btn(ui, fr, nu, "b.next", "Thanh phát: Bài kế", pos2(cx(3.0), cy), Icon::Next, 18.0, pal.text), "Bài kế").clicked() { p.next(); }
     let (ri, rc, rt) = match p.repeat {
         Repeat::Off => (Icon::Repeat, pal.dim, "Lặp lại: đang tắt (bấm để lặp cả danh sách)"),
         Repeat::All => (Icon::Repeat, pal.text, "Lặp lại: cả danh sách (bấm để lặp một bài)"),
         Repeat::One => (Icon::Repeat1, pal.text, "Lặp lại: một bài (bấm để tắt lặp)"),
     };
-    if tip(blk_btn(ui, fr, nu, "b.rep", "Thanh phát: Lặp lại", pos2(cx + 120.0, cy), ri, 18.0, rc), rt).clicked() { p.repeat = p.repeat.cycle(); }
+    if tip(blk_btn(ui, fr, nu, "b.rep", "Thanh phát: Lặp lại", pos2(cx(4.0), cy), ri, 18.0, rc), rt).clicked() { p.repeat = p.repeat.cycle(); }
+    let (padd_r, _) = fr.xf(nu, "b.padd", "Thanh phát: Thêm vào danh sách phát", Rect::from_center_size(pos2(cx(5.0), cy), vec2(38.0, 34.0)));
+    let (plist_r, _) = fr.xf(nu, "b.plist", "Thanh phát: Chọn danh sách phát", Rect::from_center_size(pos2(cx(6.0), cy), vec2(38.0, 34.0)));
+    let (pid_a, pid_l) = (egui::Id::new("pb_menu_add"), egui::Id::new("pb_menu_list"));
+    let (mut open_a, mut open_l) = (ui.ctx().data(|d| d.get_temp::<bool>(pid_a)).unwrap_or(false), ui.ctx().data(|d| d.get_temp::<bool>(pid_l)).unwrap_or(false));
+    if tip(btn_r(ui, "b.padd", padd_r, Icon::Plus, 18.0, pal.text), "Thêm bài đang phát vào một danh sách phát (hoặc tạo danh sách mới)").clicked() { open_a = !open_a; open_l = false; }
+    if tip(btn_r(ui, "b.plist", plist_r, Icon::Folder, 18.0, if p.queue_is_list() { pal.accent } else { pal.text }), "Chọn danh sách phát: phát các bài trong danh sách đó (kể cả Ngẫu nhiên / Lặp lại)").clicked() { open_l = !open_l; open_a = false; }
     // Menu nổi (mở lên phía trên nút): thêm vào danh sách / chọn danh sách để phát
     let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
     let mut close = esc;
@@ -172,15 +168,16 @@ fn compact(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, meta
         if close { open_a = false; open_l = false; }
     }
     ui.ctx().data_mut(|d| { d.insert_temp(pid_a, open_a); d.insert_temp(pid_l, open_l); });
-    let sy = rect.bottom() - 14.0;
-    let sr = Rect::from_center_size(pos2(rect.center().x, sy), vec2((rect.width() - 112.0).max(60.0), 8.0));
+    // Hàng thanh tua: thời gian + thanh
+    let sy = rect.bottom() - 16.0;
+    let sr = Rect::from_min_max(pos2(x0 + 40.0, sy - 4.0), pos2(x1 - 44.0, sy + 4.0));
     let dur = p.dur().max(1.0);
     let (resp, f) = slider(ui, "pb_seek", sr, p.frac(), pal, if seek_color { pal.accent } else { pal.text }, seek_color, Some(dur));
     if resp.drag_stopped() || resp.clicked() { p.seek(f * dur); }
     let shown = if resp.dragged() { fmt_time(f * dur) } else { p.pos_text.clone() };
     let dt = p.cur_track().map(|t| if t.dur > 1.0 { t.dur_text.clone() } else { "--:--".to_string() }).unwrap_or_else(|| fmt_time(0.0));
-    ui.painter().text(pos2(rect.left() + 14.0, sy), Align2::LEFT_CENTER, shown, plain(12.0), pal.dim);
-    ui.painter().text(pos2(rect.right() - 14.0, sy), Align2::RIGHT_CENTER, dt, plain(12.0), pal.dim);
+    ui.painter().text(pos2(x0 + 2.0, sy), Align2::LEFT_CENTER, shown, plain(12.0), pal.dim);
+    ui.painter().text(pos2(x1 - 2.0, sy), Align2::RIGHT_CENTER, dt, plain(12.0), pal.dim);
     false
 }
 

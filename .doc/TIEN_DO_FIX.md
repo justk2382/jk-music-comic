@@ -1998,3 +1998,8 @@
 - Đã xử lý: (a) lib_views.rs `bot_cut`: vùng cuộn Bài hát / Album / Danh sách thấp hơn khung 12 px trên Android, hết tràn. (b) playbar.rs `compact` (chỉ Android): 3 hàng = bìa + tên + nút `b.padd` (+) và `b.plist` (thư mục); hàng nút Ngẫu nhiên / Trước / Phát / Kế / Lặp lại; thanh tua. Menu nổi phía trên nút: thêm bài vào danh sách (hoặc danh sách mới), hoặc chọn "Tất cả bài hát" / một danh sách để phát (`play_list`). Nút thư mục sáng màu khi đang phát theo danh sách (`player.queue_is_list`). app.rs: thanh phát Android cao 131 (trước 91). PC giữ nguyên.
 - Ảnh hưởng CPU / RAM: không đổi (menu chỉ vẽ khi mở).
 - File: src/ui/common/playbar.rs, src/ui/library/lib_views.rs, src/app.rs, src/player.rs, Cargo.toml/lock, DAC_TA_TOOLTIP_ICON.md. Kiểm thử: Rust CHƯA biên dịch. Giới hạn: menu đóng bằng chọn mục / bấm lại nút / Esc (Back chưa đăng ký vào esc::hit, B12.2).
+
+## 2026-12-10 - v1.2.7 (lượt 259)
+- Người dùng (ảnh 1.2.6): thanh phát điện thoại quá cao và dày; chỉ cần ảnh bìa (bỏ tên bài, nghệ sĩ); thiết kế lại gọn và đẹp.
+- Đã xử lý: playbar.rs `compact` (chỉ Android) còn 2 hàng: bìa vuông bên trái, giữa chiều cao (bấm mở Đang phát); bên phải hàng 7 nút chia đều (Ngẫu nhiên, Trước, Phát, Kế, Lặp, +, Danh sách phát) và hàng thanh tua có thời gian hai đầu. Bỏ tên bài / nghệ sĩ. app.rs: chiều cao thanh phát Android 84 (1.2.6: 131; PC 91 giữ nguyên). Menu nổi giữ nguyên.
+- Ảnh hưởng CPU / RAM: không đổi. File: src/ui/common/playbar.rs, src/app.rs, Cargo.toml/lock. Kiểm thử: Rust CHƯA biên dịch. Cần người dùng: chụp ảnh thanh phát mới.
