@@ -7,7 +7,7 @@ use egui::{Color32, ColorImage, Context, TextureHandle, TextureOptions};
 use lru::LruCache;
 use std::{collections::HashSet, num::NonZeroUsize, path::{Path, PathBuf}, sync::{Arc, Condvar, Mutex}, thread};
 
-const THUMB_PX: u32 = 200; // đủ nét cho bìa lớn 184 px; 200x200x4 = 160 KB / ảnh
+const THUMB_PX: u32 = if cfg!(target_os = "android") { 400 } else { 200 }; // v1.2.8: màn điện thoại mật độ điểm cao, 200 px bị mờ; // đủ nét cho bìa lớn 184 px; 200x200x4 = 160 KB / ảnh
 const MAX_QUEUE: usize = 40; // hàng chờ tối đa; bài cũ (đã cuộn qua) bị bỏ, bài mới nhất được giải mã trước
 const BLUR_PX: usize = 24; // ảnh nền mờ đầu trang album: 24x24 (trung bình vùng) rồi phóng to nội suy => mịn, không vỡ hạt
 const WORKERS: usize = 3;
@@ -155,6 +155,10 @@ fn load_cached(p: &Path) -> Option<ColorImage> {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     p.hash(&mut h);
     if let Some(m) = &md { m.len().hash(&mut h); if let Ok(t) = m.modified() { t.hash(&mut h); } }
+    if cfg!(target_os = "android") { // v1.2.8: khóa mới cho bìa 400 px; bài Drive vừa lưu về máy thì tạo lại bìa từ file gốc
+        THUMB_PX.hash(&mut h);
+        if let Some(id) = p.to_str().and_then(|s| s.strip_prefix("gd://")).and_then(|s| s.split('/').next()) { super::offline::local(id).is_some().hash(&mut h); }
+    }
     let dir = crate::core::paths::data_dir().join("thumbs");
     let base = dir.join(format!("{:016x}", h.finish()));
     let (jp, no) = (base.with_extension("jpg"), base.with_extension("none"));

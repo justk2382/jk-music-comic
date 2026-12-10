@@ -39,6 +39,8 @@ pub fn local(id: &str) -> Option<PathBuf> {
 
 /// Đang chép nhạc về máy (để giao diện cập nhật dòng trạng thái).
 pub fn active() -> bool { RUNNING.load(Relaxed) }
+/// v1.2.8: (đã lưu, cần lưu) số bài, cho bảng tiến độ trên màn hình khóa.
+pub fn counts() -> (u64, u64) { (DONE.load(Relaxed), TOTAL.load(Relaxed)) }
 
 /// Dòng trạng thái cho danh sách Bài hát (rỗng khi không dùng Drive / chưa có gì).
 pub fn status() -> String {

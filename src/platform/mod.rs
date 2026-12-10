@@ -12,4 +12,6 @@ pub mod proxy; // Android: lấy truyện qua Worker (v0.8.55)
 #[cfg(target_os = "android")]
 pub mod wake; // v1.2.2: giữ CPU thức khi tắt màn hình
 #[cfg(target_os = "android")]
+pub mod notify; // v1.2.8: bảng nhạc + tiến độ lưu nhạc trên màn hình khóa
+#[cfg(target_os = "android")]
 pub mod update; // tự cập nhật Android (v0.8.50)

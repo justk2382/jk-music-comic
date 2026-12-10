@@ -188,3 +188,5 @@ Quy ước (QUY_TAC B5): mỗi file một chức năng, header "Thuộc / Làm /
 
 - (v1.2.1) `src/library/offline.rs`: Thuộc Thư viện nhạc Drive (Android). Chép nhạc Drive về `<data>/offline/` chạy nền, đồng bộ sau mỗi lần quét (`scan.rs spawn_drive` -> `offline::sync`), `local(id)` cho `gdrive::open_media` phát từ máy, `status()` hiện ở danh sách Bài hát. Tải đoạn dùng `gdrive::fetch_range`.
 - (v1.2.2) `src/platform/wake.rs` (Android): giữ CPU thức qua JNI khi phát / đang lưu nhạc.
+
+- (v1.2.8) `src/platform/notify.rs` (Android): thông báo màn hình khóa qua JNI (MediaSession + Notification), luồng nền riêng 2 giây/lần.

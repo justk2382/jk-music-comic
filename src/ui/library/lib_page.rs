@@ -342,7 +342,7 @@ impl LibPage {
         let (s_side, s_shuf, s_play, s_q, s_dup, s_rf, s_bulk, sw) = {
             let mut used = 0.0f32;
             let mut fits = |w: f32| -> bool { if used + w + 8.0 <= avail { used += w + 8.0; true } else { false } };
-            let t = and && self.mode != Mode::Artist && fits(lw::pill_w(ui, None, "Thư mục", 34.0));
+            let t = false && and && fits(lw::pill_w(ui, None, "Thư mục", 34.0));
             let a = fits(lw::pill_w(ui, Some(Icon::Shuffle), "Trộn", 34.0));
             let b = fits(lw::pill_w(ui, Some(Icon::Play), "Phát", 34.0));
             let c = q_on && fits(150.0);
@@ -558,6 +558,14 @@ impl LibPage {
 
     /// Hàng lọc (.alb-tools của app cũ), chỉ ở lưới Album: sắp xếp, thập niên, chất lượng, Năm trên bìa, Cỡ bìa. v0.4.11: xếp tay (tự xuống dòng khi hết chỗ), mỗi ô là khối dời / đổi cỡ được (l.asort, l.dec, l.qual, l.year, l.csz).
     fn sort_row(&mut self, ui: &mut Ui, pal: &Palette, fr: &mut Free, nu: &NowUi) {
+        if cfg!(target_os = "android") { // v1.2.8: điện thoại chỉ còn nút Năm trên bìa (bỏ Sắp xếp, Thập niên, Chất lượng, Cỡ bìa)
+            if self.decade != 0 || self.quality != 0 { self.decade = 0; self.quality = 0; self.dirty = true; }
+            let w = lw::toggle_w(ui, "Năm trên bìa", self.show_year);
+            let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
+            let r = Rect::from_min_size(pos2(row.left(), row.top() + 2.0), vec2(w, 30.0));
+            if tip(lw::toggle_at(ui, pal, "Năm trên bìa", self.show_year, r, fr, nu, "l.year", "Thư viện: Năm trên bìa"), "Bật / tắt số năm phát hành ở góc bìa album (theo tag năm)").clicked() { self.show_year = !self.show_year; }
+            return;
+        }
         let dtxt = self.decades.iter().find(|d| d.0 == self.decade).map_or("Mọi thập niên", |d| d.1.as_str()).to_string();
         let mut dn: Vec<&str> = vec!["Mọi thập niên"];
         dn.extend(self.decades.iter().map(|d| d.1.as_str()));

@@ -483,3 +483,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.2.2) Tắt màn hình vẫn phát: src/platform/wake.rs `set` (gọi ở src/app.rs `update`). Ảnh nghệ sĩ Android = bìa bài đầu: src/ui/artist/artist_photo.rs `set_fallback`. Lưu nhạc khi mở bằng danh sách đã lưu: src/library/offline.rs `sync_tracks`.
 - (v1.2.3) Ảnh nghệ sĩ PC -> điện thoại: src/library/musiccat.rs (`photo_thumb`, `artist_pic`, trường `p`), nạp ở src/ui/artist/artist_photo.rs `load`.
 - (v1.2.4) Trang Đang phát điện thoại: src/ui/now/now_page.rs biến `phone` (bìa trái, tên bài phải, tab 3 mục, không Sửa lời). Tải nhạc về máy song song: src/library/offline.rs `download` (`PAR`, `CHUNK`).
+
+- (v1.2.8) Màn hình khóa Android (bảng nhạc + tiến độ lưu nhạc): src/platform/notify.rs `set_now` (gọi ở src/app.rs `update`), giữ Wi-Fi: wake.rs. Thanh phát điện thoại 3 nhóm: ui/common/playbar.rs `compact`. Thư viện điện thoại chỉ Năm trên bìa: ui/library/lib_page.rs `sort_row`. Bìa nét: library/thumbs.rs THUMB_PX, library/cover.rs `embedded_picture`.

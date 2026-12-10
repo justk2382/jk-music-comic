@@ -223,6 +223,8 @@ impl App {
     pub fn update(&mut self, ctx: &egui::Context) {
         #[cfg(target_os = "android")]
         crate::platform::wake::set(self.player.playing || crate::library::offline::active()); // v1.2.2: tắt màn hình vẫn phát / vẫn lưu nhạc
+        #[cfg(target_os = "android")]
+        crate::platform::notify::set_now(self.player.cur_track().map(|t| crate::platform::notify::NowInfo { title: t.title.clone(), artist: t.artist.clone(), playing: self.player.playing, pos_ms: (self.player.pos * 1000.0) as i64, dur_ms: (self.player.dur() * 1000.0) as i64 })); // v1.2.8: bảng nhạc màn hình khóa
         // Android (A2): chừa chỗ cho thanh trạng thái (trên) và thanh điều hướng (dưới); không đọc được thì dùng số cố định (dp).
         let mut and_t = 0.0_f32; // v0.8.49: Android: chiều cao thanh trạng thái, thanh tìm "ăn" luôn vùng này (nền liền một khối, không còn dải riêng)
         #[cfg(target_os = "android")]
@@ -401,7 +403,7 @@ impl App {
         if self.quit && self.close_to_tray() { self.quit = false; self.win_req = Some(WinReq::Hide); }
         let mut rescan = false;
         let mut art_out = ArtOut::None;
-        let bm = 8; // có thanh phát: chừa khe 8 px giữa khung trang và thanh phát (như app cũ)
+        let bm = if cfg!(target_os = "android") { 14 } else { 8 }; // v1.2.8: điện thoại chừa khe rộng hơn để khung trang không chạm thanh phát // có thanh phát: chừa khe 8 px giữa khung trang và thanh phát (như app cũ)
         egui::CentralPanel::default().frame(Frame::new().fill(theme::bg_fill(&pal)).inner_margin(Margin { left: 7, right: 7, top: 5, bottom: bm })).show(ctx, |ui| {
             Frame::new().fill(theme::frame_fill(&pal)).corner_radius(14.0).show(ui, |ui| {
                 ui.set_min_size(ui.available_size());

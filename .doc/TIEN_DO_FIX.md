@@ -2003,3 +2003,15 @@
 - Người dùng (ảnh 1.2.6): thanh phát điện thoại quá cao và dày; chỉ cần ảnh bìa (bỏ tên bài, nghệ sĩ); thiết kế lại gọn và đẹp.
 - Đã xử lý: playbar.rs `compact` (chỉ Android) còn 2 hàng: bìa vuông bên trái, giữa chiều cao (bấm mở Đang phát); bên phải hàng 7 nút chia đều (Ngẫu nhiên, Trước, Phát, Kế, Lặp, +, Danh sách phát) và hàng thanh tua có thời gian hai đầu. Bỏ tên bài / nghệ sĩ. app.rs: chiều cao thanh phát Android 84 (1.2.6: 131; PC 91 giữ nguyên). Menu nổi giữ nguyên.
 - Ảnh hưởng CPU / RAM: không đổi. File: src/ui/common/playbar.rs, src/app.rs, Cargo.toml/lock. Kiểm thử: Rust CHƯA biên dịch. Cần người dùng: chụp ảnh thanh phát mới.
+
+
+## 2026-12-10 - v1.2.8 (lượt 260)
+- Android: bảng nhạc trên màn hình khóa (MediaStyle + MediaSession: tên bài, ca sĩ, thanh thời gian; chạm = mở app) và bảng tiến độ "Đang lưu nhạc về máy x/y bài". File mới src/platform/notify.rs (luồng nền 2 giây/lần, chạy cả khi tắt màn hình, gọi wake::set). Quyền POST_NOTIFICATIONS (xin một lần), ACCESS_WIFI_STATE.
+- wake.rs: thêm giữ Wi-Fi thức (WifiLock) cùng lúc giữ CPU.
+- CHƯA làm: nút Phát / Dừng / Kế trên màn hình khóa và dịch vụ nền (foreground service) - cần phần Java mà cargo-apk không dựng được; Android có thể vẫn dừng app ở nền lâu (Chưa xác minh).
+- Thư viện (điện thoại): bỏ Sắp xếp / Thập niên / Chất lượng / Cỡ bìa, chỉ còn nút Năm trên bìa (lib_page.rs sort_row); bỏ nút Thư mục. Khe khung trang - thanh phát 14 (app.rs bm).
+- Bìa nét hơn: điện thoại thumbs 400 px (khóa cache mới), bài Drive đã lưu về máy lấy bìa gốc trong file (cover.rs embedded_picture).
+- Thanh phát điện thoại: 3 nhóm có gạch mỏng ngăn [Ngẫu nhiên, Lặp] | [Trước, Phát (nền tròn), Kế] | [+, Danh sách] (playbar.rs compact).
+- Đang phát > Tiếp theo (điện thoại): hàng cao 56, chữ 15 / 12.5.
+- Ảnh hưởng CPU / RAM: luồng thông báo thức 2 giây/lần (rất nhẹ); bìa 400 px tốn ~640 KB/ảnh trong LRU (gấp 4). Tính khi nào / lưu ở đâu: bìa thu nhỏ tính 1 lần, lưu data/thumbs (khóa mới có cỡ 400 + đã lưu về máy hay chưa).
+- Kiểm thử: CHƯA biên dịch (không có cargo); chưa thử trên điện thoại.

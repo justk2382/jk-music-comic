@@ -1,9 +1,10 @@
-//! Thuộc: Android. Làm: giữ CPU thức (PARTIAL_WAKE_LOCK qua JNI) khi đang phát nhạc hoặc đang lưu nhạc về máy, để tắt màn hình nhạc không bị ngắt. Không làm: dịch vụ nền / thông báo điều khiển (chưa làm).
+//! Thuộc: Android. Làm: giữ CPU thức (PARTIAL_WAKE_LOCK qua JNI) khi đang phát nhạc hoặc đang lưu nhạc về máy, để tắt màn hình nhạc không bị ngắt. v1.2.8: kèm giữ Wi-Fi thức. Không làm: dịch vụ nền (cần phần Java, chưa có), thông báo (notify.rs).
 use jni::objects::{GlobalRef, JObject, JValue};
 use std::sync::{atomic::{AtomicBool, Ordering::Relaxed}, Mutex};
 
 static ON: AtomicBool = AtomicBool::new(false);
 static LOCK: Mutex<Option<GlobalRef>> = Mutex::new(None);
+static WIFI: Mutex<Option<GlobalRef>> = Mutex::new(None); // v1.2.8: giữ Wi-Fi thức khi tắt màn hình (lưu nhạc / nghe trực tuyến)
 
 /// Bật / tắt giữ thức; chỉ làm việc khi trạng thái đổi.
 pub fn set(on: bool) {
@@ -25,7 +26,22 @@ pub fn set(on: bool) {
                 *g = Some(env.new_global_ref(&wl).map_err(e)?);
             }
             if let Some(w) = g.as_ref() { env.call_method(w.as_obj(), "acquire", "()V", &[]).map_err(e)?; }
-        } else if let Some(w) = g.as_ref() { env.call_method(w.as_obj(), "release", "()V", &[]).map_err(e)?; }
+            let mut wg = WIFI.lock().map_err(|x| x.to_string())?;
+            if wg.is_none() {
+                let act = unsafe { JObject::from_raw(app.activity_as_ptr() as jni::sys::jobject) };
+                let ac = env.call_method(&act, "getApplicationContext", "()Landroid/content/Context;", &[]).map_err(e)?.l().map_err(e)?;
+                let s = env.new_string("wifi").map_err(e)?;
+                let wm = env.call_method(&ac, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;", &[JValue::Object(&s)]).map_err(e)?.l().map_err(e)?;
+                let tag = env.new_string("justk:net").map_err(e)?;
+                let wl = env.call_method(&wm, "createWifiLock", "(ILjava/lang/String;)Landroid/net/wifi/WifiManager$WifiLock;", &[JValue::Int(3), JValue::Object(&tag)]).map_err(e)?.l().map_err(e)?;
+                env.call_method(&wl, "setReferenceCounted", "(Z)V", &[JValue::Bool(0)]).map_err(e)?;
+                *wg = Some(env.new_global_ref(&wl).map_err(e)?);
+            }
+            if let Some(w) = wg.as_ref() { let _ = env.call_method(w.as_obj(), "acquire", "()V", &[]); }
+        } else {
+            if let Some(w) = g.as_ref() { env.call_method(w.as_obj(), "release", "()V", &[]).map_err(e)?; }
+            if let Ok(wg) = WIFI.lock() { if let Some(w) = wg.as_ref() { let _ = env.call_method(w.as_obj(), "release", "()V", &[]); } }
+        }
         Ok(())
     })();
 }

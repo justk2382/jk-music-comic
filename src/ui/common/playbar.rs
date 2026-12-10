@@ -111,22 +111,27 @@ fn compact(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, meta
     if open_ok && !fr.edit && p.cur_track().is_some() && tip(ui.interact(cover, egui::Id::new("bar_cover_open"), egui::Sense::click()), "Mở trang Đang phát").clicked() { *meta = Some((9, String::new())); }
     let x0 = cover.right() + 6.0;
     let x1 = rect.right() - 6.0;
-    let step = (x1 - x0) / 7.0;
+    // v1.2.8: 3 nhóm cách nhau bằng gạch mỏng: [Ngẫu nhiên, Lặp] | [Trước, PHÁT (nền tròn), Kế] | [+, Danh sách]
+    let g = 12.0;
+    let step = (x1 - x0 - 2.0 * g) / 7.0;
     let cy = rect.top() + 24.0;
-    let cx = |k: f32| x0 + step * (k + 0.5);
+    let cx = |k: f32| x0 + step * (k + 0.5) + g * (if k < 2.0 { 0.0 } else if k < 5.0 { 1.0 } else { 2.0 });
+    let sepc = pal.dim.gamma_multiply(0.35);
+    for sx in [x0 + step * 2.0 + g * 0.5, x0 + step * 5.0 + g * 1.5] { ui.painter().line_segment([pos2(sx, cy - 10.0), pos2(sx, cy + 10.0)], egui::Stroke::new(1.0_f32, sepc)); }
+    ui.painter().circle_filled(pos2(cx(3.0), cy), 17.0, pal.text.gamma_multiply(0.12));
     let sc = if p.shuffle { pal.text } else { pal.dim };
     let st = if p.shuffle { "Ngẫu nhiên: đang bật (bấm để tắt)" } else { "Ngẫu nhiên: đang tắt (bấm để bật phát ngẫu nhiên)" };
     if tip(blk_btn(ui, fr, nu, "b.shuf", "Thanh phát: Ngẫu nhiên", pos2(cx(0.0), cy), Icon::Shuffle, 18.0, sc), st).clicked() { p.shuffle = !p.shuffle; }
-    if tip(blk_btn(ui, fr, nu, "b.prev", "Thanh phát: Bài trước", pos2(cx(1.0), cy), Icon::Prev, 18.0, pal.text), "Bài trước (về đầu bài nếu đã nghe quá 3 giây)").clicked() { p.prev(); }
+    if tip(blk_btn(ui, fr, nu, "b.prev", "Thanh phát: Bài trước", pos2(cx(2.0), cy), Icon::Prev, 18.0, pal.text), "Bài trước (về đầu bài nếu đã nghe quá 3 giây)").clicked() { p.prev(); }
     let (ic, t) = if p.playing { (Icon::Pause, "Tạm dừng") } else { (Icon::Play, "Phát") };
-    if tip(blk_btn(ui, fr, nu, "b.play", "Thanh phát: Phát / Tạm dừng", pos2(cx(2.0), cy), ic, 22.0, pal.text), t).clicked() { p.toggle(); }
-    if tip(blk_btn(ui, fr, nu, "b.next", "Thanh phát: Bài kế", pos2(cx(3.0), cy), Icon::Next, 18.0, pal.text), "Bài kế").clicked() { p.next(); }
+    if tip(blk_btn(ui, fr, nu, "b.play", "Thanh phát: Phát / Tạm dừng", pos2(cx(3.0), cy), ic, 22.0, pal.text), t).clicked() { p.toggle(); }
+    if tip(blk_btn(ui, fr, nu, "b.next", "Thanh phát: Bài kế", pos2(cx(4.0), cy), Icon::Next, 18.0, pal.text), "Bài kế").clicked() { p.next(); }
     let (ri, rc, rt) = match p.repeat {
         Repeat::Off => (Icon::Repeat, pal.dim, "Lặp lại: đang tắt (bấm để lặp cả danh sách)"),
         Repeat::All => (Icon::Repeat, pal.text, "Lặp lại: cả danh sách (bấm để lặp một bài)"),
         Repeat::One => (Icon::Repeat1, pal.text, "Lặp lại: một bài (bấm để tắt lặp)"),
     };
-    if tip(blk_btn(ui, fr, nu, "b.rep", "Thanh phát: Lặp lại", pos2(cx(4.0), cy), ri, 18.0, rc), rt).clicked() { p.repeat = p.repeat.cycle(); }
+    if tip(blk_btn(ui, fr, nu, "b.rep", "Thanh phát: Lặp lại", pos2(cx(1.0), cy), ri, 18.0, rc), rt).clicked() { p.repeat = p.repeat.cycle(); }
     let (padd_r, _) = fr.xf(nu, "b.padd", "Thanh phát: Thêm vào danh sách phát", Rect::from_center_size(pos2(cx(5.0), cy), vec2(38.0, 34.0)));
     let (plist_r, _) = fr.xf(nu, "b.plist", "Thanh phát: Chọn danh sách phát", Rect::from_center_size(pos2(cx(6.0), cy), vec2(38.0, 34.0)));
     let (pid_a, pid_l) = (egui::Id::new("pb_menu_add"), egui::Id::new("pb_menu_list"));

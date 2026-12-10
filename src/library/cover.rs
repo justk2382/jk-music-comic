@@ -24,7 +24,12 @@ pub fn spawn(ctx: egui::Context) -> (Sender<PathBuf>, Receiver<CoverMsg>) {
 }
 
 pub fn embedded_picture(p: &Path) -> Option<Vec<u8>> {
-    if super::gdrive::is_gd(p) { return super::musiccat::cover(p); } // v1.1.15: bìa bài Drive lấy từ danh mục PC gửi lên, không tải file
+    if super::gdrive::is_gd(p) {
+        // v1.2.8: bài đã lưu về máy thì lấy bìa gốc trong file (nét), chưa lưu mới dùng bìa 256 px của danh mục
+        let id = p.to_str().and_then(|s| s.strip_prefix("gd://")).and_then(|s| s.split('/').next()).unwrap_or("");
+        match super::offline::local(id) { Some(lp) => { if let Some(b) = embedded_picture(&lp) { return Some(b); } } None => {} }
+        return super::musiccat::cover(p);
+    } // v1.1.15: bìa bài Drive lấy từ danh mục PC gửi lên, không tải file
     let f = super::gdrive::open_media(p, true).ok()?;
     let mss = MediaSourceStream::new(f, Default::default());
     let mut hint = Hint::new();

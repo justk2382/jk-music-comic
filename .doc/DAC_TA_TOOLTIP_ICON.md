@@ -983,3 +983,5 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 | Thanh phát (Android) `b.padd`: nút + (v1.2.6) | Thêm bài đang phát vào một danh sách phát (hoặc tạo danh sách mới) |
 | Thanh phát (Android) `b.plist`: nút thư mục (v1.2.6) | Chọn danh sách phát: phát các bài trong danh sách đó (kể cả Ngẫu nhiên / Lặp lại) |
 | Thanh phát (Android): Ngẫu nhiên, Lặp lại (v1.2.6) | Cùng nội dung như thanh phát PC (hàng nút thứ hai) |
+
+- (v1.2.8) Thanh phát điện thoại xếp lại 3 nhóm (tooltip giữ nguyên). Thư viện điện thoại bỏ nút Thư mục và các ô Sắp xếp / Thập niên / Chất lượng / Cỡ bìa (tooltip giữ cho PC).

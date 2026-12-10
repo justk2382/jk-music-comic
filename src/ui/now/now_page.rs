@@ -471,7 +471,7 @@ impl NowPage {
                 ui.add_space(8.0);
                 for &i in &up {
                     let Some(u) = p.tracks.get(i) else { continue };
-                    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 80.0 * sc.max(0.8)), Sense::click());
+                    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if phone { 56.0 } else { 80.0 * sc.max(0.8) }), Sense::click());
                     if resp.hovered() { ui.painter().rect_filled(rect, 10.0, pal.line.gamma_multiply(0.6)); }
                     let th = rect.height() - 12.0;
                     let tr = Rect::from_min_size(pos2(rect.left() + 6.0, rect.top() + 6.0), vec2(th, th));
@@ -480,9 +480,10 @@ impl NowPage {
                         None => { ui.painter().rect_filled(tr, 8.0, pal.line); }
                     }
                     let pt = ui.painter_at(Rect::from_min_max(rect.min, pos2(rect.right() - 64.0, rect.bottom())));
-                    pt.text(pos2(tr.right() + 14.0, rect.center().y - 22.0), Align2::LEFT_TOP, &u.title, bold(20.0), pal.text);
-                    pt.text(pos2(tr.right() + 14.0, rect.center().y + 6.0), Align2::LEFT_TOP, &u.artist, crate::ui::common::theme::plain(15.0), pal.dim);
-                    ui.painter().text(pos2(rect.right() - 12.0, rect.center().y), Align2::RIGHT_CENTER, &u.dur_text, crate::ui::common::theme::plain(15.0), pal.dim);
+                    let (f1, f2, d1, d2) = if phone { (15.0, 12.5, 17.0, 3.0) } else { (20.0, 15.0, 22.0, 6.0) }; // v1.2.8: điện thoại hàng gọn hơn
+                    pt.text(pos2(tr.right() + 12.0, rect.center().y - d1), Align2::LEFT_TOP, &u.title, bold(f1), pal.text);
+                    pt.text(pos2(tr.right() + 12.0, rect.center().y + d2), Align2::LEFT_TOP, &u.artist, crate::ui::common::theme::plain(f2), pal.dim);
+                    ui.painter().text(pos2(rect.right() - 12.0, rect.center().y), Align2::RIGHT_CENTER, &u.dur_text, crate::ui::common::theme::plain(f2), pal.dim);
                     if tip(resp, "Phát ngay bài này").clicked() { go = Some(i); }
                 }
               });
