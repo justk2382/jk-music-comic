@@ -2058,3 +2058,10 @@
 ## 2026-12-10 - v1.2.16 (lượt 268) - chỉ Android (gộp 1.2.12-1.2.15 chưa cài)
 - Người dùng: ẩn app / tắt màn hình thì Drive ngừng tải, phải kết nối lại. Đã làm: B44 (KeepAlive.java, wake.rs gọi start / stop, android.yml vá manifest).
 - Ảnh hưởng CPU / RAM: không đáng kể. Kiểm thử: CHƯA biên dịch, CHƯA chạy GitHub Actions (bước vá manifest có thể lỗi đường dẫn: xem log bước "Gan lop Java").
+
+## 2026-12-10 · v1.2.17 (lượt 269)
+- Lỗi người dùng báo (Android): tắt nhạc còn phát thêm vài giây, tua vài giây sau mới nhảy (cả màn hình khóa lẫn trong app).
+- Nghi nguyên nhân (Chưa xác minh trên máy): rodio mở luồng với bộ đệm mặc định, "Dừng" chỉ ngừng đưa tiếng mới, phần đã đệm vẫn phát hết.
+- Sửa: audio/android_out.rs (mới) tự mở cpal, bộ đệm ~0,2 giây, Dừng = dừng cả luồng; audio/engine.rs dùng nó trên Android. PC không đổi.
+- Còn lại: bài Drive chưa lưu về máy vẫn trễ khi tua do chờ mạng; nạp sẵn bài kế qua mạng (10 giây cuối) có thể làm lệnh chờ.
+- Ảnh hưởng CPU / RAM: bộ đệm nhỏ nên thức dậy dày hơn chút; chưa đo. Chưa biên dịch.

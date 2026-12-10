@@ -1,4 +1,6 @@
 pub mod analyze;
+#[cfg(target_os = "android")]
+pub mod android_out;
 pub mod dsp;
 pub mod engine;
 pub mod symsrc;

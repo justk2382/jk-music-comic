@@ -192,3 +192,5 @@ Quy ước (QUY_TAC B5): mỗi file một chức năng, header "Thuộc / Làm /
 
 - (v1.2.8) `src/platform/notify.rs` (Android): thông báo màn hình khóa qua JNI (MediaSession + Notification), luồng nền riêng 2 giây/lần.
 - (v1.2.10) Thư mục `java/` (Android): lớp Java nhỏ, dịch và gắn vào APK ở android.yml (cargo-apk không dịch Java). Ngoại lệ có duyệt cho nút màn hình khóa.
+
+- `src/audio/android_out.rs` (v1.2.17): chỉ Android, luồng ra cpal riêng cho `audio/engine.rs` (bộ đệm nhỏ, dừng / chạy cả luồng).

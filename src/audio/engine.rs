@@ -56,9 +56,12 @@ fn open_stream(dev: &str) -> Result<(OutputStream, OutputStreamHandle), String> 
 }
 
 /// v0.8.15: đầu ra đang mở: Shared (rodio / cpal) hoặc Exclusive thật (wasapi_x.rs).
-enum Out { Shared(OutputStream, OutputStreamHandle), X(wasapi_x::XOut) }
+enum Out { Shared(OutputStream, OutputStreamHandle), X(wasapi_x::XOut), #[cfg(target_os = "android")] A(super::android_out::AOut) }
 impl Out {
-    fn sink(&self) -> Result<Sink, String> { match self { Out::Shared(_, h) => Sink::try_new(h).map_err(|e| e.to_string()), Out::X(x) => Ok(x.sink()) } }
+    fn sink(&self) -> Result<Sink, String> { match self { Out::Shared(_, h) => Sink::try_new(h).map_err(|e| e.to_string()), Out::X(x) => Ok(x.sink()), #[cfg(target_os = "android")] Out::A(a) => Ok(a.sink()) } }
+    /// v1.2.17: Android đứng / chạy cả luồng ra (Dừng là tắt tiếng ngay). Máy tính không cần.
+    fn hold(&self, _on: bool) { #[cfg(target_os = "android")] { if let Out::A(a) = self { a.hold(_on); } } }
+    fn held(&self) -> bool { #[cfg(target_os = "android")] { if let Out::A(a) = self { return a.held(); } } false }
 }
 
 /// Tần số lấy mẫu của file (để mở Exclusive đúng tần số, không đổi mẫu). None nếu không đọc được.
@@ -74,6 +77,8 @@ fn open_out(dev: &str, x: bool, rate: Option<u32>, note: &dyn Fn(String)) -> Res
             Err(m) => note(format!("Không mở được Exclusive ({m}), đang phát Shared.")),
         }
     } else { note(String::new()); }
+    #[cfg(target_os = "android")]
+    if let Ok(a) = super::android_out::open() { return Ok(Out::A(a)); }
     open_stream(dev).map(|(a, b)| Out::Shared(a, b))
 }
 
@@ -127,7 +132,8 @@ fn run(rx: Receiver<Cmd>, evt_tx: Sender<Evt>, ctx: egui::Context) {
                 if let Some(s) = sink.take() { s.stop(); }
                 if let Some(f) = fade.take() { f.sink.stop(); }
                 playing = false; next_loaded = false; base = 0.0; cur_path = Some(path.clone());
-                if reopen { stream = None; reopen = false; } // đổi thiết bị: áp dụng từ bài này
+                if reopen || stream.as_ref().map_or(false, |s| s.held()) { stream = None; reopen = false; } // đang đứng luồng: mở mới để không lọt tiếng bài cũ
+                // đổi thiết bị: áp dụng từ bài này
                 let fr = if xmode { file_rate(&path) } else { None };
                 if let (Some(Out::X(x)), Some(r)) = (stream.as_ref(), fr) { if x.rate != r { stream = None; } } // Exclusive: đổi tần số thì mở lại thiết bị
                 if stream.is_none() {
@@ -149,8 +155,8 @@ fn run(rx: Receiver<Cmd>, evt_tx: Sender<Evt>, ctx: egui::Context) {
                 }
             }
             Ok(Cmd::Mode(x)) => { if x != xmode { xmode = x; reopen = true; } } // áp dụng từ bài kế tiếp (mở lại thiết bị)
-            Ok(Cmd::Pause) => { if let Some(s) = &sink { s.pause(); playing = false; } if let Some(f) = &fade { f.sink.pause(); } }
-            Ok(Cmd::Resume) => { if let Some(s) = &sink { s.play(); playing = true; } if let Some(f) = &fade { f.sink.play(); } }
+            Ok(Cmd::Pause) => { if let Some(s) = &sink { s.pause(); playing = false; } if let Some(f) = &fade { f.sink.pause(); } if let Some(o) = &stream { o.hold(true); } }
+            Ok(Cmd::Resume) => { if let Some(o) = &stream { o.hold(false); } if let Some(s) = &sink { s.play(); playing = true; } if let Some(f) = &fade { f.sink.play(); } }
             Ok(Cmd::Stop) => { if let Some(s) = sink.take() { s.stop(); } if let Some(f) = fade.take() { f.sink.stop(); } playing = false; next_loaded = false; }
             Ok(Cmd::Preload(path)) => {
                 if let Some(s) = &sink { if !next_loaded && append_src(s, &path, &eq).is_ok() { next_loaded = true; next_path = Some(path.clone()); } }
@@ -170,8 +176,10 @@ fn run(rx: Receiver<Cmd>, evt_tx: Sender<Evt>, ctx: egui::Context) {
             Ok(Cmd::Seek(t)) => {
                 settle_fade(&mut fade, &mut sink, &mut gain, &mut cur_path, &mut base, volume); // tua: bài mới đã nghe rõ thì giữ làm bài chính, chưa thì hủy chồng bài
                 let t = t.max(0.0);
+                if let Some(o) = &stream { o.hold(false); } // luồng phải chạy thì tua mới xong (đang đứng mà tua sẽ treo)
                 let fast = sink.is_some() && cur_path.as_ref().map_or(false, |p| crate::library::gdrive::fast_seek(p)); // MP3 Drive: không tua trực tiếp (phải tải từ đầu), dùng nhánh mở lại bên dưới
-                let ok = !fast && sink.as_ref().map_or(true, |s| s.try_seek(Duration::from_secs_f32(t)).is_ok());
+                let stuck = stream.as_ref().map_or(false, |o| o.held()); // luồng không chạy lại được: không tua trực tiếp (tránh treo)
+                let ok = !fast && !stuck && sink.as_ref().map_or(true, |s| s.try_seek(Duration::from_secs_f32(t)).is_ok());
                 if ok { if sink.is_some() { base = 0.0; send(Evt::Pos(t)); } }
                 else if let (Some(h), Some(p)) = (stream.as_ref(), cur_path.as_ref()) {
                     // Tua trực tiếp không được (hay gặp ở MP3 / file không có bảng tua): mở lại bài và bỏ qua đoạn đầu.
@@ -185,6 +193,7 @@ fn run(rx: Receiver<Cmd>, evt_tx: Sender<Evt>, ctx: egui::Context) {
                         }
                     }
                 }
+                if !playing { if let Some(o) = &stream { o.hold(true); } }
             }
             Ok(Cmd::Device(n)) => {
                 if n != dev {
