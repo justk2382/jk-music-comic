@@ -25,6 +25,19 @@ jobs:
           JUSTK_DRIVE_KEY: ${{ secrets.DRIVE_KEY || vars.DRIVE_KEY }}
           JUSTK_DRIVE_FOLDER: ${{ vars.DRIVE_FOLDER }}
         run: cargo apk build --release --lib
+      - name: "Gan lop Java MediaCb (nut man hinh khoa, v1.2.10)"
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          PJ=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -1)/android.jar
+          F=target/release/apk/justk_rs.apk; [ -f "$F" ] || F=$(ls target/release/apk/*.apk | head -n1)
+          rm -rf jb && mkdir -p jb
+          javac -source 8 -target 8 -cp "$PJ" -d jb java/com/justk/rs/MediaCb.java
+          "$BT/d8" --min-api 26 --lib "$PJ" --output jb $(find jb -name '*.class')
+          zip -d "$F" 'META-INF/*' || true
+          (cd jb && zip -j "../$F" classes.dex)
+          "$BT/zipalign" -f -p 4 "$F" al.apk
+          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out "$F" al.apk
+          "$BT/apksigner" verify "$F"
       - uses: actions/upload-artifact@v4
         with: { name: justk-rs-android, path: target/release/apk/*.apk }
       - name: Dang ban cap nhat len Releases (app Android tu kiem tra)

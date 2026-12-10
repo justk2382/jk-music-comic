@@ -2022,3 +2022,9 @@
 - Vẫn CHƯA có nút điều khiển trên màn hình khóa (cần phần Java, xem HANDOFF).
 - Ảnh hưởng CPU / RAM: 1 ảnh bìa 320 px (~400 KB) khi đổi bài, luồng nền.
 - Kiểm thử: CHƯA biên dịch.
+
+## 2026-12-10 - v1.2.10 (lượt 262)
+- Màn hình khóa có nút Trước / Phát-Dừng / Kế và tua (người dùng: bảng v1.2.9 không giống ảnh mẫu, thiếu nút). Thêm lớp Java java/com/justk/rs/MediaCb.java (MediaSession.Callback ghi lệnh vào trường tĩnh); android.yml dịch bằng javac + d8, gắn classes.dex vào APK, zipalign, ký lại bằng debug.keystore; Cargo.toml has_code = true. notify.rs: setCallback + setActions, đọc lệnh 4 lần / giây, gửi MediaAction vào app (media.rs set_ctl); khi đang phát đánh thức app mỗi 2 giây để tắt màn hình vẫn sang bài kế và bảng cập nhật bài mới (app.rs background gọi set_now).
+- Drive: mở app trên điện thoại là quét lại Drive (bài bỏ thùng rác biến mất, không tải lại); bỏ sync_tracks từ danh sách cũ trên Android. Lưu về máy 6 luồng (10 luồng hay lỗi error sending request).
+- Ảnh hưởng CPU: luồng thông báo thức 4 lần / giây (1 lệnh JNI đọc trường tĩnh), rất nhẹ; mở app thêm 1 lần liệt kê Drive.
+- Kiểm thử: CHƯA biên dịch; bước gắn Java trong android.yml chưa chạy thử (nếu lỗi: xem log bước "Gan lop Java MediaCb").

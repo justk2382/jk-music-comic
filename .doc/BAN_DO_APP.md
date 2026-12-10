@@ -485,3 +485,4 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.2.4) Trang Đang phát điện thoại: src/ui/now/now_page.rs biến `phone` (bìa trái, tên bài phải, tab 3 mục, không Sửa lời). Tải nhạc về máy song song: src/library/offline.rs `download` (`PAR`, `CHUNK`).
 
 - (v1.2.8) Màn hình khóa Android (bảng nhạc + tiến độ lưu nhạc): src/platform/notify.rs `set_now` (gọi ở src/app.rs `update`), giữ Wi-Fi: wake.rs. Thanh phát điện thoại 3 nhóm: ui/common/playbar.rs `compact`. Thư viện điện thoại chỉ Năm trên bìa: ui/library/lib_page.rs `sort_row`. Bìa nét: library/thumbs.rs THUMB_PX, library/cover.rs `embedded_picture`.
+- (v1.2.10) Nút màn hình khóa: java/com/justk/rs/MediaCb.java -> src/platform/notify.rs `load_cb`, `set_ctl` (src/platform/media.rs) -> app.rs `background`. Gắn Java vào APK: .github/workflows/android.yml. Quét lại Drive khi mở app: app.rs (nạp cache).

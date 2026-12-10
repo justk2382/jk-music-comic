@@ -98,7 +98,7 @@ impl App {
         app.player.crossfade = app.cfg.crossfade as f32;
         let dir = crate::library::gdrive::lib_dir(&app.cfg.drive_folder, &app.cfg.drive_key, &app.cfg.music_dir);
         if !dir.is_empty() {
-            match cache::load(&dir).filter(|v| !v.is_empty() && !v.iter().any(|t| t.dur > 43200.0 || t.info.contains(" 0.0 kHz") || t.info.starts_with("0.0 kHz"))) { Some(v) => { if cfg!(target_os = "android") { std::thread::spawn(|| { crate::library::musiccat::refresh(); crate::library::artist_store::bump_photo_ver(); }); } crate::library::offline::sync_tracks(&v); app.player.set_tracks(v); app.restore_last(); app.start_tech(); } None => app.start_scan() }
+            match cache::load(&dir).filter(|v| !v.is_empty() && !v.iter().any(|t| t.dur > 43200.0 || t.info.contains(" 0.0 kHz") || t.info.starts_with("0.0 kHz"))) { Some(v) => { if cfg!(target_os = "android") { std::thread::spawn(|| { crate::library::musiccat::refresh(); crate::library::artist_store::bump_photo_ver(); }); } if !cfg!(target_os = "android") { crate::library::offline::sync_tracks(&v); } app.player.set_tracks(v); app.restore_last(); app.start_tech(); if cfg!(target_os = "android") && app.lib_dir().starts_with("gd") { app.start_scan(); } } None => app.start_scan() } // v1.2.10: điện thoại mở app là quét lại Drive (bài bỏ vào thùng rác biến mất, không tải lại bài đã xóa)
         }
         app
     }
@@ -191,6 +191,8 @@ impl App {
     /// Việc không cần vẽ: nhận sự kiện phát nhạc, phím media, báo tên bài cho ô media. Gọi cả khi cửa sổ thu nhỏ.
     pub fn background(&mut self) {
         self.player.poll();
+        #[cfg(target_os = "android")]
+        crate::platform::notify::set_now(self.player.cur_track().map(|t| crate::platform::notify::NowInfo { path: t.path.to_string_lossy().into_owned(), title: t.title.clone(), artist: t.artist.clone(), playing: self.player.playing, pos_ms: (self.player.pos * 1000.0) as i64, dur_ms: (self.player.dur() * 1000.0) as i64 })); // v1.2.10: tắt màn hình vẫn cập nhật bài mới
         while let Ok(a) = self.media_rx.try_recv() {
             match a {
                 MediaAction::Toggle => self.player.toggle(),

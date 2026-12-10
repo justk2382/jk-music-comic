@@ -59,7 +59,11 @@ impl MediaController {
         Self { tx: if spawned.is_ok() { Some(cmd_tx) } else { None } }
     }
     #[cfg(not(windows))]
-    pub fn start(_hwnd: usize, _action_tx: Sender<MediaAction>, _wake: Arc<dyn Fn() + Send + Sync>) -> Self { Self { tx: None } }
+    pub fn start(_hwnd: usize, _action_tx: Sender<MediaAction>, _wake: Arc<dyn Fn() + Send + Sync>) -> Self {
+        #[cfg(target_os = "android")]
+        crate::platform::notify::set_ctl(_action_tx, _wake); // v1.2.10: nút trên màn hình khóa gửi về đây
+        Self { tx: None }
+    }
 
     pub fn set_metadata(&self, title: &str, artist: &str, dur: f64) {
         if let Some(t) = &self.tx { let _ = t.send(MediaCmd::Meta { title: title.to_string(), artist: artist.to_string(), dur }); }

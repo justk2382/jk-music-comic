@@ -190,3 +190,4 @@ Quy ước (QUY_TAC B5): mỗi file một chức năng, header "Thuộc / Làm /
 - (v1.2.2) `src/platform/wake.rs` (Android): giữ CPU thức qua JNI khi phát / đang lưu nhạc.
 
 - (v1.2.8) `src/platform/notify.rs` (Android): thông báo màn hình khóa qua JNI (MediaSession + Notification), luồng nền riêng 2 giây/lần.
+- (v1.2.10) Thư mục `java/` (Android): lớp Java nhỏ, dịch và gắn vào APK ở android.yml (cargo-apk không dịch Java). Ngoại lệ có duyệt cho nút màn hình khóa.

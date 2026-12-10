@@ -4,7 +4,7 @@ use super::gdrive::Item;
 use std::{collections::HashMap, fs, io::Write, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}, Mutex, OnceLock}, time::Duration};
 
 const CHUNK: u64 = 2 * 1024 * 1024;
-const PAR: u64 = 10; // v1.2.5: 10 đoạn song song (v1.2.4: 6) (Drive giới hạn tốc độ mỗi kết nối, nhiều kết nối thì nhanh hơn nhiều)
+const PAR: u64 = 6; // v1.2.10: 10 luồng hay bị "error sending request", giảm về 6; // v1.2.5: 10 đoạn song song (v1.2.4: 6) (Drive giới hạn tốc độ mỗi kết nối, nhiều kết nối thì nhanh hơn nhiều)
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static TOTAL: AtomicU64 = AtomicU64::new(0);   // số bài cần có trong máy
 static DONE: AtomicU64 = AtomicU64::new(0);    // số bài đã có trong máy
