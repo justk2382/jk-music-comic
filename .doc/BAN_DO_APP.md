@@ -54,6 +54,7 @@ Các trang (Trang chủ... Chương đang đọc) mới là khung trống ghi t�
 ## Cập nhật v0.0.4
 | Khung chạy cửa sổ (winit + glutin + egui_glow) | src/platform/runner.rs |
 | Khởi động | src/main.rs (chỉ gọi runner) |
+| Android: đóng app thì tắt hẳn tiến trình (tránh màn trắng, v1.2.19) | java/com/justk/rs/KeepAlive.java (`watch`), src/platform/wake.rs (`watch_close`), runner.rs |
 
 ## Cập nhật v0.0.6 (chưa biên dịch)
 | Chức năng | File | Ghi chú |

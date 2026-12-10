@@ -2070,3 +2070,10 @@
 - Lỗi: Android mở lại app thì trắng tinh.
 - Nghi nguyên nhân (Chưa xác minh trên máy): tiến trình còn sống (dịch vụ nền B44), android_main chạy lần hai, winit không tạo lại được vòng lặp.
 - Sửa: platform/runner.rs: lần hai thì thoát tiến trình. Gồm cả bản 1.2.17. Ảnh hưởng CPU / RAM: không. Chưa biên dịch.
+
+## 2026-12-10 · v1.2.19 (lượt 271)
+- Lỗi: Android đóng app (nhạc đang chạy) rồi mở lại: màn trắng, không phản hồi. Bản 1.2.18 không chữa được.
+- Nguyên nhân (đọc mã winit 0.30.13): MainEvent::Destroy bị bỏ qua, android_main không thoát, luồng giao diện Java chờ mãi nên đoạn kiểm tra chạy lần hai của 1.2.18 không bao giờ tới.
+- Sửa: KeepAlive.watch (onActivityPreDestroyed, Android 10+) tắt hẳn tiến trình khi app bị đóng; wake.rs `watch_close`, runner.rs gọi lúc khởi động; Cargo.toml thêm config_changes để đổi giao diện máy không làm tắt app.
+- File: java/com/justk/rs/KeepAlive.java, platform/wake.rs, platform/runner.rs, Cargo.toml, Cargo.lock.
+- Hệ quả: đóng app thì nhạc dừng. Ảnh hưởng CPU / RAM: không. Kiểm thử: CHƯA biên dịch, CHƯA thử máy.

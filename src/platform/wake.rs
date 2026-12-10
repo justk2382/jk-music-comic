@@ -56,3 +56,20 @@ pub fn set(on: bool) {
         Ok(())
     })();
 }
+
+/// v1.2.19: nhờ KeepAlive.watch tắt hẳn tiến trình khi app bị đóng (tránh màn trắng lúc mở lại). Gọi một lần lúc khởi động.
+pub fn watch_close(app: &android_activity::AndroidApp) {
+    let _ = (|| -> Result<(), jni::errors::Error> {
+        let vm = unsafe { jni::JavaVM::from_raw(app.vm_as_ptr() as *mut _) }?;
+        let mut env = vm.attach_current_thread()?;
+        let act = unsafe { JObject::from_raw(app.activity_as_ptr() as jni::sys::jobject) };
+        let cl = env.call_method(&act, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?.l()?;
+        let nm = env.new_string("com.justk.rs.KeepAlive")?;
+        let c = env.call_method(&cl, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", &[JValue::Object(&nm)]);
+        if env.exception_check().unwrap_or(false) { let _ = env.exception_clear(); return Ok(()); }
+        let cls: jni::objects::JClass = c?.l()?.into();
+        let _ = env.call_static_method(&cls, "watch", "(Landroid/app/Activity;)V", &[JValue::Object(&act)]);
+        if env.exception_check().unwrap_or(false) { let _ = env.exception_clear(); }
+        Ok(())
+    })();
+}

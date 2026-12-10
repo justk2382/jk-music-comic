@@ -54,6 +54,7 @@ pub fn run_android(app: android_activity::AndroidApp) {
     static RAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if RAN.swap(true, std::sync::atomic::Ordering::SeqCst) { std::process::exit(0); }
     let _ = ANDROID_APP.set(app.clone());
+    super::wake::watch_close(&app); // v1.2.19
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let mut b = EventLoop::<UserEvent>::with_user_event();
     b.with_android_app(app);

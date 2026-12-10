@@ -1,6 +1,6 @@
 [package]
 name = "justk-rs"
-version = "1.2.18"
+version = "1.2.19"
 edition = "2021"
 description = "JUST.K RS - nghe nhac + doc truyen (Rust native)"
 
@@ -67,7 +67,7 @@ target_sdk_version = 34
 label = "just.k"
 has_code = true # v1.2.10: có classes.dex (lớp MediaCb, gắn ở android.yml); v1.2.16: thêm KeepAlive, android.yml vá manifest thêm <service> + quyền FOREGROUND_SERVICE
 [package.metadata.android.application.activity]
-config_changes = "orientation|keyboardHidden|screenSize"
+config_changes = "orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode"
 [package.metadata.android.signing.release]
 path = "debug.keystore"
 keystore_password = "android"
