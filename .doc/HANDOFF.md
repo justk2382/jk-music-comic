@@ -1,6 +1,7 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
+- v1.1.18 (lượt 249; lượt kế: 1.1.19): bộ đệm đoạn + tải song song cuối M4A + dòng số liệu tải Drive (B36). Cần người dùng gửi: dòng số liệu ở Cài đặt > Thư viện nhạc sau khi mở 1 bài, thời gian chờ, nguyên văn lỗi m4a. Nghi: file Apple Music ALAC nặng, mạng Drive chậm.
 - v1.1.17 (lượt 248; lượt kế: 1.1.18): bìa Drive không ghi nhầm "không có", MP3 Drive bỏ ID3 + tua từ giữa (B35). Người dùng thử: tốc độ vào bài, thanh tua, bìa còn thiếu; nếu vẫn chậm hỏi định dạng file (MP3 / FLAC / M4A) và đo thời gian chờ.
 - v1.1.16 (lượt 247; lượt kế: 1.1.17): thêm dòng trạng thái + nút "Gửi danh mục ngay" (Cài đặt > Thư viện nhạc) vì người dùng không thấy musiccat_sig.txt. Người dùng đọc dòng trạng thái gửi lại; nếu "Đã gửi N bài" thì thử điện thoại.
 - v1.1.15 (lượt 246; lượt kế: 1.1.16): danh mục nhạc PC -> Worker -> điện thoại (B34): tag, bìa, thời lượng không dò Drive nữa. Thử: dán worker.js lên Cloudflare; PC mở app 1.1.15 (đã liên kết), đợi vài phút; điện thoại dựng APK 1.1.15, quét lại Thư viện, gửi ảnh. Rust CHƯA biên dịch. Phát nhạc vẫn qua Drive: còn lỗi 403 thì làm tiếp đăng nhập Google.

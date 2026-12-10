@@ -109,13 +109,26 @@ fn why(r: reqwest::blocking::Response) -> (String, bool) {
     (format!("Drive mã {st}: {} {}", if reason.is_empty() { "(không rõ lý do)" } else { &reason }, msg).trim().to_string(), rate)
 }
 
+static REQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static MILLIS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static GOOD: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0); // đường tải đã dùng được gần nhất (các bài sau bắt đầu từ đường này)
+/// v1.1.18: số liệu tải nhạc Drive từ lúc mở app (hiện ở Cài đặt) để biết mạng / Drive chậm hay app chậm; rỗng nếu chưa tải gì.
+pub fn stats() -> String {
+    use std::sync::atomic::Ordering::Relaxed;
+    let (n, b, ms) = (REQ.load(Relaxed), BYTES.load(Relaxed), MILLIS.load(Relaxed));
+    if n == 0 { return String::new(); }
+    format!("Drive: {n} lượt tải, {:.1} MB, trung bình {:.1} giây/lượt, {:.2} MB/giây", b as f64 / 1e6, ms as f64 / 1000.0 / n as f64, b as f64 / 1e6 / (ms.max(1) as f64 / 1000.0))
+}
+
 fn fetch_one(c: &Client, url: &str, start: u64, n: u64) -> Option<Vec<u8>> {
+    let t0 = std::time::Instant::now();
     for i in 0..4u64 {
         match c.get(url).header("Range", format!("bytes={}-{}", start, start + n - 1)).header("Accept-Encoding", "identity").send() {
             Ok(r) => {
                 let st = r.status().as_u16();
                 if st == 206 || (st == 200 && start == 0) {
-                    if let Ok(b) = r.bytes() { let mut v = b.to_vec(); v.truncate(n as usize); if !v.is_empty() { return Some(v); } }
+                    if let Ok(b) = r.bytes() { let mut v = b.to_vec(); v.truncate(n as usize); if !v.is_empty() { use std::sync::atomic::Ordering::Relaxed; REQ.fetch_add(1, Relaxed); BYTES.fetch_add(v.len() as u64, Relaxed); MILLIS.fetch_add(t0.elapsed().as_millis() as u64, Relaxed); return Some(v); } }
                 } else {
                     let (m, rate) = why(r);
                     set_err(&m);
@@ -152,7 +165,7 @@ fn bad_head(b: &[u8]) -> Option<String> {
 }
 
 /// Nguồn đọc + tua được qua HTTP Range: giữ MỘT đoạn trong RAM (256 KB khi quét tag, 1 MB khi phát) và tải trước đoạn kế khi phát.
-pub struct HttpRange { c: Client, urls: Vec<String>, ui: usize, skip: u64, len: u64, pos: u64, start: u64, buf: Vec<u8>, chunk: u64, pre: bool, ahead: Option<(u64, JoinHandle<Option<(Vec<u8>, usize)>>)> }
+pub struct HttpRange { cache: Vec<(u64, Vec<u8>)>, tails: Vec<(u64, JoinHandle<Option<(Vec<u8>, usize)>>)>, c: Client, urls: Vec<String>, ui: usize, skip: u64, len: u64, pos: u64, start: u64, buf: Vec<u8>, chunk: u64, pre: bool, ahead: Option<(u64, JoinHandle<Option<(Vec<u8>, usize)>>)> }
 
 impl HttpRange {
     /// `mp3`: bài MP3 khi PHÁT (không phải quét): bỏ qua thẻ ID3 đầu file (thường chứa bìa vài MB) để bắt đầu phát ngay; `at` = tỉ lệ 0..1 để bắt đầu từ giữa bài (tua nhanh, không phải tải từ đầu). Dung lượng lấy từ danh mục PC nếu có (đỡ một lượt hỏi Drive).
@@ -170,7 +183,7 @@ impl HttpRange {
         }
         if len == 0 { return Err(bad("Drive: không biết dung lượng file")); }
         let urls = vec![format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}"), format!("https://drive.usercontent.google.com/download?id={id}&export=download&confirm=t"), format!("https://drive.google.com/uc?export=download&confirm=t&id={id}")];
-        let mut s = Self { c, urls, ui: 0, skip: 0, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None };
+        let mut s = Self { cache: Vec::new(), tails: Vec::new(), c, urls, ui: GOOD.load(std::sync::atomic::Ordering::Relaxed), skip: 0, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None };
         if !scan && mp3 {
             if let Some((h, ui)) = fetch(&s.c, &s.urls, 0, 0, 10.min(len)) {
                 s.ui = ui;
@@ -178,6 +191,16 @@ impl HttpRange {
             }
             if let Some(f) = at { let body = len - s.skip; s.skip += (body as f64 * f.clamp(0.0, 0.97) as f64) as u64; }
             s.len = len - s.skip;
+        }
+        if !scan && !mp3 && len > 2 * s.chunk && { let ln = name.to_lowercase(); ln.ends_with(".m4a") || ln.ends_with(".mp4") || ln.ends_with(".m4b") } {
+            // v1.1.18: M4A hay để bảng chỉ mục (moov) ở cuối file: tải song song phần cuối ngay khi mở, khỏi chờ lần lượt
+            let last = (len - 1) / s.chunk * s.chunk;
+            let mut starts = vec![last];
+            if len - last < 300 * 1024 && last >= s.chunk { starts.push(last - s.chunk); }
+            for st in starts {
+                let (c, u, n, f) = (s.c.clone(), s.urls.clone(), s.chunk.min(len - st), s.ui);
+                s.tails.push((st, std::thread::spawn(move || fetch(&c, &u, f, st, n))));
+            }
         }
         s.load(0).map_err(|e| bad(&format!("{e} ({})", last_err())))?; // v1.1.3: đoạn đầu dùng luôn cho đọc tag / phát, không tải thêm
         Ok(s)
@@ -187,11 +210,19 @@ impl HttpRange {
         let st = at / self.chunk * self.chunk;
         let want = self.chunk.min(self.len - st);
         let got = match self.ahead.take() { Some((s, h)) if s == st => h.join().ok().flatten(), _ => None };
+        let got = got.or_else(|| {
+            if let Some(i) = self.cache.iter().position(|(s, _)| *s == st) { let (_, d) = self.cache.remove(i); Some((d, self.ui)) } // đoạn đã tải trước đó (tua lại / nhảy giữa đầu và cuối file)
+            else if let Some(i) = self.tails.iter().position(|(s, _)| *s == st) { self.tails.remove(i).1.join().ok().flatten() }
+            else { None }
+        });
+        let seq = self.buf.is_empty() || st == self.start + self.chunk; // chỉ tải trước đoạn kế khi đang đọc tuần tự (nhảy cóc thì không tải thừa)
         let (data, ui) = match got { Some((d, u)) if !d.is_empty() => (d, u), _ => fetch(&self.c, &self.urls, self.ui, st + self.skip, want).ok_or_else(|| io::Error::new(io::ErrorKind::Other, "Drive: không tải được đoạn nhạc"))? };
         self.ui = ui;
+        GOOD.store(ui, std::sync::atomic::Ordering::Relaxed);
+        if !self.buf.is_empty() { let old = (self.start, std::mem::take(&mut self.buf)); self.cache.push(old); if self.cache.len() > 3 { self.cache.remove(0); } }
         self.start = st;
         self.buf = data;
-        if self.pre {
+        if self.pre && seq {
             let ns = st + self.chunk;
             if ns < self.len {
                 let (c, u, n, f) = (self.c.clone(), self.urls.clone(), self.chunk.min(self.len - ns), self.ui);

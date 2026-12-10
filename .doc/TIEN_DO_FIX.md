@@ -1942,3 +1942,8 @@
 - Việc đã xử lý (người dùng: tag đã đúng; còn bài phát chậm, nhiều bài thiếu bìa, thanh tua không dùng được): (a) thumbs.rs: bài Drive không ghi `.none`; musiccat `load_saved` gọi ở app.rs trước khi vẽ (nguyên nhân nghi: bìa bị ghi "không có" khi danh mục chưa nạp: Chưa xác minh); (b) gdrive.rs: MP3 khi phát bỏ qua thẻ ID3, dung lượng lấy từ danh mục (bớt một lượt hỏi Drive); (c) tua MP3 Drive mở lại từ byte ước tính (engine.rs `fast_seek`), thay cho giải mã từ đầu.
 - File: src/library/{gdrive,musiccat,thumbs}.rs, src/audio/engine.rs, src/app.rs, Cargo.toml, Cargo.lock, .doc/*.
 - Ảnh hưởng CPU / RAM: giảm tải mạng khi phát / tua MP3 Drive. Kiểm thử: Rust CHƯA biên dịch; tốc độ thực tế: Chưa xác minh.
+
+## 2026-12-10 - v1.1.18 (lượt 249)
+- Việc đã xử lý (người dùng: tag + bìa đã đúng; còn mở bài ALAC .m4a từ Apple Music chờ ~25 giây, có bài m4a báo không đọc được, tua trước / sau không dùng được): gdrive.rs: bộ đệm 3 đoạn, tải trước chỉ khi tuần tự, tải song song phần cuối file M4A, nhớ đường tải tốt (GOOD), số liệu tải `stats()` hiện ở settings_win.rs. Nguyên nhân chậm: nghi nhảy giữa moov (cuối file) và mdat (đầu file) tải lại mỗi lần; Chưa xác minh (cần dòng số liệu mới). Bài m4a báo lỗi: Chưa xác minh, cần nguyên văn dòng lỗi đỏ (có thể là Dolby Atmos / codec không hỗ trợ).
+- File: src/library/gdrive.rs, src/ui/settings/settings_win.rs, Cargo.toml, Cargo.lock, .doc/*.
+- Kiểm thử: Rust CHƯA biên dịch. Ảnh hưởng RAM: thêm tối đa ~3 MB đệm mỗi bài đang phát.

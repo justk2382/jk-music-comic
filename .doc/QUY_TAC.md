@@ -342,3 +342,6 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B35. Nhạc Drive: bắt đầu phát nhanh, tua MP3, bìa (2026-12-10, v1.1.17, người dùng yêu cầu)
 - Bìa bài Drive KHÔNG được ghi nhớ "không có bìa" ra đĩa (danh mục có thể chưa nạp kịp); danh mục đã lưu nạp ngay khi mở app (`musiccat::load_saved`).
 - Phát MP3 Drive: bỏ qua thẻ ID3 đầu file (bìa vài MB) và lấy dung lượng từ danh mục để vào bài ngay; tua MP3 Drive = mở lại từ byte ước tính (tỉ lệ dung lượng, lệch vài giây với VBR), không tua bằng giải mã từ đầu. FLAC / M4A giữ cách cũ. Code: gdrive.rs (`HttpRange::open`, `fast_seek`, `open_media_seek`), engine.rs.
+
+## B36. Nhạc Drive: bộ đệm đoạn và số liệu tải (2026-12-10, v1.1.18, người dùng yêu cầu)
+- `HttpRange` giữ 3 đoạn đã tải gần nhất (tua lại / nhảy giữa đầu và cuối file không tải lại); chỉ tải trước đoạn kế khi đọc tuần tự; M4A / MP4 tải song song phần cuối file (bảng moov) ngay khi mở; đường tải dùng được gần nhất được nhớ chung cho các bài sau (`GOOD`). Cài đặt > Thư viện nhạc hiện dòng số liệu `gdrive::stats()` để đo mạng. Mọi thay đổi tốc độ sau này PHẢI đối chiếu dòng số liệu này, không đoán.

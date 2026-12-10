@@ -57,6 +57,7 @@ pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mu
                             tip(r, "Khóa Google Drive API dùng để đọc danh sách và phát nhạc từ thư mục Drive; bấm Quét để nạp lại");
                             let e = crate::library::gdrive::last_err();
                             if !e.is_empty() { ui.label(RichText::new(e).size(12.0).weak()); }
+                            { let g = crate::library::gdrive::stats(); if !g.is_empty() { ui.add_space(4.0); ui.label(RichText::new(g).size(12.0).weak()); } }
                             if !cfg!(target_os = "android") {
                                 ui.add_space(6.0);
                                 ui.label("Danh mục nhạc cho điện thoại");
