@@ -1976,3 +1976,6 @@
 - Người dùng: ảnh nghệ sĩ phải lấy từ PC đem sang điện thoại. Đã làm: PC gửi kèm ảnh nghệ sĩ (thu nhỏ 192 px, JPEG) trong danh mục lên Worker (`musiccat.rs` `Cat.p`, `photo_thumb`; chữ ký gửi lại khi ảnh đổi); điện thoại lấy qua `musiccat::artist_pic` (artist_photo.rs), không có thì dùng bìa bài đầu (v1.2.2). Mở app bằng danh sách đã lưu thì nền tải lại danh mục (`refresh`) rồi `bump_photo_ver` để lưới nạp ảnh. Không đổi Worker (danh mục là một chuỗi, dung lượng trần ~20 MB gồm bìa + ảnh).
 - Tính khi nào: PC khi thư viện / ảnh đổi (nền); lưu: danh mục Worker + musiccat.json trên điện thoại. Ảnh hưởng RAM/CPU: ~1-2 MB thêm trong danh mục.
 - File: src/library/musiccat.rs, artist_store.rs, src/ui/artist/artist_photo.rs, src/app.rs, Cargo.toml/lock. Kiểm thử: Rust CHƯA biên dịch. Cần: PC mở app 1.2.3 (đã liên kết) vài phút để gửi lại danh mục, rồi mở app điện thoại.
+
+## 2026-12-10 - v1.2.3 đính chính (lượt 255)
+- GitHub báo lỗi E0015 (gọi hàm không hằng trong static): `static FALLBACK = Mutex::new(HashMap::new())` ở artist_photo.rs. Sửa bằng OnceLock + `fallback()`. Các static khác kiểm lại: `Mutex::new(String::new())` / `Mutex::new(None)` / `Mutex::new(Vec::new())` là hợp lệ.

@@ -5,9 +5,10 @@ use egui::{ColorImage, Context, TextureHandle, TextureOptions};
 use lru::LruCache;
 use std::{collections::HashSet, num::NonZeroUsize, thread};
 
-static FALLBACK: std::sync::Mutex<std::collections::HashMap<String, std::path::PathBuf>> = std::sync::Mutex::new(std::collections::HashMap::new());
+static FALLBACK: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, std::path::PathBuf>>> = std::sync::OnceLock::new();
+fn fallback() -> &'static std::sync::Mutex<std::collections::HashMap<String, std::path::PathBuf>> { FALLBACK.get_or_init(Default::default) }
 /// Bài dùng làm ảnh thay thế cho nghệ sĩ chưa có ảnh (chỉ Android).
-pub fn set_fallback(name: &str, p: &std::path::Path) { if let Ok(mut m) = FALLBACK.lock() { m.insert(store::photo_key(name), p.to_path_buf()); } }
+pub fn set_fallback(name: &str, p: &std::path::Path) { if let Ok(mut m) = fallback().lock() { m.insert(store::photo_key(name), p.to_path_buf()); } }
 
 pub struct Photos {
     tx: Sender<(String, String)>, // (khóa, tên)
@@ -30,7 +31,7 @@ fn load(name: &str, px: u32) -> Option<ColorImage> {
             let im = image::load_from_memory(&b).ok()?.thumbnail(px, px).to_rgba8();
             return Some(ColorImage::from_rgba_unmultiplied([im.width() as usize, im.height() as usize], im.as_raw()));
         } // v1.2.2: không có ảnh nghệ sĩ (điện thoại) thì dùng bìa bài đầu tiên của nghệ sĩ
-        let p = FALLBACK.lock().ok()?.get(&store::photo_key(name)).cloned()?;
+        let p = fallback().lock().ok()?.get(&store::photo_key(name)).cloned()?;
         return crate::library::cover::load(&p, px);
     };
     let th = im0.thumbnail(px, px);
