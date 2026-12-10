@@ -361,3 +361,6 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B40. Nhạc lưu về máy điện thoại, lưới Nghệ sĩ 3 cột (2026-12-10, v1.2.1, người dùng yêu cầu)
 - Người dùng chọn lưu thoải mái dung lượng (~9 GB). Android tự chép toàn bộ nhạc Drive về bộ nhớ app (`src/library/offline.rs`), đồng bộ mỗi lần quét: bài mới tải thêm, bài bị xóa / đổi trên Drive thì xóa / tải lại. Bài đã lưu phát từ máy (tua tức thì); bài chưa lưu vẫn nghe trực tuyến. Chỉ Android; PC không tải. Không có tùy chọn Wi-Fi (chưa làm, phải ghi rõ khi báo cáo).
 - Lưới Nghệ sĩ: màn hẹp (< 560) luôn 3 nghệ sĩ / hàng; PC giữ lưới tự chia cột.
+
+## B41. Mọi yêu cầu hiện tại là cho Android (2026-12-10, người dùng nhắc)
+- Từ đầu tới giờ các yêu cầu giao diện người dùng gửi là cho ĐIỆN THOẠI (Android). Sửa giao diện chỉ áp dụng Android (`cfg!(target_os = "android")`), giữ nguyên PC, trừ khi người dùng nói rõ là PC.

@@ -1,6 +1,7 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
+- v1.2.11 (lượt 263; lượt kế: 1.2.12): Android: Đang phát bỏ 3 nút + gạch ngăn; khung trang không đè thanh phát; Nghệ sĩ bỏ sắp xếp / tìm / số đếm. Mọi yêu cầu giao diện = Android (B41).
 - v1.2.10 (lượt 262; lượt kế: 1.2.11): nút Trước / Phát-Dừng / Kế + tua trên màn hình khóa (lớp Java MediaCb gắn vào APK ở android.yml); mở app quét lại Drive (bài xóa trên Drive biến mất); lưu về máy 6 luồng.
 - v1.2.9 (261): bìa trên màn hình khóa, bảng lưu nhạc % / GB. v1.2.8 (260): bảng màn hình khóa đầu tiên, thư viện điện thoại gọn.
 
@@ -21,7 +22,7 @@
 - Chưa biên dịch, chưa thử máy.
 
 ## 6. Người dùng cần làm
-- Chép update.py vào justk-rs, bấm đúp; GitHub Desktop commit `u50` rồi Push; mở app Android bấm cập nhật; gửi ảnh màn hình khóa.
+- Chép update.py vào justk-rs, bấm đúp; GitHub Desktop commit `u51` rồi Push; mở app Android bấm cập nhật; gửi ảnh màn hình khóa.
 
 ## 7. Phiên mới nên đọc
 - HANDOFF -> QUY_TAC (B3, B6, B40) -> src/platform/notify.rs, wake.rs, ui/common/playbar.rs (compact).

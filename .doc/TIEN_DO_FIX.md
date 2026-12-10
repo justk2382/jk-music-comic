@@ -2028,3 +2028,10 @@
 - Drive: mở app trên điện thoại là quét lại Drive (bài bỏ thùng rác biến mất, không tải lại); bỏ sync_tracks từ danh sách cũ trên Android. Lưu về máy 6 luồng (10 luồng hay lỗi error sending request).
 - Ảnh hưởng CPU: luồng thông báo thức 4 lần / giây (1 lệnh JNI đọc trường tĩnh), rất nhẹ; mở app thêm 1 lần liệt kê Drive.
 - Kiểm thử: CHƯA biên dịch; bước gắn Java trong android.yml chưa chạy thử (nếu lỗi: xem log bước "Gan lop Java MediaCb").
+
+## 2026-12-10 - v1.2.11 (lượt 263) - chỉ Android
+- Đang phát: bỏ 3 nút Thích / Thêm danh sách / Thư mục, hàng tab xích lên, gạch mỏng ngăn thông số và hàng tab (now_page.rs).
+- Khung trang không tràn đè thanh phát (app.rs: giới hạn cỡ + cắt vẽ khung trang).
+- Lưới Nghệ sĩ: bỏ số nghệ sĩ, ô sắp xếp, ô tìm (artists_grid.rs).
+- QUY_TAC B41: yêu cầu giao diện mặc định là Android.
+- Ảnh hưởng CPU / RAM: không đổi. Kiểm thử: CHƯA biên dịch.

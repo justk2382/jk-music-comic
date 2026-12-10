@@ -69,7 +69,9 @@ impl ArtistsGrid {
             let r = ComboBox::from_id_salt("art_grid_sort").width(w).selected_text(SORTS[*pick as usize]).show_ui(ui, |ui| { for (k, n) in SORTS.iter().enumerate() { ui.selectable_value(pick, k as u8, *n); } });
             tip(r.response, "Chọn cách sắp xếp nghệ sĩ");
         };
-        if narrow {
+        if cfg!(target_os = "android") { // v1.2.11: điện thoại bỏ số nghệ sĩ, ô sắp xếp, ô tìm (đã có Tìm nhanh)
+            let _ = (&cnt, &sort_box);
+        } else if narrow {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&cnt).font(plain(13.0)).color(pal.dim));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| sort_box(ui, &mut pick, 120.0));

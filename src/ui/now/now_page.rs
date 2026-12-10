@@ -318,6 +318,7 @@ impl NowPage {
         let r1 = Rect::from_center_size(pos2(ar.center().x - 58.0 * as_, ar.center().y), bsz);
         let r2 = Rect::from_center_size(ar.center(), bsz);
         let r3 = Rect::from_center_size(pos2(ar.center().x + 58.0 * as_, ar.center().y), bsz);
+        if !phone { // v1.2.11: điện thoại bỏ 3 nút Thích / Thêm danh sách / Thư mục (nội dung xích lên)
         let hr = ui.interact(r1, ui.id().with("np_like"), Sense::click());
         if hr.hovered() { ui.painter().rect_filled(r1, 8.0, pal.dim.gamma_multiply(0.15)); }
         draw_heart(ui.painter(), r1.center(), 22.0 * as_, liked, pal.text);
@@ -336,6 +337,7 @@ impl NowPage {
                 });
             });
             if close { self.pl_open = false; }
+        }
         }
 
         // ---------- Cột phải: tên bài, tab, nội dung ----------
@@ -387,7 +389,8 @@ impl NowPage {
         });
         crate::ui::common::theme::set_zone(fsb, nu.layout.get("f.fsntab"));
         // Hàng tab (gạch chân tab đang chọn) + công cụ lời bên phải.
-        let ty = if phone { by + 46.0 } else { top + 150.0 * sc.max(0.8) + 18.0 };
+        if phone { ui.painter().line_segment([pos2(full.left() + 16.0, y + 7.0), pos2(full.right() - 16.0, y + 7.0)], egui::Stroke::new(1.0_f32, pal.dim.gamma_multiply(0.35))); } // v1.2.11: gạch mỏng ngăn khung thông số và hàng tab
+        let ty = if phone { y + 12.0 } else { top + 150.0 * sc.max(0.8) + 18.0 };
         let trow = Rect::from_min_max(pos2(rx0, ty), pos2(rx1, ty + 40.0));
         let mut x = rx0 + 14.0;
         let labels: [(&str, &str); 4] = [("Lời bài hát", "Xem lời bài hát chạy theo nhạc"), ("Tiếp theo", "Xem các bài sắp phát"), ("Thông tin", "Thông tin chất lượng bài: Lossless thật hay giả, cutoff, dải động, phổ đồ, đường cong phổ, phân bổ bit"), ("Sửa lời", "Sửa hoặc thêm lời cho bài này (lưu thành file .lrc cùng tên cạnh file nhạc, không đụng file nhạc)")];

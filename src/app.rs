@@ -408,6 +408,7 @@ impl App {
         let bm = if cfg!(target_os = "android") { 14 } else { 8 }; // v1.2.8: điện thoại chừa khe rộng hơn để khung trang không chạm thanh phát // có thanh phát: chừa khe 8 px giữa khung trang và thanh phát (như app cũ)
         egui::CentralPanel::default().frame(Frame::new().fill(theme::bg_fill(&pal)).inner_margin(Margin { left: 7, right: 7, top: 5, bottom: bm })).show(ctx, |ui| {
             Frame::new().fill(theme::frame_fill(&pal)).corner_radius(14.0).show(ui, |ui| {
+                if cfg!(target_os = "android") { let r = egui::Rect::from_min_size(ui.min_rect().min, ui.available_size()); ui.set_max_size(ui.available_size()); ui.set_clip_rect(r.intersect(ui.clip_rect())); } // v1.2.11: nội dung trang (trang album) không tràn đè lên thanh phát
                 ui.set_min_size(ui.available_size());
                 self.page_rect = ui.max_rect();
                 if now_pg { if let Some(ac) = wash { theme::cover_wash(ui, ui.max_rect(), ac, pal.dark); } }
