@@ -1,7 +1,8 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v1.2.3 (lượt 255; lượt kế: 1.2.4): ảnh nghệ sĩ PC gửi sang điện thoại qua danh mục (PC phải mở app 1.2.3 để gửi lại).
+- v1.2.4 (lượt 256; lượt kế: 1.2.5): tải nhạc về máy 6 đoạn song song (nhanh hơn, chưa đo) + bố cục mới trang Đang phát trên điện thoại (bỏ Sửa lời).
+- v1.2.3 (lượt 255): ảnh nghệ sĩ PC gửi sang điện thoại qua danh mục (PC phải mở app 1.2.3 để gửi lại).
 - v1.2.2 (lượt 254): sửa 3 lỗi người dùng báo ở 1.2.1: nhạc về máy không chạy khi mở bằng danh sách đã lưu, nghệ sĩ không hình (dùng bìa bài), tắt màn hình nhạc dừng (wake lock; có thể chưa đủ, cần dịch vụ nền).
 - v1.2.1 (lượt 253): NHẠC VỀ MÁY (src/library/offline.rs, B40) + lưới Nghệ sĩ 3 cột trên điện thoại (artists_grid.rs).
 - v1.2.0 (lượt 252): Bluetooth canh luồng âm thanh, số liệu Drive trên danh sách Bài hát, danh sách hai dòng (B39).

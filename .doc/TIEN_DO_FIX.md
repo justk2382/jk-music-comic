@@ -1979,3 +1979,8 @@
 
 ## 2026-12-10 - v1.2.3 đính chính (lượt 255)
 - GitHub báo lỗi E0015 (gọi hàm không hằng trong static): `static FALLBACK = Mutex::new(HashMap::new())` ở artist_photo.rs. Sửa bằng OnceLock + `fallback()`. Các static khác kiểm lại: `Mutex::new(String::new())` / `Mutex::new(None)` / `Mutex::new(Vec::new())` là hợp lệ.
+
+## 2026-12-10 - v1.2.4 (lượt 256)
+- Người dùng: (a) tốc độ tải nhạc trên Android quá chậm (đo 0.14 MB/giây); (b) thiết kế lại trang Đang phát cho điện thoại: tab Lời bài hát / Tiếp theo / Thông tin, bỏ Sửa lời.
+- Đã xử lý: (a) offline.rs tải 6 đoạn 2 MB SONG SONG mỗi file (trước: 1 đoạn 1 MB tuần tự), ghi đúng thứ tự, lỗi thì tiếp tục từ chỗ đã ghi. Hiệu quả thực tế: Chưa xác minh (dòng "Đang lưu nhạc về máy" cho thấy tiến độ). (b) now_page.rs, nhánh `phone` (chỉ Android): bìa nhỏ bên trái + tên bài / nghệ sĩ / album bên phải, nhãn kỹ thuật + 3 nút ngay dưới, rồi hàng 3 tab và nội dung chiếm hết phần còn lại; bỏ tab Sửa lời. PC giữ nguyên.
+- File: src/ui/now/now_page.rs, src/library/offline.rs, Cargo.toml/lock. Kiểm thử: Rust CHƯA biên dịch. Cần người dùng: xem trang Đang phát trên điện thoại; chụp ảnh nếu còn lệch.

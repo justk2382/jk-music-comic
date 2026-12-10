@@ -198,13 +198,16 @@ impl NowPage {
         ui.allocate_rect(full, Sense::hover());
         self.fr.page = Some(full);
         let sc = (full.height() / 850.0).clamp(0.6, 1.0);
-        let left_w = (full.width() * 0.5 + nu.layout.get("f.col").map_or(0.0, |v| v[0])).clamp(240.0, (full.width() - 360.0).max(240.0)); // Chỉnh khung: độ rộng cột trái (f.col)
+        let phone = cfg!(target_os = "android"); // v1.2.4: điện thoại: bìa + tên bài trên cùng, thông số, 3 nút, rồi tab Lời bài hát / Tiếp theo / Thông tin (không Sửa lời)
+        let left_w = if phone { full.width() } else { (full.width() * 0.5 + nu.layout.get("f.col").map_or(0.0, |v| v[0])).clamp(240.0, (full.width() - 360.0).max(240.0)) }; // Chỉnh khung: độ rộng cột trái (f.col)
         self.fr.split_x = full.left() + left_w;
 
         // ---------- Cột trái: bìa, đường kẻ, nhãn kỹ thuật, 3 nút ----------
         let side = (left_w * 0.4295).min(full.height() * 0.468).clamp(180.0, 440.0);
         let side = (side + nu.layout.get("f.art").map_or(0.0, |v| v[0])).clamp(120.0, 700.0).min(left_w - 8.0); // Chỉnh khung: độ rộng ảnh bìa (f.art)
-        let cover = Rect::from_min_size(pos2(full.left() + (left_w - side) * 0.5 - 22.0, full.top() + 66.0 * sc), vec2(side, side));
+        let side = if phone { (full.width() * 0.34).clamp(96.0, 150.0) } else { side };
+        let cover = if phone { Rect::from_min_size(pos2(full.left() + 16.0, full.top() + 10.0), vec2(side, side)) } else { Rect::from_min_size(pos2(full.left() + (left_w - side) * 0.5 - 22.0, full.top() + 66.0 * sc), vec2(side, side)) };
+        let ccx = if phone { full.center().x } else { cover.center().x }; // tâm ngang của cụm thông số + 3 nút
         let (cv, _) = self.fr.xf(nu, "n.art", "Ảnh bìa lớn", cover);
         // Bóng đổ như app cũ (.np-art): 0 24px 60px -18px đen .65 và 0 2px 10px đen .35
         let shd = |r: Rect, off: f32, blur: u8, al: u8| egui::epaint::Shadow { offset: [0, 0], blur, spread: 0, color: Color32::from_black_alpha(al) }.as_shape(r.translate(vec2(0.0, off)), 16.0);
@@ -222,9 +225,9 @@ impl NowPage {
                 if self.none_ok || self.want.is_none() { ui.painter().text(cv.center(), Align2::CENTER_CENTER, "Không có ảnh bìa", crate::ui::common::theme::plain(13.0), pal.dim); } // đang nạp thì chỉ hiện ô trống, không chớp chữ
             }
         }
-        let sep_y = cover.bottom() + 19.0 * sc;
+        let sep_y = cover.bottom() + if phone { 6.0 } else { 19.0 * sc };
         let (sr, _) = self.fr.xf(nu, "n.sep", "Vạch ngăn dưới ảnh bìa", Rect::from_min_max(pos2(cover.left() - 44.0, sep_y - 5.0), pos2(cover.right() + 44.0, sep_y + 5.0)));
-        ui.painter().line_segment([pos2(sr.left(), sr.center().y), pos2(sr.right(), sr.center().y)], Stroke::new(1.0_f32, pal.line));
+        if !phone { ui.painter().line_segment([pos2(sr.left(), sr.center().y), pos2(sr.right(), sr.center().y)], Stroke::new(1.0_f32, pal.line)); }
         crate::ui::common::theme::set_zone(fsb, nu.layout.get("f.fsnspec"));
         // Nhãn kỹ thuật: định dạng, "16 bit · 44.1 kHz", từng thông số còn lại, năm.
         let mut chips: Vec<String> = vec![];
@@ -239,7 +242,7 @@ impl NowPage {
         }
         if t.year > 0 { chips.push(t.year.to_string()); }
         if !t.genre.is_empty() { chips.push(t.genre.clone()); }
-        let row_w = (side + 130.0 + nu.layout.get("f.spec").map_or(0.0, |v| v[0])).max(120.0); // Chỉnh khung: độ rộng cụm thông số (f.spec)
+        let row_w = if phone { (full.width() - 32.0).max(120.0) } else { (side + 130.0 + nu.layout.get("f.spec").map_or(0.0, |v| v[0])).max(120.0) }; // Chỉnh khung: độ rộng cụm thông số (f.spec)
         let fid = crate::ui::common::theme::plain(16.0);
         let mut rows: Vec<Vec<(String, f32)>> = vec![vec![]];
         let mut cur_w = 0.0_f32;
@@ -251,18 +254,18 @@ impl NowPage {
             rows.last_mut().unwrap().push((c.clone(), w));
         }
         let rg_txt: Option<String> = rep.as_ref().and_then(|r| r.rg_db.map(|g| (g, r.rg_peak))).or_else(|| self.tech.as_ref().and_then(|x| x.rg_db.map(|g| (g, x.rg_peak)))).map(|rg| match rg.1 { Some(pk) => format!("RG:  {:.2} dB | Peak: {:.6}", rg.0, pk), None => format!("RG:  {:.2} dB", rg.0) });
-        let top0 = sep_y + 33.0 * sc;
+        let top0 = sep_y + if phone { 10.0 } else { 33.0 * sc };
         let gw = rows.iter().map(|r| r.iter().map(|x| x.1 + 8.0).sum::<f32>() - 8.0).fold(220.0_f32, f32::max);
         let mut y_end = top0 + rows.len() as f32 * 37.0;
         if rg_txt.is_some() { y_end += 28.0; }
-        let nat = Rect::from_min_max(pos2(cover.center().x - gw * 0.5, top0), pos2(cover.center().x + gw * 0.5, y_end - 6.0));
+        let nat = Rect::from_min_max(pos2(ccx - gw * 0.5, top0), pos2(ccx + gw * 0.5, y_end - 6.0));
         let (gr, gs) = self.fr.xf(nu, "n.spec", "Cụm thông số dưới ảnh bìa", nat);
         let mp = |q: egui::Pos2| gr.center() + (q - nat.center()) * gs;
         let lossless = matches!(t.fmt.to_uppercase().as_str(), "FLAC" | "ALAC" | "WAV" | "AIFF" | "APE" | "WV");
         let mut y = top0;
         for (ri, row) in rows.iter().enumerate() {
             let tw: f32 = row.iter().map(|x| x.1 + 8.0).sum::<f32>() - 8.0;
-            let mut x = cover.center().x - tw * 0.5;
+            let mut x = ccx - tw * 0.5;
             for (k, (txt, w)) in row.iter().enumerate() {
                 let tcol = pal.text;
                 let r = Rect::from_min_size(mp(pos2(x, y)), vec2(*w * gs, 30.0 * gs));
@@ -291,7 +294,7 @@ impl NowPage {
             let (lab_t, val_t) = match txt.split_once(' ') { Some((a, b)) => (format!("{} ", a), b.trim_start().to_string()), None => (String::new(), txt.clone()) };
             let gl = ui.painter().layout_no_wrap(lab_t, rf.clone(), pal.text);
             let gv = ui.painter().layout_no_wrap(val_t, rf, if pal.dark { pal.text.gamma_multiply(0.8) } else { Color32::from_rgb(92, 98, 110) }); // đậm hơn để dễ đọc trên nền màu bìa
-            let p0 = mp(pos2(cover.center().x, y + 16.0));
+            let p0 = mp(pos2(ccx, y + 16.0));
             let x0 = p0.x - (gl.size().x + gv.size().x) * 0.5;
             let rr = Rect::from_min_size(pos2(x0, p0.y), vec2(gl.size().x + gv.size().x, gl.size().y.max(gv.size().y)));
             let lw = gl.size().x;
@@ -303,8 +306,8 @@ impl NowPage {
         }
         crate::ui::common::theme::set_fs(fsb);
         // 3 nút: Thích, Thêm danh sách, Hiện trong thư mục.
-        let by = y + 41.0 * sc;
-        let (ar, as_) = self.fr.xf(nu, "n.act", "Khối 3 nút dưới ảnh bìa", Rect::from_center_size(pos2(cover.center().x, by + 18.0), vec2(156.0, 36.0)));
+        let by = if phone { y + 4.0 } else { y + 41.0 * sc };
+        let (ar, as_) = self.fr.xf(nu, "n.act", "Khối 3 nút dưới ảnh bìa", Rect::from_center_size(pos2(ccx, by + 18.0), vec2(156.0, 36.0)));
         let bsz = vec2(40.0, 36.0) * as_;
         let liked = p.favs.has(&t.path);
         let r1 = Rect::from_center_size(pos2(ar.center().x - 58.0 * as_, ar.center().y), bsz);
@@ -331,32 +334,32 @@ impl NowPage {
         }
 
         // ---------- Cột phải: tên bài, tab, nội dung ----------
-        let rx0 = full.left() + left_w + full.width() * 0.005;
-        let rx1 = full.right() - 52.0;
-        let top = full.top() + 42.0 * sc;
+        let rx0n = full.left() + left_w + full.width() * 0.005;
+        let (tx0, rx0, rx1, top) = if phone { (cover.right() + 14.0, full.left() + 12.0, full.right() - 12.0, cover.top() + (side - 84.0).max(0.0) * 0.5) } else { (rx0n, rx0n, full.right() - 52.0, full.top() + 42.0 * sc) };
+        let (tfs, afs, bfs) = if phone { (24.0_f32, 17.0_f32, 14.0_f32) } else { (60.0 * sc.max(0.75), 26.0, 18.0) };
         // 3 dòng đầu cột phải (tên bài / nghệ sĩ / album · năm) là 3 khối riêng, dời và đổi cỡ được ở Tùy chỉnh giao diện.
         // v0.6.14: tên bài / nghệ sĩ / album · năm là 3 khu chữ RIÊNG (cỡ + độ đậm): f.fsntitle, f.fsnartist, f.fsnalbum
         let zt = |k: &str| crate::ui::common::theme::set_zone(fsb, nu.layout.get(k));
-        let hw = (rx1 - rx0).max(60.0);
+        let hw = (rx1 - tx0).max(60.0);
         zt("f.fsntitle");
-        let th = ui.painter().layout_no_wrap("Ag".into(), bold(60.0 * sc.max(0.75)), pal.text).size().y;
+        let th = ui.painter().layout_no_wrap("Ag".into(), bold(tfs), pal.text).size().y;
         zt("f.fsnartist");
-        let ah = ui.painter().layout_no_wrap("Ag".into(), semi(26.0), pal.text).size().y.max(24.0);
+        let ah = ui.painter().layout_no_wrap("Ag".into(), semi(afs), pal.text).size().y.max(afs - 2.0);
         zt("f.fsnalbum");
-        let bh = ui.painter().layout_no_wrap("Ag".into(), crate::ui::common::theme::plain(18.0), pal.text).size().y.max(20.0);
-        let (tr, ts) = self.fr.xf_wh(nu, "n.title", "f.ntitle", "Tên bài hát", Rect::from_min_size(pos2(rx0, top), vec2(hw, th)));
-        let (ar2, as2) = self.fr.xf_wh(nu, "n.artist", "f.nartist", "Tên nghệ sĩ", Rect::from_min_size(pos2(rx0, top + th + 8.0), vec2(hw, ah)));
-        let (br2, bs2) = self.fr.xf_wh(nu, "n.album", "f.nalbum", "Album và năm", Rect::from_min_size(pos2(rx0, top + th + 8.0 + ah + 3.0), vec2(hw, bh)));
+        let bh = ui.painter().layout_no_wrap("Ag".into(), crate::ui::common::theme::plain(bfs), pal.text).size().y.max(bfs + 2.0);
+        let (tr, ts) = self.fr.xf_wh(nu, "n.title", "f.ntitle", "Tên bài hát", Rect::from_min_size(pos2(tx0, top), vec2(hw, th)));
+        let (ar2, as2) = self.fr.xf_wh(nu, "n.artist", "f.nartist", "Tên nghệ sĩ", Rect::from_min_size(pos2(tx0, top + th + 8.0), vec2(hw, ah)));
+        let (br2, bs2) = self.fr.xf_wh(nu, "n.album", "f.nalbum", "Album và năm", Rect::from_min_size(pos2(tx0, top + th + 8.0 + ah + 3.0), vec2(hw, bh)));
         ui.scope_builder(UiBuilder::new().max_rect(tr), |ui| {
             zt("f.fsntitle");
-            ui.add(egui::Label::new(RichText::new(t.title.as_str()).font(bold(60.0 * sc.max(0.75) * ts)).color(pal.text)).truncate()); // 0.0.37: tên bài đúng màu chữ chính
+            ui.add(egui::Label::new(RichText::new(t.title.as_str()).font(bold(tfs * ts)).color(pal.text)).truncate()); // 0.0.37: tên bài đúng màu chữ chính
         });
         ui.scope_builder(UiBuilder::new().max_rect(ar2), |ui| {
             zt("f.fsnartist");
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 let parts = split_artists(&t.artist);
-                let fa = semi(26.0 * as2);
+                let fa = semi(afs * as2);
                 if parts.is_empty() { ui.label(RichText::new(t.artist.as_str()).font(fa.clone()).color(pal.text.gamma_multiply(0.86))); }
                 for (k, a) in parts.iter().enumerate() {
                     if k > 0 { ui.label(RichText::new(", ").font(fa.clone()).color(pal.text.gamma_multiply(0.86))); }
@@ -368,7 +371,7 @@ impl NowPage {
             zt("f.fsnalbum");
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                let f = crate::ui::common::theme::plain(18.0 * bs2);
+                let f = crate::ui::common::theme::plain(bfs * bs2);
                 if !t.album.is_empty() && link(ui, &t.album, f.clone(), pal.dim, pal.text, &format!("Xem tất cả bài hát trong album {}", t.album)) { meta_go = Some((1, t.album.clone())); }
                 if t.year > 0 {
                     if !t.album.is_empty() { ui.label(RichText::new(" · ").font(f.clone()).color(pal.dim)); }
@@ -379,10 +382,11 @@ impl NowPage {
         });
         crate::ui::common::theme::set_zone(fsb, nu.layout.get("f.fsntab"));
         // Hàng tab (gạch chân tab đang chọn) + công cụ lời bên phải.
-        let ty = top + 150.0 * sc.max(0.8) + 18.0;
+        let ty = if phone { by + 46.0 } else { top + 150.0 * sc.max(0.8) + 18.0 };
         let trow = Rect::from_min_max(pos2(rx0, ty), pos2(rx1, ty + 40.0));
         let mut x = rx0 + 14.0;
         let labels: [(&str, &str); 4] = [("Lời bài hát", "Xem lời bài hát chạy theo nhạc"), ("Tiếp theo", "Xem các bài sắp phát"), ("Thông tin", "Thông tin chất lượng bài: Lossless thật hay giả, cutoff, dải động, phổ đồ, đường cong phổ, phân bổ bit"), ("Sửa lời", "Sửa hoặc thêm lời cho bài này (lưu thành file .lrc cùng tên cạnh file nhạc, không đụng file nhạc)")];
+        let labels = &labels[..if phone { 3 } else { 4 }]; // điện thoại: bỏ tab Sửa lời
         // v0.6.2: cửa sổ hẹp thì 4 tab KHÔNG đè lên công cụ lời: thu khe giữa các tab (34 -> 12 px), còn chật thì bớt công cụ (mức 1: bỏ "− giây +"; mức 2: chỉ giữ Toàn màn hình).
         let sum_w: f32 = labels.iter().map(|(lb, _)| ui.painter().layout_no_wrap((*lb).to_string(), crate::ui::common::theme::plain(18.0), pal.dim).size().x).sum();
         let off_w = ui.painter().layout_no_wrap(format!("{:.1} giây", off), crate::ui::common::theme::plain(17.0), pal.dim).size().x;

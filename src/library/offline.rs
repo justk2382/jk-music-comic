@@ -3,7 +3,8 @@
 use super::gdrive::Item;
 use std::{collections::HashMap, fs, io::Write, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}, Mutex, OnceLock}, time::Duration};
 
-const CHUNK: u64 = 1024 * 1024;
+const CHUNK: u64 = 2 * 1024 * 1024;
+const PAR: u64 = 6; // v1.2.4: tải 6 đoạn song song (Drive giới hạn tốc độ mỗi kết nối, nhiều kết nối thì nhanh hơn nhiều)
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static TOTAL: AtomicU64 = AtomicU64::new(0);   // số bài cần có trong máy
 static DONE: AtomicU64 = AtomicU64::new(0);    // số bài đã có trong máy
@@ -110,11 +111,19 @@ fn download(id: &str, part: &PathBuf, size: u64) -> Result<(), String> {
     let mut f = fs::OpenOptions::new().create(true).append(true).open(part).map_err(|e| format!("Không ghi được file: {e}"))?;
     while have < size {
         while super::gdrive::idle_secs() < 8 { std::thread::sleep(Duration::from_secs(2)); } // đang nghe trực tuyến: nhường mạng
-        let n = CHUNK.min(size - have);
-        let Some(b) = super::gdrive::fetch_range(id, have, n) else { return Err(format!("Tải lỗi, sẽ thử lại. {}", super::gdrive::last_err())) };
-        f.write_all(&b).map_err(|e| if e.raw_os_error() == Some(28) { "Bộ nhớ điện thoại đầy, dừng lưu nhạc.".to_string() } else { format!("Không ghi được file: {e}") })?;
-        have += b.len() as u64;
-        B_DONE.fetch_add(b.len() as u64, Relaxed);
+        let mut jobs: Vec<(u64, u64)> = Vec::new();
+        let mut off = have;
+        while (jobs.len() as u64) < PAR && off < size { let n = CHUNK.min(size - off); jobs.push((off, n)); off += n; }
+        let res: Vec<Option<Vec<u8>>> = std::thread::scope(|sc| {
+            let hs: Vec<_> = jobs.iter().map(|&(o, n)| sc.spawn(move || super::gdrive::fetch_range(id, o, n))).collect();
+            hs.into_iter().map(|h| h.join().ok().flatten()).collect()
+        });
+        for (&(_, n), r) in jobs.iter().zip(res) { // ghi theo thứ tự; đoạn nào lỗi thì dừng ở đó, lần thử sau tiếp tục từ chỗ đã ghi
+            let Some(b) = r.filter(|b| b.len() as u64 == n) else { return Err(format!("Tải lỗi, sẽ thử lại. {}", super::gdrive::last_err())) };
+            f.write_all(&b).map_err(|e| if e.raw_os_error() == Some(28) { "Bộ nhớ điện thoại đầy, dừng lưu nhạc.".to_string() } else { format!("Không ghi được file: {e}") })?;
+            have += n;
+            B_DONE.fetch_add(n, Relaxed);
+        }
     }
     f.flush().map_err(|e| e.to_string())?;
     Ok(())
