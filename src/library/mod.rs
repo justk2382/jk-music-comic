@@ -8,6 +8,7 @@ pub mod favs;
 pub mod gdrive;
 pub mod lyrics;
 pub mod musiccat;
+pub mod offline;
 pub mod lrclib;
 pub mod playlists;
 pub mod scan;

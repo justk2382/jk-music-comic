@@ -357,3 +357,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - SAI LẦM đã nhận: v1.1.18 / v1.1.20 bảo người dùng xem số liệu Drive ở "Cài đặt, Thư viện nhạc", nhưng ĐIỆN THOẠI KHÔNG CÓ Cài đặt (menu Cấu hình chỉ có trên thanh tab PC). Mọi hướng dẫn thao tác trên điện thoại PHẢI đối chiếu code giao diện điện thoại trước khi viết, không đoán. Số liệu Drive nay hiện ở dòng nhỏ phía trên tiêu đề cột của danh sách Bài hát (Android).
 - Android: nối tai nghe Bluetooth làm luồng âm thanh đứng (vị trí kẹt 0:00): engine.rs có bộ canh: đang phát mà vị trí đứng yên quá 4 giây và KHÔNG phải đang chờ tải đoạn nhạc (`gdrive::busy()`) thì mở lại luồng ra rồi phát tiếp đúng vị trí. Nguyên nhân gốc (cpal / oboe báo lỗi thiết bị): Chưa xác minh.
 - Danh sách bài hát khi hàng hẹp (< 520, điện thoại): bìa 46 sát lề trái (lề 4), tên bài dòng trên, ca sĩ dòng dưới, bỏ cột Album; tiêu đề cột TÊN BÀI / CA SĨ đặt cạnh nhau (bấm để xếp). Code: lib_views.rs `SongCols`.
+
+## B40. Nhạc lưu về máy điện thoại, lưới Nghệ sĩ 3 cột (2026-12-10, v1.2.1, người dùng yêu cầu)
+- Người dùng chọn lưu thoải mái dung lượng (~9 GB). Android tự chép toàn bộ nhạc Drive về bộ nhớ app (`src/library/offline.rs`), đồng bộ mỗi lần quét: bài mới tải thêm, bài bị xóa / đổi trên Drive thì xóa / tải lại. Bài đã lưu phát từ máy (tua tức thì); bài chưa lưu vẫn nghe trực tuyến. Chỉ Android; PC không tải. Không có tùy chọn Wi-Fi (chưa làm, phải ghi rõ khi báo cáo).
+- Lưới Nghệ sĩ: màn hẹp (< 560) luôn 3 nghệ sĩ / hàng; PC giữ lưới tự chia cột.

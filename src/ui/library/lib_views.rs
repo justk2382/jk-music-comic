@@ -350,6 +350,8 @@ impl LibPage {
         ui.add_space(4.0);
         if cfg!(target_os = "android") { // v1.2.0: số liệu tải Drive (điện thoại không có Cài đặt) để đo tốc độ mạng
             let g = crate::library::gdrive::stats();
+            let o = crate::library::offline::status(); // v1.2.1: tiến độ lưu nhạc về máy
+            if !o.is_empty() { ui.label(egui::RichText::new(o).size(10.0).color(pal.dim)); if crate::library::offline::active() { ui.ctx().request_repaint_after(std::time::Duration::from_secs(3)); } }
             if !g.is_empty() { ui.label(egui::RichText::new(g).size(10.0).color(pal.dim)); ui.ctx().request_repaint_after(std::time::Duration::from_secs(2)); }
         }
         self.song_head(ui, pal, &cols);

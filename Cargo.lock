@@ -2006,7 +2006,7 @@ dependencies = [
 
 [[package]]
 name = "justk-rs"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "android-activity",
  "crossbeam-channel",
@@ -2017,6 +2017,7 @@ dependencies = [
  "glutin",
  "glutin-winit",
  "image",
+ "jni 0.21.1",
  "lofty",
  "lru",
  "reqwest",

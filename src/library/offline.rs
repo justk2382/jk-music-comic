@@ -1,0 +1,112 @@
+//! Thuộc: Thư viện nhạc Google Drive (chỉ Android). Làm: chép nhạc từ Drive về bộ nhớ điện thoại chạy nền (tiếp tục được nếu bị ngắt), mỗi lần quét Drive thì đồng bộ (bài mới tải thêm, bài bị xóa trên Drive xóa khỏi máy, bài đổi file tải lại), cho biết bài nào đã có trong máy và dòng trạng thái. Không làm: liệt kê Drive / tải từng đoạn (gdrive.rs), phát (audio/), giao diện.
+//! File lưu ở `<data>/offline/<id>~<dung lượng>~<ngày sửa>.<đuôi>`; đang tải dở là đuôi `.part`.
+use super::gdrive::Item;
+use std::{collections::HashMap, fs, io::Write, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}, Mutex, OnceLock}, time::Duration};
+
+const CHUNK: u64 = 1024 * 1024;
+static RUNNING: AtomicBool = AtomicBool::new(false);
+static TOTAL: AtomicU64 = AtomicU64::new(0);   // số bài cần có trong máy
+static DONE: AtomicU64 = AtomicU64::new(0);    // số bài đã có trong máy
+static B_TOTAL: AtomicU64 = AtomicU64::new(0); // byte cần có
+static B_DONE: AtomicU64 = AtomicU64::new(0);  // byte đã có
+static ERR: Mutex<String> = Mutex::new(String::new());
+static MAP: OnceLock<Mutex<HashMap<String, PathBuf>>> = OnceLock::new();
+
+fn dir() -> PathBuf { crate::core::paths::data_dir().join("offline") }
+fn set_err(s: &str) { if let Ok(mut g) = ERR.lock() { *g = s.to_string(); } }
+fn map() -> &'static Mutex<HashMap<String, PathBuf>> {
+    MAP.get_or_init(|| {
+        let mut m = HashMap::new();
+        if let Ok(rd) = fs::read_dir(dir()) {
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.extension().map_or(true, |x| x == "part") { continue; }
+                if let Some(id) = p.file_stem().and_then(|s| s.to_str()).and_then(|s| s.split('~').next()) { m.insert(id.to_string(), p.clone()); }
+            }
+        }
+        Mutex::new(m)
+    })
+}
+
+/// File đã chép về máy của bài Drive `id` (None nếu chưa có).
+pub fn local(id: &str) -> Option<PathBuf> {
+    if !cfg!(target_os = "android") { return None; }
+    map().lock().ok()?.get(id).cloned().filter(|p| p.exists())
+}
+
+/// Đang chép nhạc về máy (để giao diện cập nhật dòng trạng thái).
+pub fn active() -> bool { RUNNING.load(Relaxed) }
+
+/// Dòng trạng thái cho danh sách Bài hát (rỗng khi không dùng Drive / chưa có gì).
+pub fn status() -> String {
+    let (t, d) = (TOTAL.load(Relaxed), DONE.load(Relaxed));
+    if t == 0 { return String::new(); }
+    let gb = |b: u64| b as f64 / 1e9;
+    let e = ERR.lock().map(|g| g.clone()).unwrap_or_default();
+    if !e.is_empty() { return format!("Lưu về máy: {d}/{t} bài ({:.1}/{:.1} GB). {e}", gb(B_DONE.load(Relaxed)), gb(B_TOTAL.load(Relaxed))); }
+    if d >= t { return format!("Đã lưu đủ {t} bài về máy ({:.1} GB), nghe không cần mạng", gb(B_DONE.load(Relaxed))); }
+    format!("Đang lưu nhạc về máy: {d}/{t} bài ({:.1}/{:.1} GB)", gb(B_DONE.load(Relaxed)), gb(B_TOTAL.load(Relaxed)))
+}
+
+fn ext_of(name: &str) -> String { name.rsplit('.').next().unwrap_or("mp3").to_lowercase() }
+fn fname(it: &Item) -> String { format!("{}~{}~{}.{}", it.id, it.size, it.mtime, ext_of(&it.name)) }
+
+/// Gọi sau mỗi lần liệt kê Drive thành công. Chạy nền, mỗi lúc chỉ một luồng. Chỉ Android.
+pub fn sync(items: &[Item]) {
+    if !cfg!(target_os = "android") || items.is_empty() || RUNNING.swap(true, Relaxed) { return; }
+    let want: Vec<(String, String, u64)> = items.iter().filter(|i| i.size > 0).map(|i| (i.id.clone(), fname(i), i.size)).collect();
+    std::thread::spawn(move || { run(want); RUNNING.store(false, Relaxed); });
+}
+
+fn run(want: Vec<(String, String, u64)>) {
+    crate::platform::shell::low_priority();
+    let d = dir();
+    if fs::create_dir_all(&d).is_err() { set_err("Không tạo được thư mục lưu nhạc."); return; }
+    set_err("");
+    let names: std::collections::HashSet<&str> = want.iter().map(|w| w.1.as_str()).collect();
+    // Xóa bài đã bị xóa / đã đổi file trên Drive (và file tải dở không còn cần).
+    if let Ok(rd) = fs::read_dir(&d) {
+        for e in rd.flatten() {
+            let p = e.path();
+            let n = p.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+            let base = n.strip_suffix(".part").unwrap_or(&n);
+            if !names.contains(base) { let _ = fs::remove_file(&p); if let Some(id) = n.split('~').next() { if let Ok(mut m) = map().lock() { if m.get(id) == Some(&p) { m.remove(id); } } } }
+        }
+    }
+    TOTAL.store(want.len() as u64, Relaxed);
+    B_TOTAL.store(want.iter().map(|w| w.2).sum(), Relaxed);
+    let (mut done, mut bytes) = (0u64, 0u64);
+    for (id, f, size) in &want { if d.join(f).exists() { done += 1; bytes += size; if let Ok(mut m) = map().lock() { m.insert(id.clone(), d.join(f)); } } }
+    DONE.store(done, Relaxed); B_DONE.store(bytes, Relaxed);
+    for (id, f, size) in &want {
+        let fin = d.join(f);
+        if fin.exists() { continue; }
+        let part = d.join(format!("{f}.part"));
+        let mut ok = false;
+        for _try in 0..3 {
+            match download(id, &part, *size) { Ok(()) => { ok = true; break } Err(m) => { set_err(&m); if m.contains("đầy") { return; } std::thread::sleep(Duration::from_secs(20)); } }
+        }
+        if !ok { continue; } // bài này lỗi: bỏ qua, vẫn nghe trực tuyến; lần mở app sau thử lại
+        if fs::rename(&part, &fin).is_err() { continue; }
+        set_err("");
+        if let Ok(mut m) = map().lock() { m.insert(id.clone(), fin); }
+        DONE.fetch_add(1, Relaxed);
+    }
+}
+
+/// Tải file về `part` từng đoạn 1 MB, tiếp tục từ chỗ đã có. Tạm nghỉ khi app đang nghe nhạc trực tuyến để không giành mạng.
+fn download(id: &str, part: &PathBuf, size: u64) -> Result<(), String> {
+    let mut have = fs::metadata(part).map(|m| m.len()).unwrap_or(0);
+    if have > size { let _ = fs::remove_file(part); have = 0; }
+    let mut f = fs::OpenOptions::new().create(true).append(true).open(part).map_err(|e| format!("Không ghi được file: {e}"))?;
+    while have < size {
+        while super::gdrive::idle_secs() < 8 { std::thread::sleep(Duration::from_secs(2)); } // đang nghe trực tuyến: nhường mạng
+        let n = CHUNK.min(size - have);
+        let Some(b) = super::gdrive::fetch_range(id, have, n) else { return Err(format!("Tải lỗi, sẽ thử lại. {}", super::gdrive::last_err())) };
+        f.write_all(&b).map_err(|e| if e.raw_os_error() == Some(28) { "Bộ nhớ điện thoại đầy, dừng lưu nhạc.".to_string() } else { format!("Không ghi được file: {e}") })?;
+        have += b.len() as u64;
+        B_DONE.fetch_add(b.len() as u64, Relaxed);
+    }
+    f.flush().map_err(|e| e.to_string())?;
+    Ok(())
+}

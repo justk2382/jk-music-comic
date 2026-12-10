@@ -185,3 +185,5 @@ Quy ước (QUY_TAC B5): mỗi file một chức năng, header "Thuộc / Làm /
 - (v0.8.59) `src/library/gdrive.rs`: Thuộc Thư viện nhạc. Liệt kê thư mục Drive (Drive API v3), mở bài nhạc như nguồn đọc-tua được qua HTTP Range (`open_media`). scan.rs / audio/engine.rs / symsrc.rs / cover.rs / lyrics.rs mở file qua `open_media`, nên file máy và bài `gd://` dùng chung đường giải mã.
 
 - (v1.1.12) `Acts` của tabbar.rs còn `toggle_max`, `quick` (bỏ `slots`); `tabbar::show` bỏ tham số `mini`; `playbar::show` thêm tham số `mini: &mut bool`. top_menus.rs (menu Cấu hình) giờ mở từ Cài đặt thay vì thanh tab.
+
+- (v1.2.1) `src/library/offline.rs`: Thuộc Thư viện nhạc Drive (Android). Chép nhạc Drive về `<data>/offline/` chạy nền, đồng bộ sau mỗi lần quét (`scan.rs spawn_drive` -> `offline::sync`), `local(id)` cho `gdrive::open_media` phát từ máy, `status()` hiện ở danh sách Bài hát. Tải đoạn dùng `gdrive::fetch_range`.

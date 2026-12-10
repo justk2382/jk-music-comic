@@ -84,6 +84,7 @@ fn spawn_drive(fid: String, ctx: egui::Context, known: Vec<Track>) -> Receiver<S
             Ok(v) => v,
             Err(_) => { let _ = tx.send(if first { ScanMsg::Done } else { ScanMsg::Full(Vec::new(), false) }); ctx.request_repaint(); return; } // lỗi: giữ danh sách đang có, lý do hiện ở Cài đặt
         };
+        super::offline::sync(&items); // v1.2.1: chép nhạc về máy (Android), chạy nền
         let (mut out, mut batch, mut changed) = (Vec::<Track>::new(), Vec::<Track>::new(), false);
         for it in items {
             let p = super::gdrive::track_path(&it);

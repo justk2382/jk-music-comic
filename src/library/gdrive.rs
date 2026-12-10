@@ -109,6 +109,21 @@ fn why(r: reqwest::blocking::Response) -> (String, bool) {
     (format!("Drive mã {st}: {} {}", if reason.is_empty() { "(không rõ lý do)" } else { &reason }, msg).trim().to_string(), rate)
 }
 
+fn urls_of(id: &str, k: &str) -> Vec<String> { vec![format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}"), format!("https://drive.usercontent.google.com/download?id={id}&export=download&confirm=t"), format!("https://drive.google.com/uc?export=download&confirm=t&id={id}")] }
+/// v1.2.1: tải một đoạn [start, start+n) của file Drive để chép về máy (offline.rs).
+pub fn fetch_range(id: &str, start: u64, n: u64) -> Option<Vec<u8>> {
+    let urls = urls_of(id, &key());
+    let (d, u) = fetch(&cli(), &urls, GOOD.load(std::sync::atomic::Ordering::Relaxed), start, n)?;
+    GOOD.store(u, std::sync::atomic::Ordering::Relaxed);
+    Some(d)
+}
+static LAST_STREAM: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// v1.2.1: số giây từ lần nghe trực tuyến tải đoạn nhạc gần nhất (offline.rs nghỉ tải khi < 8 giây).
+pub fn idle_secs() -> u64 {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+    now.saturating_sub(LAST_STREAM.load(std::sync::atomic::Ordering::Relaxed)) / 1000
+}
+
 static REQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static MILLIS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -182,7 +197,7 @@ impl HttpRange {
             len = v["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
         }
         if len == 0 { return Err(bad("Drive: không biết dung lượng file")); }
-        let urls = vec![format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}"), format!("https://drive.usercontent.google.com/download?id={id}&export=download&confirm=t"), format!("https://drive.google.com/uc?export=download&confirm=t&id={id}")];
+        let urls = urls_of(id, &k);
         let mut s = Self { cache: Vec::new(), tails: Vec::new(), c, urls, ui: GOOD.load(std::sync::atomic::Ordering::Relaxed), skip: 0, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 512 * 1024 }, pre: !scan, ahead: Vec::new() };
         if !scan && mp3 {
             if let Some((h, ui)) = fetch(&s.c, &s.urls, 0, 0, 10.min(len)) {
@@ -209,6 +224,7 @@ impl HttpRange {
 
     fn load(&mut self, at: u64) -> io::Result<()> {
         LOADING.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        LAST_STREAM.store(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64), std::sync::atomic::Ordering::Relaxed);
         let r = self.load_inner(at);
         LOADING.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
         r
@@ -267,6 +283,7 @@ fn take_warm(id: &str) -> Option<Vec<(u64, Vec<u8>)>> {
 /// v1.1.20: tải sẵn đầu bài kế (vài MB đầu + phần cuối nếu là M4A) khi bài hiện tại đang phát, để chuyển bài gần như tức thì. Không làm gì với file trên máy. Giữ tối đa 2 bài.
 pub fn warm(p: &Path) {
     let Some(id) = file_id(p) else { return };
+    if super::offline::local(&id).is_some() { return; } // đã có trong máy: không cần tải sẵn
     {
         let Ok(mut w) = WARM.lock() else { return };
         if w.iter().any(|(k, _)| *k == id) { return; }
@@ -311,14 +328,16 @@ impl MediaSource for HttpRange {
 
 /// Mở bài nhạc: file trên máy hoặc bài Drive (`gd://`). `scan` = true: đoạn nhỏ, không tải trước (đọc tag / bìa); false: để phát.
 pub fn open_media(p: &Path, scan: bool) -> io::Result<Box<dyn MediaSource>> {
-    if let Some(id) = file_id(p) { return HttpRange::open(&id, scan, &name_of(p), is_mp3(p), None).map(|r| Box::new(r) as Box<dyn MediaSource>); }
+    if let Some(id) = file_id(p) {
+        if let Some(lp) = super::offline::local(&id) { if let Ok(f) = std::fs::File::open(&lp) { return Ok(Box::new(f) as Box<dyn MediaSource>); } } // v1.2.1: bài đã lưu về máy: phát từ máy
+        return HttpRange::open(&id, scan, &name_of(p), is_mp3(p), None).map(|r| Box::new(r) as Box<dyn MediaSource>); }
     std::fs::File::open(p).map(|f| Box::new(f) as Box<dyn MediaSource>)
 }
 
 fn name_of(p: &Path) -> String { p.to_str().and_then(|s| s.strip_prefix("gd://")).and_then(|s| s.split_once('/')).map_or(String::new(), |x| x.1.to_string()) }
 fn is_mp3(p: &Path) -> bool { p.extension().and_then(|e| e.to_str()).map_or(false, |e| e.eq_ignore_ascii_case("mp3")) }
 /// v1.1.17: bài MP3 trên Drive tua bằng cách mở lại từ vị trí byte ước tính (không giải mã từ đầu, không tải từ đầu).
-pub fn fast_seek(p: &Path) -> bool { is_gd(p) && is_mp3(p) }
+pub fn fast_seek(p: &Path) -> bool { is_gd(p) && is_mp3(p) && file_id(p).map_or(true, |id| super::offline::local(&id).is_none()) } // bài đã lưu về máy thì tua bình thường
 /// Mở bài MP3 Drive bắt đầu từ giây `secs` (ước tính theo tỉ lệ dung lượng; cần biết thời lượng từ danh mục). Lỗi thì người gọi dùng cách cũ.
 pub fn open_media_seek(p: &Path, secs: f32) -> io::Result<Box<dyn MediaSource>> {
     let (id, d) = (file_id(p).ok_or_else(|| io::Error::new(io::ErrorKind::Other, "không phải bài Drive"))?, super::musiccat::dur_of(p));
