@@ -3,8 +3,6 @@
 use super::gdrive::Item;
 use std::{collections::HashMap, fs, io::Write, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}, Mutex, OnceLock}, time::Duration};
 
-const CHUNK: u64 = 2 * 1024 * 1024;
-const PAR: u64 = 6; // v1.2.10: 10 luồng hay bị "error sending request", giảm về 6; // v1.2.5: 10 đoạn song song (v1.2.4: 6) (Drive giới hạn tốc độ mỗi kết nối, nhiều kết nối thì nhanh hơn nhiều)
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static TOTAL: AtomicU64 = AtomicU64::new(0);   // số bài cần có trong máy
 static DONE: AtomicU64 = AtomicU64::new(0);    // số bài đã có trong máy
@@ -98,13 +96,19 @@ fn run(want: Vec<(String, String, u64)>) {
     B0.store(bytes, Relaxed); if let Ok(mut g) = T0.lock() { *g = Some(std::time::Instant::now()); }
     for pass in 0..3 { // v1.2.9: bài lỗi được thử lại thêm 2 vòng cuối danh sách (mạng chập chờn khi tắt màn hình)
     if pass > 0 { std::thread::sleep(Duration::from_secs(60)); }
-    for (id, f, size) in &want {
+    let mut left: Vec<usize> = (0..want.len()).filter(|&i| !d.join(&want[i].1).exists()).collect();
+    while !left.is_empty() {
+        // v1.2.14: bài đang nghe trực tuyến mà chưa lưu thì tải nó TRƯỚC (tua mượt sớm nhất)
+        let pid = super::gdrive::playing_id();
+        let k = left.iter().position(|&i| want[i].0 == pid).unwrap_or(0);
+        let i = left.remove(k);
+        let (id, f, size) = &want[i];
         let fin = d.join(f);
         if fin.exists() { continue; }
         let part = d.join(format!("{f}.part"));
         let mut ok = false;
         for k in 0..8u64 { // v1.2.9: 8 lần, chờ tăng dần 10 giây -> 2 phút
-            match download(id, &part, *size) { Ok(()) => { ok = true; break } Err(m) => { set_err(&m); if m.contains("đầy") { return; } std::thread::sleep(Duration::from_secs((10 * (k + 1)).min(120))); } }
+            match download(id, &part, *size) { Ok(()) => { ok = true; break } Err(m) => { set_err(&m); if m.contains("đầy") { return; } std::thread::sleep(Duration::from_secs((5 * (k + 1)).min(60))); } }
         }
         if !ok { continue; } // bài này lỗi: bỏ qua, vẫn nghe trực tuyến; lần mở app sau thử lại
         if fs::rename(&part, &fin).is_err() { continue; }
@@ -115,33 +119,18 @@ fn run(want: Vec<(String, String, u64)>) {
     }
 }
 
-/// Tải file về `part` từng đoạn 1 MB, tiếp tục từ chỗ đã có. Tạm nghỉ khi app đang nghe nhạc trực tuyến để không giành mạng.
+/// v1.2.14: tải file về `part` LIỀN MỘT MẠCH (một kết nối như trình duyệt; bản cũ tải từng đoạn 2 MB nên chậm và hay đứt), đứt thì lần thử sau tải tiếp từ chỗ đã có. Bài đang nghe thì không nhường mạng.
 fn download(id: &str, part: &PathBuf, size: u64) -> Result<(), String> {
     let mut have = fs::metadata(part).map(|m| m.len()).unwrap_or(0);
     if have > size { let _ = fs::remove_file(part); have = 0; }
-    let mut f = fs::OpenOptions::new().create(true).append(true).open(part).map_err(|e| format!("Không ghi được file: {e}"))?;
-    while have < size {
-        while super::gdrive::idle_secs() < 8 { std::thread::sleep(Duration::from_secs(2)); } // đang nghe trực tuyến: nhường mạng
-        let mut jobs: Vec<(u64, u64)> = Vec::new();
-        let mut off = have;
-        while (jobs.len() as u64) < PAR && off < size { let n = CHUNK.min(size - off); jobs.push((off, n)); off += n; }
-        let res: Vec<Option<Vec<u8>>> = std::thread::scope(|sc| {
-            let hs: Vec<_> = jobs.iter().map(|&(o, n)| sc.spawn(move || super::gdrive::fetch_range(id, o, n))).collect();
-            hs.into_iter().map(|h| h.join().ok().flatten()).collect()
-        });
-        for (&(_, n), r) in jobs.iter().zip(res) { // ghi theo thứ tự; đoạn nào lỗi thì dừng ở đó, lần thử sau tiếp tục từ chỗ đã ghi
-            let mut r = r.filter(|b| b.len() as u64 == n);
-            for k in 0..5u64 { // v1.2.9: đoạn lỗi tải lại riêng từng đoạn (không bỏ cả lượt 10 đoạn)
-                if r.is_some() { break; }
-                std::thread::sleep(Duration::from_secs(2 + 3 * k));
-                r = super::gdrive::fetch_range(id, have, n).filter(|b| b.len() as u64 == n);
-            }
-            let Some(b) = r else { return Err(format!("Tải lỗi, sẽ thử lại. {}", super::gdrive::last_err())) };
-            f.write_all(&b).map_err(|e| if e.raw_os_error() == Some(28) { "Bộ nhớ điện thoại đầy, dừng lưu nhạc.".to_string() } else { format!("Không ghi được file: {e}") })?;
-            have += n;
-            B_DONE.fetch_add(n, Relaxed);
-        }
-    }
-    f.flush().map_err(|e| e.to_string())?;
-    Ok(())
+    if have >= size { return Ok(()); }
+    if super::gdrive::playing_id() != id { while super::gdrive::idle_secs() < 8 { std::thread::sleep(Duration::from_secs(2)); } } // đang nghe bài KHÁC trực tuyến: nhường mạng
+    let f = fs::OpenOptions::new().create(true).append(true).open(part).map_err(|e| format!("Không ghi được file: {e}"))?;
+    let mut w = std::io::BufWriter::with_capacity(1 << 20, f);
+    let mut got = |n: u64| { B_DONE.fetch_add(n, Relaxed); };
+    let r = super::gdrive::stream_to(id, have, size, &mut w, &mut got);
+    w.flush().map_err(|e| e.to_string())?;
+    let now = fs::metadata(part).map(|m| m.len()).unwrap_or(0);
+    if now >= size { return Ok(()); }
+    Err(match r { Err(m) => format!("Tải lỗi, sẽ tải tiếp. {m}"), Ok(_) => "Tải bị ngắt giữa chừng, sẽ tải tiếp.".to_string() })
 }

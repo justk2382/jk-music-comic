@@ -322,7 +322,7 @@ impl App {
                 let sw: Option<(egui::Pos2, egui::Pos2)> = if rl { ctx.data_mut(|d| { let o: Option<egui::Pos2> = d.get_temp(ido); let e: Option<egui::Pos2> = d.get_temp(ide); d.remove_temp::<egui::Pos2>(ido); d.remove_temp::<egui::Pos2>(ide); o.zip(e) }) } else { None };
                 if let Some((o, e)) = sw {
                     let (dx, dy) = (e.x - o.x, e.y - o.y);
-                    if o.y > sr.top() + 110.0 && o.y < sr.bottom() - 190.0 && dx.abs() > 90.0 && dy.abs() < dx.abs() * 0.5 {
+                    if !(self.cfg.page == 1 && crate::ui::now::phone_now::in_cover(o)) && o.y > sr.top() + 110.0 && o.y < sr.bottom() - 190.0 && dx.abs() > 90.0 && dy.abs() < dx.abs() * 0.5 {
                         if dx < 0.0 && self.cfg.page < 4 { self.cfg.page += 1; } else if dx > 0.0 && self.cfg.page > 1 { self.cfg.page -= 1; }
                     }
                 }

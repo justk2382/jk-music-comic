@@ -2044,3 +2044,8 @@
 ## 2026-12-10 - v1.2.13 (lượt 265) - chỉ Android (gộp chung bản 1.2.12 chưa cài)
 - Người dùng: khe giữa nội dung trang và thanh phát quá to. Đã làm: app.rs khe dưới khung trang 14 -> 3 px, lề trên thanh phát 8 -> 3 px (tổng ~6 px).
 - Ảnh hưởng CPU / RAM: không đổi. Kiểm thử: CHƯA biên dịch.
+
+## 2026-12-10 - v1.2.14 (lượt 266) - chỉ Android (gộp 1.2.12 + 1.2.13 chưa cài)
+- Người dùng: tải nhạc về máy chậm / kém ổn hơn tải trực tiếp từ Drive; tua giật; muốn vuốt bìa đổi bài.
+- Đã làm: gdrive.rs `stream_to` (một kết nối liền mạch, thời gian chờ theo dung lượng), `playing_id`; offline.rs tải liền mạch + ưu tiên bài đang nghe; phone_now.rs vuốt bìa; app.rs không đổi trang khi vuốt trên bìa.
+- Ảnh hưởng CPU / RAM: ít hơn (1 luồng tải thay 6, bộ đệm 256 KB + 1 MB). Kiểm thử: CHƯA biên dịch. Tốc độ thật chưa đo (B36: đối chiếu dòng số liệu Drive).

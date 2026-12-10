@@ -1,9 +1,14 @@
-//! Thuộc: trang Đang phát - bản ĐIỆN THOẠI (Android, v1.2.12 theo ảnh mẫu người dùng). Làm: tiêu đề "Đang phát", bìa lớn giữa (hé bìa bài trước / kế hai bên), tên bài + nghệ sĩ, thanh tua, 5 nút điều khiển, nút Lời bài hát (bấm thì lời thay chỗ ảnh bìa). Không làm: bố cục PC (now_page.rs), vẽ lời có mốc (lyric_view.rs), phát nhạc (player.rs).
+//! Thuộc: trang Đang phát - bản ĐIỆN THOẠI (Android, v1.2.12 theo ảnh mẫu người dùng). Làm: tiêu đề "Đang phát", bìa lớn giữa (hé bìa bài trước / kế hai bên), tên bài + nghệ sĩ, thanh tua, 5 nút điều khiển, vuốt bìa trái / phải để đổi bài (v1.2.14), nút Lời bài hát (bấm thì lời thay chỗ ảnh bìa). Không làm: bố cục PC (now_page.rs), vẽ lời có mốc (lyric_view.rs), phát nhạc (player.rs).
 use super::lyric_view::LyView;
 use crate::library::{lyrics::Lyrics, thumbs::Thumbs};
 use crate::player::{Player, Repeat};
 use crate::ui::common::{icon::{paint, Icon}, text::ellipsize, theme::{bold, plain, semi, Palette}, tooltip::tip};
 use egui::{pos2, vec2, Align2, Color32, Rect, Response, RichText, ScrollArea, Sense, Stroke, TextureHandle, Ui, UiBuilder};
+
+static COVER: std::sync::Mutex<[f32; 4]> = std::sync::Mutex::new([0.0; 4]);
+/// v1.2.14: điểm chạm nằm trên ảnh bìa trang Đang phát (app.rs bỏ qua vuốt đổi trang để vuốt bìa = đổi bài).
+pub fn in_cover(p: egui::Pos2) -> bool { COVER.lock().map_or(false, |r| r[2] > r[0] && p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3]) }
+fn set_cover(r: Option<Rect>) { if let Ok(mut g) = COVER.lock() { *g = r.map_or([0.0; 4], |r| [r.left(), r.top(), r.right(), r.bottom()]); } }
 
 fn ibtn(ui: &mut Ui, c: egui::Pos2, ic: Icon, col: Color32, id: &str, isz: f32) -> Response {
     let r = Rect::from_center_size(c, vec2(48.0, 48.0));
@@ -27,6 +32,7 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, ful
     let bar_y = time_y - 14.0;
     let name_y = bar_y - 70.0;
     let mid = Rect::from_min_max(pos2(full.left() + 12.0, full.top() + 54.0), pos2(full.right() - 12.0, name_y - 12.0));
+    set_cover(None);
     if *show_ly {
         // Lời bài hát thay chỗ ảnh bìa
         ui.scope_builder(UiBuilder::new().max_rect(mid), |ui| match lyr {
@@ -59,6 +65,15 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, ful
             let resp = ui.interact(r.intersect(full), ui.id().with(("ph_peek", k)), Sense::click());
             if tip(resp, if k == 0 { "Phát bài trước" } else { "Phát bài kế" }).clicked() { if k == 0 { p.prev(); } else { p.next(); } }
         }
+        // v1.2.14: vuốt bìa sang trái = bài kế, sang phải = bài trước (bìa chạy theo ngón tay)
+        let dresp = ui.interact(cv, ui.id().with("ph_swipe"), Sense::drag());
+        set_cover(Some(cv));
+        let did = ui.id().with("ph_swipe_dx");
+        let mut dx: f32 = ui.data(|d| d.get_temp(did)).unwrap_or(0.0);
+        if dresp.dragged() { dx += dresp.drag_delta().x; }
+        if dresp.drag_stopped() { if dx < -70.0 { p.next(); } else if dx > 70.0 { p.prev(); } dx = 0.0; }
+        ui.data_mut(|d| d.insert_temp(did, dx));
+        let cv = cv.translate(vec2(dx.clamp(-side, side), 0.0));
         pt.add(egui::epaint::Shadow { offset: [0, 10], blur: 28, spread: 0, color: Color32::from_black_alpha(60) }.as_shape(cv, 14.0));
         match tex {
             Some(tx) => { ui.put(cv, egui::Image::new(egui::load::SizedTexture::new(tx.id(), tx.size_vec2())).fit_to_exact_size(cv.size()).corner_radius(14.0)); }

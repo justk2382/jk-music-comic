@@ -111,6 +111,38 @@ fn why(r: reqwest::blocking::Response) -> (String, bool) {
 
 fn urls_of(id: &str, k: &str) -> Vec<String> { vec![format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}"), format!("https://drive.usercontent.google.com/download?id={id}&export=download&confirm=t"), format!("https://drive.google.com/uc?export=download&confirm=t&id={id}")] }
 /// v1.2.1: tải một đoạn [start, start+n) của file Drive để chép về máy (offline.rs).
+/// v1.2.14: tải LIỀN MỘT MẠCH từ byte `start` tới hết file (một kết nối, như trình duyệt tải trực tiếp từ Drive), ghi dần vào `w`, mỗi khối gọi `got(n)`. Trả số byte đã ghi; đứt giữa chừng thì trả lỗi kèm số đã ghi để lần sau tải tiếp.
+pub fn stream_to(id: &str, start: u64, size: u64, w: &mut dyn std::io::Write, got: &mut dyn FnMut(u64)) -> Result<u64, String> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let urls = urls_of(id, &key());
+    let from = GOOD.load(Relaxed);
+    let c = Client::builder().connect_timeout(Duration::from_secs(20)).timeout(Duration::from_secs(120 + (size - start.min(size)) / 40_000)).build().map_err(|e| e.to_string())?;
+    let mut last = String::from("Drive: không tải được.");
+    for off in 0..urls.len() {
+        let ui = (from + off) % urls.len();
+        let r = match c.get(&urls[ui]).header("Range", format!("bytes={start}-")).header("Accept-Encoding", "identity").send() { Ok(r) => r, Err(e) => { last = format!("Drive: {}", e.without_url()); continue; } };
+        let st = r.status().as_u16();
+        if !(st == 206 || (st == 200 && start == 0)) { last = why(r).0; continue; }
+        let mut r = r;
+        let mut buf = vec![0u8; 256 * 1024];
+        let mut done = 0u64;
+        let t0 = std::time::Instant::now();
+        loop {
+            let n = match r.read(&mut buf) { Ok(0) => break, Ok(n) => n, Err(e) => { set_err(&format!("Drive: {e}")); return if done > 0 { Ok(done) } else { Err(format!("Drive: {e}")) }; } };
+            if start == 0 && done == 0 { if let Some(m) = bad_head(&buf[..n]) { last = m; break; } }
+            w.write_all(&buf[..n]).map_err(|e| if e.raw_os_error() == Some(28) { "Bộ nhớ điện thoại đầy, dừng lưu nhạc.".to_string() } else { format!("Không ghi được file: {e}") })?;
+            done += n as u64; got(n as u64);
+        }
+        if done > 0 { GOOD.store(ui, Relaxed); REQ.fetch_add(1, Relaxed); BYTES.fetch_add(done, Relaxed); MILLIS.fetch_add(t0.elapsed().as_millis() as u64, Relaxed); return Ok(done); }
+    }
+    set_err(&last);
+    Err(last)
+}
+
+static PLAYING: Mutex<String> = Mutex::new(String::new());
+/// v1.2.14: id bài Drive đang mở nghe trực tuyến (offline.rs tải bài này về máy TRƯỚC các bài khác).
+pub fn playing_id() -> String { PLAYING.lock().map(|g| g.clone()).unwrap_or_default() }
+
 pub fn fetch_range(id: &str, start: u64, n: u64) -> Option<Vec<u8>> {
     let urls = urls_of(id, &key());
     let (d, u) = fetch(&cli(), &urls, GOOD.load(std::sync::atomic::Ordering::Relaxed), start, n)?;
@@ -330,6 +362,7 @@ impl MediaSource for HttpRange {
 pub fn open_media(p: &Path, scan: bool) -> io::Result<Box<dyn MediaSource>> {
     if let Some(id) = file_id(p) {
         if let Some(lp) = super::offline::local(&id) { if let Ok(f) = std::fs::File::open(&lp) { return Ok(Box::new(f) as Box<dyn MediaSource>); } } // v1.2.1: bài đã lưu về máy: phát từ máy
+        if !scan { if let Ok(mut g) = PLAYING.lock() { *g = id.clone(); } } // v1.2.14
         return HttpRange::open(&id, scan, &name_of(p), is_mp3(p), None).map(|r| Box::new(r) as Box<dyn MediaSource>); }
     std::fs::File::open(p).map(|f| Box::new(f) as Box<dyn MediaSource>)
 }

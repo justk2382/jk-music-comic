@@ -364,3 +364,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 
 ## B41. Mọi yêu cầu hiện tại là cho Android (2026-12-10, người dùng nhắc)
 - Từ đầu tới giờ các yêu cầu giao diện người dùng gửi là cho ĐIỆN THOẠI (Android). Sửa giao diện chỉ áp dụng Android (`cfg!(target_os = "android")`), giữ nguyên PC, trừ khi người dùng nói rõ là PC.
+
+## B42. Lưu nhạc về máy: tải liền mạch, ưu tiên bài đang nghe; vuốt bìa đổi bài (2026-12-10, v1.2.14, người dùng yêu cầu)
+- Người dùng: tải chậm và kém ổn định hơn tải thẳng từ Drive; tua bài chưa lưu bị giật. offline.rs nay tải MỖI BÀI bằng MỘT kết nối liền mạch tới hết file (`gdrive::stream_to`, như trình duyệt), đứt thì tải tiếp từ chỗ đã có; bỏ cách chia đoạn 2 MB song song (B40 cũ). Bài đang nghe trực tuyến mà chưa lưu được tải TRƯỚC (`gdrive::playing_id`) và không nhường mạng. Tua mượt chỉ chắc chắn khi bài đã lưu về máy.
+- Android, trang Đang phát: vuốt ảnh bìa sang trái = bài kế, sang phải = bài trước; vuốt trên bìa không đổi trang (`phone_now::in_cover`).
