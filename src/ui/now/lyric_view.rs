@@ -115,7 +115,7 @@ impl LyView {
             m.add_triangle(0, 1, 2); m.add_triangle(0, 2, 3);
             painter.add(egui::Shape::mesh(m));
         };
-        if !crate::ui::common::theme::glass() {
+        if !crate::ui::common::theme::glass() && !cfg!(target_os = "android") { // v1.2.15: điện thoại lời chạy thẳng trên nền, không dải mờ
             band(area.top(), area.top() + h * 0.08, solid, clear);
             band(area.top() + h * 0.94, area.bottom(), clear, solid);
         }

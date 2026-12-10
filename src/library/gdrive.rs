@@ -139,6 +139,19 @@ pub fn stream_to(id: &str, start: u64, size: u64, w: &mut dyn std::io::Write, go
     Err(last)
 }
 
+/// v1.2.15: bìa NÉT cho trang Đang phát khi bài Drive chưa lưu về máy: tải phần đầu file (thẻ ID3 của MP3 / khối PICTURE của FLAC), không tải cả bài. M4A (bìa ở cuối file) và loại khác trả None.
+pub fn head_bytes(p: &Path) -> Option<Vec<u8>> {
+    let id = file_id(p)?;
+    if super::offline::local(&id).is_some() { return None; }
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    let n = match ext.as_str() {
+        "mp3" => { let h = fetch_range(&id, 0, 10)?; if h.len() < 10 || &h[0..3] != b"ID3" { return None; } 10 + (((h[6] as u64 & 0x7f) << 21) | ((h[7] as u64 & 0x7f) << 14) | ((h[8] as u64 & 0x7f) << 7) | (h[9] as u64 & 0x7f)) + 8192 }
+        "flac" => 3_000_000,
+        _ => return None,
+    };
+    fetch_range(&id, 0, n.min(12_000_000))
+}
+
 static PLAYING: Mutex<String> = Mutex::new(String::new());
 /// v1.2.14: id bài Drive đang mở nghe trực tuyến (offline.rs tải bài này về máy TRƯỚC các bài khác).
 pub fn playing_id() -> String { PLAYING.lock().map(|g| g.clone()).unwrap_or_default() }

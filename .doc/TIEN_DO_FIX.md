@@ -2049,3 +2049,8 @@
 - Người dùng: tải nhạc về máy chậm / kém ổn hơn tải trực tiếp từ Drive; tua giật; muốn vuốt bìa đổi bài.
 - Đã làm: gdrive.rs `stream_to` (một kết nối liền mạch, thời gian chờ theo dung lượng), `playing_id`; offline.rs tải liền mạch + ưu tiên bài đang nghe; phone_now.rs vuốt bìa; app.rs không đổi trang khi vuốt trên bìa.
 - Ảnh hưởng CPU / RAM: ít hơn (1 luồng tải thay 6, bộ đệm 256 KB + 1 MB). Kiểm thử: CHƯA biên dịch. Tốc độ thật chưa đo (B36: đối chiếu dòng số liệu Drive).
+
+## 2026-12-10 - v1.2.15 (lượt 267) - chỉ Android (gộp 1.2.12-1.2.14 chưa cài)
+- Người dùng: vuốt bìa phải như xoay địa cầu; bìa mờ; lời nằm trong khung xám; sửa tag có cập nhật không; trang Nghệ sĩ không có thông tin từ PC và bố cục chưa hợp điện thoại.
+- Đã làm: B43. Kiểm tra sửa tag: mở app / đè giữ làm mới = quét lại Drive + tải danh mục mới (scan.rs, musiccat::refresh): tag đổi được nếu PC đã gửi danh mục mới; bìa nhỏ trước đây KHÔNG làm lại (khóa chỉ theo đường dẫn) -> đã sửa (thumbs.rs).
+- Ảnh hưởng CPU / RAM: bìa 768 px ~2,4 MB RAM (một ảnh). Kiểm thử: CHƯA biên dịch.

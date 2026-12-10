@@ -8,7 +8,7 @@ use std::{collections::HashMap, path::Path, sync::{atomic::{AtomicBool, Ordering
 #[derive(Serialize, Deserialize, Clone)]
 pub struct E { pub n: String, pub s: u64, pub t: String, pub a: String, pub al: String, pub d: f32, pub y: u16, pub g: String, pub f: String, pub i: String, pub l: bool, pub c: i32 }
 #[derive(Serialize, Deserialize, Default)]
-struct Cat { #[serde(default)] e: Vec<E>, #[serde(default)] c: Vec<String>, #[serde(default)] p: HashMap<String, String> } // c: bìa JPEG 256 px mã base64; p (v1.2.3): ảnh nghệ sĩ JPEG 192 px, khóa = artist_store::photo_key
+struct Cat { #[serde(default)] e: Vec<E>, #[serde(default)] c: Vec<String>, #[serde(default)] p: HashMap<String, String>, #[serde(default)] i: HashMap<String, String> } // c: bìa JPEG 256 px mã base64; p (v1.2.3): ảnh nghệ sĩ JPEG 192 px, khóa = artist_store::photo_key
 
 static LOADED: Mutex<Option<(Cat, HashMap<String, usize>)>> = Mutex::new(None);
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -88,6 +88,9 @@ pub fn cover(p: &Path) -> Option<Vec<u8>> {
 }
 
 /// v1.2.3: ảnh nghệ sĩ (do PC lưu) gửi kèm danh mục; điện thoại lấy ra đây.
+/// v1.2.15: thông tin nghệ sĩ (JSON như artist_store) PC gửi lên; điện thoại dùng khi máy chưa có.
+pub fn artist_info(name: &str) -> Option<String> { let g = LOADED.lock().ok()?; let (c, _) = g.as_ref()?; c.i.get(&super::artist_store::photo_key(name)).cloned() }
+
 pub fn artist_pic(name: &str) -> Option<Vec<u8>> {
     let g = LOADED.lock().ok()?;
     let (c, _) = g.as_ref()?;
@@ -130,8 +133,8 @@ fn publish(tracks: &[Track]) {
     keys.sort();
     keys.hash(&mut h);
     let mut arts: Vec<String> = Vec::new(); // v1.2.3: nghệ sĩ có ảnh (đổi ảnh thì gửi lại)
-    for t in &loc { for a in super::artists::split_artists(&t.artist) { if super::artist_store::has_photo(&a) && !arts.contains(&a) { arts.push(a); } } }
-    for a in &arts { (super::artist_store::photo_key(a), std::fs::metadata(super::artist_store::photo_path(a)).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs())).hash(&mut h); }
+    for t in &loc { for a in super::artists::split_artists(&t.artist) { if (super::artist_store::has_photo(&a) || super::artist_store::has_info(&a)) && !arts.contains(&a) { arts.push(a); } } }
+    for a in &arts { (super::artist_store::photo_key(a), std::fs::metadata(super::artist_store::photo_path(a)).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs())).hash(&mut h); super::artist_store::info_text(a).hash(&mut h); } // v1.2.15: đổi thông tin nghệ sĩ thì gửi lại
     let sig = format!("{:016x}", h.finish());
     if loc.is_empty() { st("Chưa gửi: thư viện đang là Google Drive, cần thư mục nhạc trên máy (Cài đặt > Thư viện nhạc)"); return; }
     if std::fs::read_to_string(sig_file()).map_or(false, |s| s.trim() == sig) { st(format!("Đã gửi {} bài, không có gì mới", loc.len())); return; }
@@ -156,6 +159,7 @@ fn publish(tracks: &[Track]) {
         };
         cat.e.push(E { n, s: t.size, t: t.title.clone(), a: t.artist.clone(), al: t.album.clone(), d: t.dur, y: t.year, g: t.genre.clone(), f: t.fmt.clone(), i: t.info.clone(), l: t.lossless, c });
     }
+    for a in &arts { if let Some(j) = super::artist_store::info_text(a) { bytes += j.len(); cat.i.insert(super::artist_store::photo_key(a), j); } } // v1.2.15: thông tin nghệ sĩ (tiểu sử, sự nghiệp...) cho điện thoại
     for a in &arts { if let Some(b) = photo_thumb(a) { if bytes + b.len() < 20_000_000 { bytes += b.len(); cat.p.insert(super::artist_store::photo_key(a), b); } } }
     let Ok(body) = serde_json::to_string(&cat) else { st("Lỗi: không đóng gói được danh mục"); return };
     st(format!("Đang gửi lên Worker ({:.1} MB)...", body.len() as f32 / 1e6));

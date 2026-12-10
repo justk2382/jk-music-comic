@@ -36,7 +36,10 @@ fn json_path(name: &str) -> PathBuf { dir().join(format!("{}.json", key(name))) 
 pub fn photo_path(name: &str) -> PathBuf { dir().join(format!("{}.jpg", key(name))) }
 pub fn photo_key(name: &str) -> String { key(name) }
 
-pub fn load(name: &str) -> Rec { fs::read_to_string(json_path(name)).ok().and_then(|s| serde_json::from_str(&crate::core::nfc::nfc_vi(&s)).ok()).unwrap_or_default() }
+pub fn has_info(name: &str) -> bool { json_path(name).exists() }
+/// v1.2.15: nội dung JSON thông tin nghệ sĩ trên máy (PC gửi kèm danh mục).
+pub fn info_text(name: &str) -> Option<String> { fs::read_to_string(json_path(name)).ok().filter(|s| s.len() > 2) }
+pub fn load(name: &str) -> Rec { fs::read_to_string(json_path(name)).ok().or_else(|| super::musiccat::artist_info(name)).and_then(|s| serde_json::from_str(&crate::core::nfc::nfc_vi(&s)).ok()).unwrap_or_default() }
 pub fn save(name: &str, r: &Rec) -> bool {
     let _ = fs::create_dir_all(dir());
     match serde_json::to_string(r) { Ok(s) => fs::write(json_path(name), s).is_ok(), Err(_) => false }

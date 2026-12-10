@@ -4,7 +4,7 @@ use egui::ColorImage;
 use std::{path::{Path, PathBuf}, thread};
 use symphonia::core::{formats::FormatOptions, io::MediaSourceStream, meta::MetadataOptions, probe::Hint};
 
-const MAX_PX: u32 = 512;
+const MAX_PX: u32 = if cfg!(target_os = "android") { 768 } else { 512 }; // v1.2.15: điện thoại bìa chiếm gần hết bề ngang, 512 px bị mờ
 
 pub type CoverMsg = (PathBuf, Option<ColorImage>);
 
@@ -15,12 +15,32 @@ pub fn spawn(ctx: egui::Context) -> (Sender<PathBuf>, Receiver<CoverMsg>) {
     thread::spawn(move || {
         while let Ok(mut p) = req_rx.recv() {
             while let Ok(newer) = req_rx.try_recv() { p = newer; }
-            let img = std::panic::catch_unwind(|| load(&p, MAX_PX)).ok().flatten();
+            let img = std::panic::catch_unwind(|| load_big(&p)).ok().flatten();
             let _ = res_tx.send((p, img));
             ctx.request_repaint();
         }
     });
     (req_tx, res_rx)
+}
+
+/// v1.2.15: bìa cho trang Đang phát: bài Drive chưa lưu thì thử đọc bìa gốc ở đầu file trên Drive (nét), không được mới dùng bìa 256 px của danh mục.
+fn load_big(p: &Path) -> Option<ColorImage> {
+    if super::gdrive::is_gd(p) {
+        if let Some(b) = super::gdrive::head_bytes(p).and_then(|b| pic_in(b, p)) {
+            if let Ok(im) = image::load_from_memory(&b) { let im = im.thumbnail(MAX_PX, MAX_PX).to_rgba8(); return Some(ColorImage::from_rgba_unmultiplied([im.width() as usize, im.height() as usize], im.as_raw())); }
+        }
+    }
+    load(p, MAX_PX)
+}
+fn pic_in(b: Vec<u8>, p: &Path) -> Option<Vec<u8>> {
+    let mss = MediaSourceStream::new(Box::new(std::io::Cursor::new(b)), Default::default());
+    let mut hint = Hint::new();
+    if let Some(e) = p.extension().and_then(|e| e.to_str()) { hint.with_extension(e); }
+    let mut probed = symphonia::default::get_probe().format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default()).ok()?;
+    if let Some(m) = probed.metadata.get() { if let Some(r) = m.current() { if let Some(v) = r.visuals().first() { return Some(v.data.to_vec()); } } }
+    let mut fmt = probed.format;
+    let r = fmt.metadata().current().and_then(|r| r.visuals().first().map(|v| v.data.to_vec()));
+    r
 }
 
 pub fn embedded_picture(p: &Path) -> Option<Vec<u8>> {

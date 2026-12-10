@@ -9,6 +9,9 @@ use crate::ui::common::theme::Palette as Pal;
 
 fn card<R>(ui: &mut Ui, pal: &Pal, f: impl FnOnce(&mut Ui) -> R) -> egui::Response {
     let (fill, line) = if pal.dark { (Color32::from_white_alpha(13), Color32::from_white_alpha(18)) } else { (Color32::from_white_alpha(50), Color32::from_white_alpha(70)) };
+    if cfg!(target_os = "android") { // v1.2.15: điện thoại không khung xám, nội dung hòa vào nền
+        return Frame::new().inner_margin(Margin::symmetric(2, 6)).show(ui, |ui| { ui.set_width(ui.available_width()); f(ui) }).response;
+    }
     Frame::new().fill(fill).stroke(Stroke::new(1.0_f32, line)).corner_radius(14.0).inner_margin(Margin::symmetric(20, 16))
         .show(ui, |ui| { ui.set_width(ui.available_width()); f(ui) }).response
 }
@@ -135,16 +138,17 @@ impl ArtistPage {
 
     pub(super) fn draw(&mut self, ui: &mut Ui, pal: &Pal, p: &Player, thumbs: &mut Thumbs, out: &mut Out, pact: &mut Option<PhotoAct>, cp: &mut bool, fr: &mut Free, nu: &NowUi) {
         ui.add_space(14.0);
+        let pad = if cfg!(target_os = "android") { 10.0 } else { 26.0 }; // v1.2.15: điện thoại lề hẹp
         ui.horizontal(|ui| {
-            ui.add_space(26.0);
+            ui.add_space(pad);
             if self.back_btn(ui, pal, fr, nu) { *out = Out::Back; }
             if let Some((m, _)) = &self.toast { ui.add_space(12.0); ui.label(RichText::new(m.as_str()).font(plain(13.0)).color(pal.text)); }
         });
         ui.add_space(8.0);
         let (w, h) = (ui.available_width(), ui.available_height());
         ui.horizontal_top(|ui| {
-            ui.add_space(26.0);
-            ui.allocate_ui_with_layout(vec2((w - 40.0).max(320.0), h), Layout::top_down(Align::Min), |ui| {
+            ui.add_space(pad);
+            ui.allocate_ui_with_layout(vec2(if cfg!(target_os = "android") { w - pad * 2.0 } else { (w - 40.0).max(320.0) }, h), Layout::top_down(Align::Min), |ui| {
                 ScrollArea::vertical().id_salt("artist_scroll").auto_shrink([false, false]).show(ui, |ui| self.body(ui, pal, p, thumbs, out, pact, cp, fr, nu));
             });
         });
@@ -185,6 +189,17 @@ impl ArtistPage {
         let (rel_w, alb_w) = ((cw * 0.24).clamp(220.0, 320.0), (cw * 0.22).clamp(200.0, 300.0));
         let info_w = if wide { (cw - ph - rel_w - alb_w - 84.0).max(260.0) } else { (cw - ph - 28.0).max(200.0) };
         let mut r_info = Rect::NOTHING;
+        if cfg!(target_os = "android") { // v1.2.15: điện thoại xếp dọc: ảnh lớn giữa, tên + nút bên dưới, Album rồi Nghệ sĩ liên quan (không chia đôi cột)
+            ui.vertical_centered(|ui| self.photo(ui, pal, (cw * 0.62).min(320.0), pact));
+            ui.add_space(16.0);
+            r_info = ui.vertical(|ui| { ui.set_width(cw); self.info(ui, pal, cw, out, fr, nu); }).response.rect;
+            ui.add_space(14.0);
+            self.album_card(ui, pal, p, thumbs, out);
+            ui.add_space(10.0);
+            self.related_card(ui, pal, out);
+            self.r_info = r_info;
+            return;
+        }
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             self.photo(ui, pal, ph, pact);

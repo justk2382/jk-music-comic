@@ -1,4 +1,4 @@
-//! Thuộc: trang Đang phát - bản ĐIỆN THOẠI (Android, v1.2.12 theo ảnh mẫu người dùng). Làm: tiêu đề "Đang phát", bìa lớn giữa (hé bìa bài trước / kế hai bên), tên bài + nghệ sĩ, thanh tua, 5 nút điều khiển, vuốt bìa trái / phải để đổi bài (v1.2.14), nút Lời bài hát (bấm thì lời thay chỗ ảnh bìa). Không làm: bố cục PC (now_page.rs), vẽ lời có mốc (lyric_view.rs), phát nhạc (player.rs).
+//! Thuộc: trang Đang phát - bản ĐIỆN THOẠI (Android, v1.2.12 theo ảnh mẫu người dùng). Làm: tiêu đề "Đang phát", bìa lớn giữa (hé bìa bài trước / kế hai bên), tên bài + nghệ sĩ, thanh tua, 5 nút điều khiển, vòng xoay bìa: kéo cả dải bìa, bìa kế trượt vào (v1.2.15), nút Lời bài hát (bấm thì lời thay chỗ ảnh bìa). Không làm: bố cục PC (now_page.rs), vẽ lời có mốc (lyric_view.rs), phát nhạc (player.rs).
 use super::lyric_view::LyView;
 use crate::library::{lyrics::Lyrics, thumbs::Thumbs};
 use crate::player::{Player, Repeat};
@@ -50,34 +50,54 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, ful
             }
         });
     } else {
+        // v1.2.15: vòng xoay bìa: kéo là CẢ dải bìa chạy theo ngón tay, bìa kế trượt vào giữa; thả tay thì trôi êm về chỗ
         let side = mid.width().min(mid.height()).min(full.width() * 0.66).max(80.0);
-        let cv = Rect::from_center_size(mid.center(), vec2(side, side));
-        // Hé bìa bài trước / bài kế hai bên (bấm để chuyển bài)
+        let step = side + 22.0;
+        let c0 = mid.center();
         let prev = if !p.shuffle { p.cur.and_then(|c| c.checked_sub(1)) } else { None };
         let next = p.upcoming(1).first().copied();
-        let ps = side * 0.78;
-        for (k, idx) in [prev, next].into_iter().enumerate() {
-            let Some(i) = idx else { continue };
-            let Some(path) = p.tracks.get(i).map(|x| x.path.clone()) else { continue };
-            let cx = if k == 0 { full.left() - ps * 0.5 + (cv.left() - full.left()) * 0.62 } else { full.right() + ps * 0.5 - (full.right() - cv.right()) * 0.62 };
-            let r = Rect::from_center_size(pos2(cx, cv.center().y), vec2(ps, ps));
-            match thumbs.get(&path) { Some(th) => { pt.image(th.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::from_white_alpha(150)); } None => { pt.rect_filled(r, 10.0, pal.line); } }
-            let resp = ui.interact(r.intersect(full), ui.id().with(("ph_peek", k)), Sense::click());
-            if tip(resp, if k == 0 { "Phát bài trước" } else { "Phát bài kế" }).clicked() { if k == 0 { p.prev(); } else { p.next(); } }
-        }
-        // v1.2.14: vuốt bìa sang trái = bài kế, sang phải = bài trước (bìa chạy theo ngón tay)
-        let dresp = ui.interact(cv, ui.id().with("ph_swipe"), Sense::drag());
-        set_cover(Some(cv));
+        let dresp = ui.interact(mid, ui.id().with("ph_swipe"), Sense::click_and_drag());
+        set_cover(Some(mid));
         let did = ui.id().with("ph_swipe_dx");
         let mut dx: f32 = ui.data(|d| d.get_temp(did)).unwrap_or(0.0);
-        if dresp.dragged() { dx += dresp.drag_delta().x; }
-        if dresp.drag_stopped() { if dx < -70.0 { p.next(); } else if dx > 70.0 { p.prev(); } dx = 0.0; }
+        if dresp.dragged() {
+            let d = dresp.drag_delta().x;
+            let edge = (dx > 0.0 && prev.is_none()) || (dx < 0.0 && next.is_none());
+            dx += if edge { d * 0.35 } else { d }; // hết bài hai đầu: kéo nặng tay
+        } else if dresp.drag_stopped() {
+            let v = ui.input(|i| i.pointer.velocity().x);
+            if (dx < -step * 0.25 || v < -500.0) && next.is_some() { p.next(); dx += step; }
+            else if (dx > step * 0.25 || v > 500.0) && prev.is_some() { p.prev(); dx -= step; }
+        } else if dresp.clicked() {
+            if let Some(q) = dresp.interact_pointer_pos() {
+                if q.x < c0.x - side * 0.5 && prev.is_some() { p.prev(); dx -= step; }
+                else if q.x > c0.x + side * 0.5 && next.is_some() { p.next(); dx += step; }
+            }
+        } else if dx != 0.0 {
+            let dt = ui.input(|i| i.stable_dt).min(0.05);
+            dx -= dx * (dt * 11.0).min(1.0);
+            if dx.abs() < 0.5 { dx = 0.0; }
+        }
+        if dx != 0.0 { ui.ctx().request_repaint(); }
         ui.data_mut(|d| d.insert_temp(did, dx));
-        let cv = cv.translate(vec2(dx.clamp(-side, side), 0.0));
-        pt.add(egui::epaint::Shadow { offset: [0, 10], blur: 28, spread: 0, color: Color32::from_black_alpha(60) }.as_shape(cv, 14.0));
-        match tex {
-            Some(tx) => { ui.put(cv, egui::Image::new(egui::load::SizedTexture::new(tx.id(), tx.size_vec2())).fit_to_exact_size(cv.size()).corner_radius(14.0)); }
-            None => { pt.rect_filled(cv, 14.0, pal.line); pt.text(cv.center(), Align2::CENTER_CENTER, "Không có ảnh bìa", plain(13.0), pal.dim); }
+        // bài trước / bài kế lấy bìa nhỏ; bài giữa dùng bìa nét (tex). Đổi bài xong thì danh sách đã tính theo bài MỚI, nên lấy lại.
+        let prev = if !p.shuffle { p.cur.and_then(|c| c.checked_sub(1)) } else { None };
+        let next = p.upcoming(1).first().copied();
+        for (k, idx) in [(-1.0f32, prev), (1.0, next), (0.0, p.cur)] {
+            let Some(i) = idx else { continue };
+            let x = c0.x + k * step + dx;
+            let far = ((x - c0.x).abs() / step).min(1.0);
+            let sz = side * (1.0 - 0.14 * far);
+            let r = Rect::from_center_size(pos2(x, c0.y), vec2(sz, sz));
+            if !r.intersects(full) { continue; }
+            let a = (255.0 * (1.0 - 0.35 * far)) as u8;
+            let near = (x - c0.x).abs() < step * 0.5;
+            if near { pt.add(egui::epaint::Shadow { offset: [0, 10], blur: 28, spread: 0, color: Color32::from_black_alpha(60) }.as_shape(r, 14.0)); }
+            let th = if k == 0.0 { tex.cloned() } else { p.tracks.get(i).map(|x| x.path.clone()).and_then(|q| thumbs.get(&q)) };
+            match th {
+                Some(tx) => { egui::Image::new(egui::load::SizedTexture::new(tx.id(), tx.size_vec2())).corner_radius(14.0).tint(Color32::from_white_alpha(a)).paint_at(ui, r); }
+                None => { pt.rect_filled(r, 14.0, pal.line); }
+            }
         }
     }
     // Tên bài + nghệ sĩ (giữa)

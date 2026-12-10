@@ -368,3 +368,10 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B42. Lưu nhạc về máy: tải liền mạch, ưu tiên bài đang nghe; vuốt bìa đổi bài (2026-12-10, v1.2.14, người dùng yêu cầu)
 - Người dùng: tải chậm và kém ổn định hơn tải thẳng từ Drive; tua bài chưa lưu bị giật. offline.rs nay tải MỖI BÀI bằng MỘT kết nối liền mạch tới hết file (`gdrive::stream_to`, như trình duyệt), đứt thì tải tiếp từ chỗ đã có; bỏ cách chia đoạn 2 MB song song (B40 cũ). Bài đang nghe trực tuyến mà chưa lưu được tải TRƯỚC (`gdrive::playing_id`) và không nhường mạng. Tua mượt chỉ chắc chắn khi bài đã lưu về máy.
 - Android, trang Đang phát: vuốt ảnh bìa sang trái = bài kế, sang phải = bài trước; vuốt trên bìa không đổi trang (`phone_now::in_cover`).
+
+## B43. Vòng xoay bìa, bìa nét, lời trên nền, Nghệ sĩ điện thoại (2026-12-10, v1.2.15, người dùng yêu cầu)
+- Đang phát điện thoại: kéo bìa = CẢ dải bìa (trước, giữa, kế) chạy theo ngón tay như xoay quả địa cầu, bìa kế trượt vào giữa; thả quá 1/4 hoặc vuốt nhanh thì đổi bài, thả nhẹ thì trôi êm về chỗ. THAY cách vuốt ở B42.
+- Bìa lớn điện thoại 768 px; bài Drive chưa lưu thì đọc bìa gốc ở đầu file (MP3 thẻ ID3, FLAC), không tải cả bài (`gdrive::head_bytes`). M4A vẫn dùng bìa 256 px của danh mục.
+- Lời bài hát điện thoại không có dải mờ / khung xám, chữ chạy thẳng trên nền.
+- Thông tin nghệ sĩ (tiểu sử, sự nghiệp, thông tin) PC gửi kèm danh mục (trường `i`), điện thoại dùng khi máy chưa có. Trang Nghệ sĩ điện thoại xếp dọc, lề hẹp, không khung xám.
+- Bìa nhỏ bài Drive làm lại khi dung lượng file trong danh mục đổi (sửa tag trên PC).

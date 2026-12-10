@@ -157,7 +157,7 @@ fn load_cached(p: &Path) -> Option<ColorImage> {
     if let Some(m) = &md { m.len().hash(&mut h); if let Ok(t) = m.modified() { t.hash(&mut h); } }
     if cfg!(target_os = "android") { // v1.2.8: khóa mới cho bìa 400 px; bài Drive vừa lưu về máy thì tạo lại bìa từ file gốc
         THUMB_PX.hash(&mut h);
-        if let Some(id) = p.to_str().and_then(|s| s.strip_prefix("gd://")).and_then(|s| s.split('/').next()) { super::offline::local(id).is_some().hash(&mut h); }
+        if let Some(id) = p.to_str().and_then(|s| s.strip_prefix("gd://")).and_then(|s| s.split('/').next()) { super::offline::local(id).hash(&mut h); if let Some(n) = p.to_str().and_then(|s| s.split_once('/').map(|x| x.1)).and_then(|s| s.split_once('/').map(|x| x.1)).and_then(|s| s.split_once('/').map(|x| x.1)) { super::musiccat::size_of(n).hash(&mut h); } } // v1.2.15: sửa tag trên PC (file Drive đổi) thì bìa nhỏ tự làm lại
     }
     let dir = crate::core::paths::data_dir().join("thumbs");
     let base = dir.join(format!("{:016x}", h.finish()));
