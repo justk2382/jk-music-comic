@@ -224,7 +224,7 @@ impl App {
         #[cfg(target_os = "android")]
         crate::platform::wake::set(self.player.playing || crate::library::offline::active()); // v1.2.2: tắt màn hình vẫn phát / vẫn lưu nhạc
         #[cfg(target_os = "android")]
-        crate::platform::notify::set_now(self.player.cur_track().map(|t| crate::platform::notify::NowInfo { title: t.title.clone(), artist: t.artist.clone(), playing: self.player.playing, pos_ms: (self.player.pos * 1000.0) as i64, dur_ms: (self.player.dur() * 1000.0) as i64 })); // v1.2.8: bảng nhạc màn hình khóa
+        crate::platform::notify::set_now(self.player.cur_track().map(|t| crate::platform::notify::NowInfo { path: t.path.to_string_lossy().into_owned(), title: t.title.clone(), artist: t.artist.clone(), playing: self.player.playing, pos_ms: (self.player.pos * 1000.0) as i64, dur_ms: (self.player.dur() * 1000.0) as i64 })); // v1.2.8: bảng nhạc màn hình khóa
         // Android (A2): chừa chỗ cho thanh trạng thái (trên) và thanh điều hướng (dưới); không đọc được thì dùng số cố định (dp).
         let mut and_t = 0.0_f32; // v0.8.49: Android: chiều cao thanh trạng thái, thanh tìm "ăn" luôn vùng này (nền liền một khối, không còn dải riêng)
         #[cfg(target_os = "android")]

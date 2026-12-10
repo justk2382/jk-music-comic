@@ -41,6 +41,8 @@ pub fn local(id: &str) -> Option<PathBuf> {
 pub fn active() -> bool { RUNNING.load(Relaxed) }
 /// v1.2.8: (đã lưu, cần lưu) số bài, cho bảng tiến độ trên màn hình khóa.
 pub fn counts() -> (u64, u64) { (DONE.load(Relaxed), TOTAL.load(Relaxed)) }
+/// v1.2.9: (byte đã có, byte cần có).
+pub fn bytes() -> (u64, u64) { (B_DONE.load(Relaxed), B_TOTAL.load(Relaxed)) }
 
 /// Dòng trạng thái cho danh sách Bài hát (rỗng khi không dùng Drive / chưa có gì).
 pub fn status() -> String {
@@ -94,19 +96,22 @@ fn run(want: Vec<(String, String, u64)>) {
     for (id, f, size) in &want { if d.join(f).exists() { done += 1; bytes += size; if let Ok(mut m) = map().lock() { m.insert(id.clone(), d.join(f)); } } }
     DONE.store(done, Relaxed); B_DONE.store(bytes, Relaxed);
     B0.store(bytes, Relaxed); if let Ok(mut g) = T0.lock() { *g = Some(std::time::Instant::now()); }
+    for pass in 0..3 { // v1.2.9: bài lỗi được thử lại thêm 2 vòng cuối danh sách (mạng chập chờn khi tắt màn hình)
+    if pass > 0 { std::thread::sleep(Duration::from_secs(60)); }
     for (id, f, size) in &want {
         let fin = d.join(f);
         if fin.exists() { continue; }
         let part = d.join(format!("{f}.part"));
         let mut ok = false;
-        for _try in 0..3 {
-            match download(id, &part, *size) { Ok(()) => { ok = true; break } Err(m) => { set_err(&m); if m.contains("đầy") { return; } std::thread::sleep(Duration::from_secs(20)); } }
+        for k in 0..8u64 { // v1.2.9: 8 lần, chờ tăng dần 10 giây -> 2 phút
+            match download(id, &part, *size) { Ok(()) => { ok = true; break } Err(m) => { set_err(&m); if m.contains("đầy") { return; } std::thread::sleep(Duration::from_secs((10 * (k + 1)).min(120))); } }
         }
         if !ok { continue; } // bài này lỗi: bỏ qua, vẫn nghe trực tuyến; lần mở app sau thử lại
         if fs::rename(&part, &fin).is_err() { continue; }
         set_err("");
         if let Ok(mut m) = map().lock() { m.insert(id.clone(), fin); }
         DONE.fetch_add(1, Relaxed);
+    }
     }
 }
 
@@ -125,7 +130,13 @@ fn download(id: &str, part: &PathBuf, size: u64) -> Result<(), String> {
             hs.into_iter().map(|h| h.join().ok().flatten()).collect()
         });
         for (&(_, n), r) in jobs.iter().zip(res) { // ghi theo thứ tự; đoạn nào lỗi thì dừng ở đó, lần thử sau tiếp tục từ chỗ đã ghi
-            let Some(b) = r.filter(|b| b.len() as u64 == n) else { return Err(format!("Tải lỗi, sẽ thử lại. {}", super::gdrive::last_err())) };
+            let mut r = r.filter(|b| b.len() as u64 == n);
+            for k in 0..5u64 { // v1.2.9: đoạn lỗi tải lại riêng từng đoạn (không bỏ cả lượt 10 đoạn)
+                if r.is_some() { break; }
+                std::thread::sleep(Duration::from_secs(2 + 3 * k));
+                r = super::gdrive::fetch_range(id, have, n).filter(|b| b.len() as u64 == n);
+            }
+            let Some(b) = r else { return Err(format!("Tải lỗi, sẽ thử lại. {}", super::gdrive::last_err())) };
             f.write_all(&b).map_err(|e| if e.raw_os_error() == Some(28) { "Bộ nhớ điện thoại đầy, dừng lưu nhạc.".to_string() } else { format!("Không ghi được file: {e}") })?;
             have += n;
             B_DONE.fetch_add(n, Relaxed);

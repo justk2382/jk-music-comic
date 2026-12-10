@@ -2015,3 +2015,10 @@
 - Đang phát > Tiếp theo (điện thoại): hàng cao 56, chữ 15 / 12.5.
 - Ảnh hưởng CPU / RAM: luồng thông báo thức 2 giây/lần (rất nhẹ); bìa 400 px tốn ~640 KB/ảnh trong LRU (gấp 4). Tính khi nào / lưu ở đâu: bìa thu nhỏ tính 1 lần, lưu data/thumbs (khóa mới có cỡ 400 + đã lưu về máy hay chưa).
 - Kiểm thử: CHƯA biên dịch (không có cargo); chưa thử trên điện thoại.
+
+## 2026-12-10 - v1.2.9 (lượt 261)
+- Màn hình khóa (người dùng: bảng thô, gửi ảnh mẫu iPhone để tham khảo): notify.rs thêm bìa bài (ALBUM_ART + largeIcon, 320 px, dựng lại chỉ khi đổi bài); bảng lưu nhạc ghi "Lưu nhạc về máy · x%", "d/t bài · a/b GB", thanh theo dung lượng, cập nhật mỗi ~20 MB.
+- Drive tải lỗi ("error sending request"): offline.rs đoạn lỗi tải lại riêng 5 lần; mỗi bài thử 8 lần chờ tăng dần (10 giây -> 2 phút); hết danh sách thử lại bài lỗi thêm 2 vòng.
+- Vẫn CHƯA có nút điều khiển trên màn hình khóa (cần phần Java, xem HANDOFF).
+- Ảnh hưởng CPU / RAM: 1 ảnh bìa 320 px (~400 KB) khi đổi bài, luồng nền.
+- Kiểm thử: CHƯA biên dịch.

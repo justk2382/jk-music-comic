@@ -1,9 +1,9 @@
-//! Thuộc: Android. Làm: thông báo trên màn hình khóa (v1.2.8): bảng nhạc đang phát (tên bài, ca sĩ, thanh thời gian, kiểu MediaStyle) và bảng tiến độ lưu nhạc về máy; một luồng nền cập nhật mỗi 2 giây nên vẫn chạy khi tắt màn hình, kèm giữ CPU + Wi-Fi thức khi đang phát / đang lưu. Không làm: nút điều khiển trên màn hình khóa (cần phần Java, chưa có), phát nhạc (player.rs), tải nhạc (library/offline.rs).
+//! Thuộc: Android. Làm: thông báo trên màn hình khóa (v1.2.8; v1.2.9 thêm bìa bài, % và GB khi lưu nhạc): bảng nhạc đang phát (tên bài, ca sĩ, thanh thời gian, kiểu MediaStyle) và bảng tiến độ lưu nhạc về máy; một luồng nền cập nhật mỗi 2 giây nên vẫn chạy khi tắt màn hình, kèm giữ CPU + Wi-Fi thức khi đang phát / đang lưu. Không làm: nút điều khiển trên màn hình khóa (cần phần Java, chưa có), phát nhạc (player.rs), tải nhạc (library/offline.rs).
 use jni::objects::{GlobalRef, JObject, JValue};
 use std::sync::{atomic::{AtomicBool, Ordering::Relaxed}, Mutex};
 
 #[derive(Clone, Default, PartialEq)]
-pub struct NowInfo { pub title: String, pub artist: String, pub playing: bool, pub pos_ms: i64, pub dur_ms: i64 }
+pub struct NowInfo { pub path: String, pub title: String, pub artist: String, pub playing: bool, pub pos_ms: i64, pub dur_ms: i64 }
 static NOW: Mutex<Option<NowInfo>> = Mutex::new(None);
 static STARTED: AtomicBool = AtomicBool::new(false);
 const ID_PLAY: i32 = 7101;
@@ -19,7 +19,8 @@ fn worker() {
     let mut asked = false;
     let mut last_p: Option<NowInfo> = None;
     let mut last_d = (u64::MAX, u64::MAX, false);
-    let mut sess: Option<GlobalRef> = None;
+        let mut sess: Option<GlobalRef> = None;
+    let mut art: (String, Option<GlobalRef>) = (String::new(), None); // v1.2.9: bìa bài đang phát (Bitmap), chỉ dựng lại khi đổi bài
     loop {
         let n = NOW.lock().ok().and_then(|g| g.clone());
         let (d, t) = crate::library::offline::counts();
@@ -46,6 +47,19 @@ fn worker() {
                             env.call_method(&ms, "setActive", "(Z)V", &[JValue::Bool(1)]).map_err(e)?;
                             sess = Some(env.new_global_ref(&ms).map_err(e)?);
                         }
+                        if art.0 != x.path {
+                            art = (x.path.clone(), None);
+                            if let Some(px) = cover_px(&x.path) {
+                                let n = px.len() as i32 / 4;
+                                let arr = env.new_int_array(n).map_err(e)?;
+                                let v: Vec<i32> = px.chunks(4).map(|c| (0xFFu32 << 24 | (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32) as i32).collect();
+                                env.set_int_array_region(&arr, 0, &v).map_err(e)?;
+                                let cfg = env.get_static_field("android/graphics/Bitmap$Config", "ARGB_8888", "Landroid/graphics/Bitmap$Config;").map_err(e)?.l().map_err(e)?;
+                                let side = (n as f64).sqrt() as i32;
+                                let bm = env.call_static_method("android/graphics/Bitmap", "createBitmap", "([IIILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;", &[JValue::Object(&arr), JValue::Int(side), JValue::Int(side), JValue::Object(&cfg)]).map_err(e)?.l().map_err(e)?;
+                                art.1 = Some(env.new_global_ref(&bm).map_err(e)?);
+                            }
+                        }
                         let ms = sess.as_ref().unwrap().as_obj();
                         let mb = env.new_object("android/media/MediaMetadata$Builder", "()V", &[]).map_err(e)?;
                         for (k, v) in [("android.media.metadata.TITLE", &x.title), ("android.media.metadata.ARTIST", &x.artist)] {
@@ -54,6 +68,10 @@ fn worker() {
                         }
                         let k = env.new_string("android.media.metadata.DURATION").map_err(e)?;
                         env.call_method(&mb, "putLong", "(Ljava/lang/String;J)Landroid/media/MediaMetadata$Builder;", &[JValue::Object(&k), JValue::Long(x.dur_ms)]).map_err(e)?;
+                        if let Some(bm) = art.1.as_ref() {
+                            let k = env.new_string("android.media.metadata.ALBUM_ART").map_err(e)?;
+                            env.call_method(&mb, "putBitmap", "(Ljava/lang/String;Landroid/graphics/Bitmap;)Landroid/media/MediaMetadata$Builder;", &[JValue::Object(&k), JValue::Object(bm.as_obj())]).map_err(e)?;
+                        }
                         let md = env.call_method(&mb, "build", "()Landroid/media/MediaMetadata;", &[]).map_err(e)?.l().map_err(e)?;
                         env.call_method(ms, "setMetadata", "(Landroid/media/MediaMetadata;)V", &[JValue::Object(&md)]).map_err(e)?;
                         let pb = env.new_object("android/media/session/PlaybackState$Builder", "()V", &[]).map_err(e)?;
@@ -64,6 +82,7 @@ fn worker() {
                         let st = env.new_object("android/app/Notification$MediaStyle", "()V", &[]).map_err(e)?;
                         env.call_method(&st, "setMediaSession", "(Landroid/media/session/MediaSession$Token;)Landroid/app/Notification$MediaStyle;", &[JValue::Object(&tok)]).map_err(e)?;
                         let b = builder(&mut env, &act_o, 17301540, &x.title, &x.artist)?; // android.R.drawable.ic_media_play
+                        if let Some(bm) = art.1.as_ref() { env.call_method(&b, "setLargeIcon", "(Landroid/graphics/Bitmap;)Landroid/app/Notification$Builder;", &[JValue::Object(bm.as_obj())]).map_err(e)?; }
                         env.call_method(&b, "setStyle", "(Landroid/app/Notification$Style;)Landroid/app/Notification$Builder;", &[JValue::Object(&st)]).map_err(e)?;
                         post(&mut env, &nm, &b, ID_PLAY)?;
                     }
@@ -71,12 +90,15 @@ fn worker() {
                 }
             }
             // Bảng tiến độ lưu nhạc về máy
-            let key = (d, t, act);
+            let key = (crate::library::offline::bytes().0 / 20_000_000, t, act); // cập nhật mỗi ~20 MB
             if key != last_d {
                 last_d = key;
                 if act && t > 0 && d < t {
-                    let b = builder(&mut env, &act_o, 17301633, "Đang lưu nhạc về máy", &format!("{d}/{t} bài"))?; // android.R.drawable.stat_sys_download
-                    env.call_method(&b, "setProgress", "(IIZ)Landroid/app/Notification$Builder;", &[JValue::Int(t as i32), JValue::Int(d as i32), JValue::Bool(0)]).map_err(e)?;
+                    let (bd, bt) = crate::library::offline::bytes();
+                    let pc = if bt > 0 { (bd as f64 * 100.0 / bt as f64) as i32 } else { 0 };
+                    let gb = |b: u64| b as f64 / 1e9;
+                    let b = builder(&mut env, &act_o, 17301633, &format!("Lưu nhạc về máy · {pc}%"), &format!("{d}/{t} bài · {:.1}/{:.1} GB", gb(bd), gb(bt)))?; // android.R.drawable.stat_sys_download
+                    env.call_method(&b, "setProgress", "(IIZ)Landroid/app/Notification$Builder;", &[JValue::Int(1000), JValue::Int(if bt > 0 { (bd * 1000 / bt) as i32 } else { 0 }), JValue::Bool(0)]).map_err(e)?;
                     post(&mut env, &nm, &b, ID_DL)?;
                 } else { env.call_method(&nm, "cancel", "(I)V", &[JValue::Int(ID_DL)]).map_err(e)?; }
             }
@@ -136,4 +158,10 @@ fn post(env: &mut jni::JNIEnv, nm: &JObject, b: &JObject, id: i32) -> Result<(),
     let n = env.call_method(b, "build", "()Landroid/app/Notification;", &[]).map_err(e)?.l().map_err(e)?;
     env.call_method(nm, "notify", "(ILandroid/app/Notification;)V", &[JValue::Int(id), JValue::Object(&n)]).map_err(e)?;
     Ok(())
+}
+
+/// Bìa bài đang phát thu 320 px, RGBA (luồng nền, chỉ khi đổi bài).
+fn cover_px(path: &str) -> Option<Vec<u8>> {
+    let b = crate::library::cover::embedded_picture(std::path::Path::new(path))?;
+    Some(image::load_from_memory(&b).ok()?.resize_to_fill(320, 320, image::imageops::FilterType::Triangle).to_rgba8().into_raw())
 }
