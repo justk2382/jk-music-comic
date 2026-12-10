@@ -2065,3 +2065,8 @@
 - Sửa: audio/android_out.rs (mới) tự mở cpal, bộ đệm ~0,2 giây, Dừng = dừng cả luồng; audio/engine.rs dùng nó trên Android. PC không đổi.
 - Còn lại: bài Drive chưa lưu về máy vẫn trễ khi tua do chờ mạng; nạp sẵn bài kế qua mạng (10 giây cuối) có thể làm lệnh chờ.
 - Ảnh hưởng CPU / RAM: bộ đệm nhỏ nên thức dậy dày hơn chút; chưa đo. Chưa biên dịch.
+
+## 2026-12-10 · v1.2.18 (lượt 270)
+- Lỗi: Android mở lại app thì trắng tinh.
+- Nghi nguyên nhân (Chưa xác minh trên máy): tiến trình còn sống (dịch vụ nền B44), android_main chạy lần hai, winit không tạo lại được vòng lặp.
+- Sửa: platform/runner.rs: lần hai thì thoát tiến trình. Gồm cả bản 1.2.17. Ảnh hưởng CPU / RAM: không. Chưa biên dịch.

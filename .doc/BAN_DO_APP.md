@@ -489,3 +489,4 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.2.10) Nút màn hình khóa: java/com/justk/rs/MediaCb.java -> src/platform/notify.rs `load_cb`, `set_ctl` (src/platform/media.rs) -> app.rs `background`. Gắn Java vào APK: .github/workflows/android.yml. Quét lại Drive khi mở app: app.rs (nạp cache).
 - (v1.2.11) Android: Đang phát không có 3 nút (now_page.rs `if !phone`); chặn tràn khung trang (app.rs CentralPanel); lưới Nghệ sĩ không thanh công cụ (artists_grid.rs).
 | Android: luồng ra bộ đệm nhỏ, Dừng tắt tiếng ngay (v1.2.17) | src/audio/android_out.rs, src/audio/engine.rs (`Out::A`, `hold`) | |
+| Android: mở lại app không bị màn trắng (v1.2.18) | src/platform/runner.rs (`run_android`) | |

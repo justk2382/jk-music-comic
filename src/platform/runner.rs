@@ -50,6 +50,9 @@ pub static ANDROID_APP: std::sync::OnceLock<android_activity::AndroidApp> = std:
 
 #[cfg(target_os = "android")]
 pub fn run_android(app: android_activity::AndroidApp) {
+    // v1.2.18: dịch vụ nền giữ tiến trình sống; mở lại app thì winit không tạo được vòng lặp lần hai (màn trắng). Thoát hẳn để Android mở tiến trình mới.
+    static RAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if RAN.swap(true, std::sync::atomic::Ordering::SeqCst) { std::process::exit(0); }
     let _ = ANDROID_APP.set(app.clone());
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let mut b = EventLoop::<UserEvent>::with_user_event();
