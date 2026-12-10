@@ -208,6 +208,13 @@ impl HttpRange {
     }
 
     fn load(&mut self, at: u64) -> io::Result<()> {
+        LOADING.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let r = self.load_inner(at);
+        LOADING.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+        r
+    }
+
+    fn load_inner(&mut self, at: u64) -> io::Result<()> {
         let st = at / self.chunk * self.chunk;
         let want = self.chunk.min(self.len - st);
         let mut got = None;
@@ -248,6 +255,9 @@ impl HttpRange {
 }
 
 const PREFETCH: u64 = 5;
+static LOADING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// v1.2.0: đang chờ tải một đoạn nhạc (không phải lỗi thiết bị âm thanh): bộ canh âm thanh Android không được coi là hỏng.
+pub fn busy() -> bool { LOADING.load(std::sync::atomic::Ordering::Relaxed) > 0 }
 static WARM: Mutex<Vec<(String, Vec<(u64, Vec<u8>)>)>> = Mutex::new(Vec::new());
 fn take_warm(id: &str) -> Option<Vec<(u64, Vec<u8>)>> {
     let mut w = WARM.lock().ok()?;

@@ -119,6 +119,7 @@ fn run(rx: Receiver<Cmd>, evt_tx: Sender<Evt>, ctx: egui::Context) {
     let mut base = 0.0_f32; // giây đã bỏ qua khi tua dự phòng (cộng vào vị trí báo)
     let mut last = Instant::now();
     let mut last_pos = Instant::now();
+    let (mut wd_pos, mut wd_t) = (0.0_f32, Instant::now()); // v1.2.0: canh luồng âm thanh Android (tai nghe Bluetooth đổi đường ra)
     let send = |e: Evt| { let _ = evt_tx.send(e); ctx.request_repaint(); };
     loop {
         match rx.recv_timeout(Duration::from_millis(if fade.is_some() { 40 } else if next_loaded { 100 } else if playing { 250 } else { 2000 })) {
@@ -254,6 +255,31 @@ fn run(rx: Receiver<Cmd>, evt_tx: Sender<Evt>, ctx: egui::Context) {
                 else {
                     if next_loaded && s.len() < 2 { next_loaded = false; cur_path = next_path.take(); base = 0.0; send(Evt::Advanced); } // Gapless: bài kế đã tự chạy tiếp
                     if fade.is_none() || last_pos.elapsed() >= Duration::from_millis(250) { last_pos = now; let pp = match fade.as_ref() { Some(f) if f.sw => f.sink.get_pos().as_secs_f32(), _ => base + s.get_pos().as_secs_f32() }; send(Evt::Pos(pp)); }
+                }
+            }
+        }
+        if !playing { wd_t = now; }
+        else if cfg!(target_os = "android") && fade.is_none() && cur_path.is_some() {
+            // Android: luồng âm thanh chết khi đổi đường ra (nối tai nghe Bluetooth): vị trí đứng yên mà không phải đang chờ tải mạng thì mở lại luồng, phát tiếp đúng vị trí
+            let sp = sink.as_ref().map_or(0.0, |s| s.get_pos().as_secs_f32());
+            if (sp - wd_pos).abs() > 0.05 || sink.is_none() || crate::library::gdrive::busy() { wd_pos = sp; wd_t = now; }
+            else if now.duration_since(wd_t) > Duration::from_secs(4) {
+                wd_t = now;
+                let pos = base + sp;
+                if let Ok(ns) = open_out(&dev, false, None, &|s| send(Evt::Note(s))) {
+                    let built: Option<Sink> = cur_path.clone().and_then(|p| {
+                        let nsk = ns.sink().ok()?;
+                        nsk.pause();
+                        nsk.set_volume(volume * gain);
+                        append_from(&nsk, &p, &eq, Duration::from_secs_f32(pos)).ok()?;
+                        nsk.play();
+                        Some(nsk)
+                    });
+                    if let Some(nsk) = built {
+                        if let Some(o) = sink.take() { o.stop(); }
+                        sink = Some(nsk); stream = Some(ns); base = pos; wd_pos = 0.0; next_loaded = false; next_path = None;
+                        send(Evt::Pos(pos));
+                    }
                 }
             }
         }

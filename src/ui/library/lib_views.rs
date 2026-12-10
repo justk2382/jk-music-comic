@@ -8,9 +8,14 @@ const USER: [P; 1] = [P::Path("M5 20c0-4 3-6 7-6s7 2 7 6")];
 fn g_text(pal: &Palette, a: f32) -> Color32 { pal.text.gamma_multiply(a) }
 
 /// Vị trí các cột của bảng bài hát (x tính từ lề trái hàng, rộng); rộng 0 = cột bị ẩn.
-struct SongCols { thumb_x: f32, title: (f32, f32), artist: (f32, f32), album: (f32, f32) }
+struct SongCols { thumb_x: f32, title: (f32, f32), artist: (f32, f32), album: (f32, f32), stack: bool }
 impl SongCols {
     fn new(total: f32) -> Self {
+        if total < 520.0 { // v1.2.0: điện thoại: bìa sát lề trái, tên bài ở trên, ca sĩ ở dưới (hai dòng), không cột Album
+            let (pad, tx) = (4.0, 4.0 + 48.0 + 10.0);
+            let w = (total - tx - 6.0).max(80.0);
+            return Self { thumb_x: pad, title: (tx, w), artist: (tx, w), album: (tx, 0.0), stack: true };
+        }
         let (pad, gap) = (10.0 + 8.0, 12.0); // lề hàng 10 (+8 nền chọn) và khoảng cách cột 12
         let inner = (total - pad * 2.0).max(300.0);
         let hide_alb = total < 560.0;
@@ -26,7 +31,7 @@ impl SongCols {
         let title = (x, t * u); x += t * u + gap;
         let artist = (x, a * u); x += a * u + gap;
         let album = if hide_alb { (x, 0.0) } else { (x, l * u) };
-        Self { thumb_x, title, artist, album }
+        Self { thumb_x, title, artist, album, stack: false }
     }
 }
 
@@ -310,7 +315,10 @@ impl LibPage {
             (2, "CA SĨ", cols.artist.0, cols.artist.1, "Sắp xếp theo ca sĩ (bấm lần nữa: giảm dần, lần nữa: về mặc định ca sĩ → album → tên bài)"),
             (3, "ALBUM", cols.album.0, cols.album.1, "Sắp xếp theo album (bấm lần nữa: giảm dần, lần nữa: về mặc định ca sĩ → album → tên bài)"),
         ];
-        for (k, name, x, w, tp) in heads {
+        for (k, name, mut x, mut w, tp) in heads {
+            if cols.stack { // hai dòng: tiêu đề cột đặt cạnh nhau cho bấm xếp
+                match k { 1 => { x = cols.title.0; w = 80.0; } 2 => { x = cols.title.0 + 90.0; w = 80.0; } _ => {} }
+            }
             if w <= 0.0 { continue; }
             let cell = Rect::from_min_size(pos2(rect.left() + x, rect.top()), vec2(w, 34.0));
             let on = self.sort_song == k;
@@ -340,6 +348,10 @@ impl LibPage {
         let in_list = self.sel_list.is_some();
         let cols = SongCols::new(ui.available_width());
         ui.add_space(4.0);
+        if cfg!(target_os = "android") { // v1.2.0: số liệu tải Drive (điện thoại không có Cài đặt) để đo tốc độ mạng
+            let g = crate::library::gdrive::stats();
+            if !g.is_empty() { ui.label(egui::RichText::new(g).size(10.0).color(pal.dim)); ui.ctx().request_repaint_after(std::time::Duration::from_secs(2)); }
+        }
         self.song_head(ui, pal, &cols);
         let so = ScrollArea::vertical().id_salt("songs").auto_shrink([false, false]).show_rows(ui, rh, self.filtered.len(), |ui, range| {
             for k in range {
@@ -349,15 +361,16 @@ impl LibPage {
                 let cur = p.cur == Some(i);
                 let chosen = if self.multi.is_empty() { self.info.sel.as_deref() == Some(t.path.as_path()) } else { self.multi.contains(&t.path) };
                 if cur || chosen || resp.hovered() {
-                    ui.painter().rect_filled(rect.shrink2(vec2(8.0, 1.0)), 8.0, pal.line.gamma_multiply(if cur || chosen { 1.0 } else { 0.6 }));
+                    ui.painter().rect_filled(rect.shrink2(vec2(if cols.stack { 2.0 } else { 8.0 }, 1.0)), 8.0, pal.line.gamma_multiply(if cur || chosen { 1.0 } else { 0.6 }));
                 }
-                let tr = Rect::from_min_size(pos2(rect.left() + cols.thumb_x, rect.top() + 7.0), vec2(42.0, 42.0));
+                let tsz = if cols.stack { 46.0 } else { 42.0 };
+                let tr = Rect::from_min_size(pos2(rect.left() + cols.thumb_x, rect.top() + (rh - tsz) / 2.0), vec2(tsz, tsz));
                 match thumbs.get(&t.path) {
                     Some(tex) => { ui.painter().image(tex.id(), tr, lw::cover_uv(tex.size_vec2()), Color32::WHITE); }
                     None => { ui.painter().rect_filled(tr, 6.0, pal.line); }
                 }
                 let cell = |x: f32, w: f32| Rect::from_min_size(pos2(rect.left() + x, rect.top()), vec2(w, rh));
-                let tc = cell(cols.title.0, cols.title.1);
+                let tc = if cols.stack { Rect::from_min_size(pos2(rect.left() + cols.title.0, rect.top() + 6.0), vec2(cols.title.1, 24.0)) } else { cell(cols.title.0, cols.title.1) };
                 let mut link = |ui: &mut Ui, c: Rect, txt: &str, id: &str, tp: String| -> bool { // chữ bấm được: gạch chân khi rê chuột
                     let g = ui.painter().layout_no_wrap(txt.to_string(), plain(13.0), pal.dim);
                     let hr = Rect::from_min_size(c.min, vec2(g.size().x.min(c.width()), c.height()));
@@ -366,7 +379,7 @@ impl LibPage {
                     tip(rs, &tp).clicked()
                 };
                 ui.painter_at(tc).text(pos2(tc.left(), tc.center().y), Align2::LEFT_CENTER, &t.title, semi(14.0), if cur { pal.accent } else { pal.text });
-                let ac = cell(cols.artist.0, cols.artist.1);
+                let ac = if cols.stack { Rect::from_min_size(pos2(rect.left() + cols.artist.0, rect.top() + 30.0), vec2(cols.artist.1, 20.0)) } else { cell(cols.artist.0, cols.artist.1) };
                 { // mỗi nghệ sĩ là một chữ bấm riêng: bấm ai mở trang người đó (dấu , & feat. x không bấm được)
                     let pa = ui.painter_at(ac);
                     let mut x = ac.left();
@@ -375,7 +388,7 @@ impl LibPage {
                         let g = pa.layout_no_wrap(seg.to_string(), plain(13.0), pal.dim);
                         let wv = g.size().x;
                         if is_name {
-                            let hr = Rect::from_min_size(pos2(x, ac.top()), vec2(wv.min(ac.right() - x), rh));
+                            let hr = Rect::from_min_size(pos2(x, ac.top()), vec2(wv.min(ac.right() - x), ac.height()));
                             let rs = ui.interact(hr, ui.id().with(("s_art", k, n)), Sense::click());
                             let hov = rs.hovered();
                             if hov { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); let y = ac.center().y + g.size().y * 0.5; pa.line_segment([pos2(x, y), pos2(x + wv, y)], egui::Stroke::new(1.0_f32, pal.text)); }

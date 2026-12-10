@@ -1955,3 +1955,7 @@
 ## 2026-12-10 - v1.1.20 (lượt 251)
 - Việc đã xử lý: người dùng báo 1.1.18 mở bài ~6s, khựng 3-4s một lần. gdrive.rs: tải trước 5 đoạn song song, đoạn 512 KB, kho "tải sẵn" bài kế (`warm`, `take_warm`, `harvest`); player.rs gọi `warm` khi bài phát quá 8 giây (B38). Hiệu quả thực tế: Chưa xác minh.
 - File: src/library/gdrive.rs, src/player.rs, Cargo.toml, Cargo.lock, .doc/*. Ảnh hưởng RAM: thêm tối đa ~10 MB đệm khi phát + 2 bài tải sẵn (~7 MB). Kiểm thử: Rust CHƯA biên dịch. Mạng: tải thêm khoảng 3 MB đầu bài kế dù người dùng có nghe hay không.
+
+## 2026-12-10 - v1.2.0 (lượt 252)
+- Việc đã xử lý: (a) Bluetooth: bộ canh luồng âm thanh Android trong engine.rs + `gdrive::busy()`; (b) số liệu Drive hiện trên danh sách Bài hát (Android) vì điện thoại không có Cài đặt; (c) danh sách bài hát hai dòng, bìa sát lề trái (lib_views.rs). Người dùng báo lỗi (a): nối tai nghe Bluetooth thì app không phát (0:00).
+- File: src/audio/engine.rs, src/library/gdrive.rs, src/ui/library/lib_views.rs, Cargo.toml, Cargo.lock, .doc/*. Kiểm thử: Rust CHƯA biên dịch; Bluetooth: Chưa xác minh trên máy thật. Ảnh hưởng CPU: bộ canh chỉ so một số mỗi vòng lặp engine (không đáng kể).

@@ -1,6 +1,7 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
+- v1.2.0 (lượt 252; lượt kế: 1.2.1): Bluetooth canh luồng âm thanh, số liệu Drive trên danh sách Bài hát (điện thoại không có Cài đặt!), danh sách hai dòng (B39). Cần người dùng: nối Bluetooth có phát lại được không (sau tối đa ~4 giây), dòng số liệu Drive, bố cục mới.
 - v1.1.20 (lượt 251; lượt kế: 1.1.21): tải trước song song + tải sẵn bài kế (B38). Cần người dùng: thời gian mở bài / có còn khựng không / dòng số liệu "Drive: ... MB/giây" ở Cài đặt. Nếu MB/giây < bitrate file: làm bộ nhớ tạm đĩa hoặc đề xuất chép nhạc về máy.
 - v1.1.19 (lượt 250; lượt kế: 1.1.20): Android tự build khi push commit tên uN (B37). Người dùng dùng GitHub Desktop (repo jk-music-comic). Chờ người dùng xác nhận build tự chạy + các lỗi m4a / tua (xem v1.1.18).
 - v1.1.18 (lượt 249; lượt kế: 1.1.19): bộ đệm đoạn + tải song song cuối M4A + dòng số liệu tải Drive (B36). Cần người dùng gửi: dòng số liệu ở Cài đặt > Thư viện nhạc sau khi mở 1 bài, thời gian chờ, nguyên văn lỗi m4a. Nghi: file Apple Music ALAC nặng, mạng Drive chậm.
