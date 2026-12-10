@@ -2035,3 +2035,12 @@
 - Lưới Nghệ sĩ: bỏ số nghệ sĩ, ô sắp xếp, ô tìm (artists_grid.rs).
 - QUY_TAC B41: yêu cầu giao diện mặc định là Android.
 - Ảnh hưởng CPU / RAM: không đổi. Kiểm thử: CHƯA biên dịch.
+
+## 2026-12-10 - v1.2.12 (lượt 264) - chỉ Android
+- Người dùng: (1) thiết kế lại Đang phát theo ảnh mẫu, giữ màu app, bấm Lời thì lời thay ảnh bìa; (2) thanh phát dính sát khung trang ở trang Album; (3) bỏ khung xám bo góc của các trang cho nội dung hòa vào nền.
+- Đã làm: (1) file mới src/ui/now/phone_now.rs; now_page.rs gọi nó khi Android (PC giữ nguyên). Trang Đang phát điện thoại ẩn thanh phát (nút nằm trong trang). Chưa có nút mũi tên xuống / 3 chấm như ảnh mẫu (không có chức năng tương ứng, A5). (2)+(3) app.rs: Android khung trang trong suốt, không bo góc; thanh phát cách nội dung 8 px phía trên.
+- Ảnh hưởng CPU / RAM: không đổi (chỉ vẽ lại, bìa hé dùng thumbnail có sẵn). Kiểm thử: CHƯA biên dịch (không có cargo trong phiên).
+
+## 2026-12-10 - v1.2.13 (lượt 265) - chỉ Android (gộp chung bản 1.2.12 chưa cài)
+- Người dùng: khe giữa nội dung trang và thanh phát quá to. Đã làm: app.rs khe dưới khung trang 14 -> 3 px, lề trên thanh phát 8 -> 3 px (tổng ~6 px).
+- Ảnh hưởng CPU / RAM: không đổi. Kiểm thử: CHƯA biên dịch.

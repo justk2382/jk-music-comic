@@ -30,6 +30,7 @@ pub struct NowPage {
     karaoke: bool,       // lời chữ lớn toàn trang
     offs: HashMap<PathBuf, f32>, // độ trễ lời (giây) riêng từng bài; chưa lưu giữa các lần mở
     pl_open: bool,       // bảng chọn danh sách phát đang mở
+    ph_ly: bool,         // điện thoại (v1.2.12): đang xem lời thay chỗ ảnh bìa
     atx: Sender<(PathBuf, bool, bool)>, // gửi (bài, có vẽ phổ đồ?, soi nhẹ chạy chậm nền?) cho luồng soi phổ nền
     arx: Receiver<(PathBuf, Report)>,
     a_busy: Option<PathBuf>, // bài đang soi (mỗi lúc một bài)
@@ -89,7 +90,7 @@ impl NowPage {
                 c2.request_repaint();
             }
         });
-        Self { tx, rx, want: None, tex: None, old: None, fade_t0: 0.0, ph: false, none_ok: false, ly_wait: false, ltx, lrx, lyr: None, tab: 1, lv: LyView::default(), edit: None, karaoke: false, offs: HashMap::new(), pl_open: false, atx, arx, a_busy: None, reports: LruCache::new(NonZeroUsize::new(6).unwrap()), techs: TechCache::load(), tech: None, spg_asked: None, spg_tex: None, chart: 3, fr: Free::default() }
+        Self { tx, rx, want: None, tex: None, old: None, fade_t0: 0.0, ph: false, none_ok: false, ly_wait: false, ltx, lrx, lyr: None, tab: 1, lv: LyView::default(), edit: None, karaoke: false, offs: HashMap::new(), pl_open: false, ph_ly: false, atx, arx, a_busy: None, reports: LruCache::new(NonZeroUsize::new(6).unwrap()), techs: TechCache::load(), tech: None, spg_asked: None, spg_tex: None, chart: 3, fr: Free::default() }
     }
 
     /// Quét thư viện vừa ghi thêm thông số vào đĩa: nạp lại bộ nhớ và thông số bài đang phát.
@@ -204,6 +205,7 @@ impl NowPage {
         self.fr.page = Some(full);
         let sc = (full.height() / 850.0).clamp(0.6, 1.0);
         let phone = cfg!(target_os = "android"); // v1.2.4: điện thoại: bìa + tên bài trên cùng, thông số, 3 nút, rồi tab Lời bài hát / Tiếp theo / Thông tin (không Sửa lời)
+        if phone { super::phone_now::show(ui, pal, p, thumbs, full, self.tex.as_ref(), self.lyr.as_ref(), self.ly_wait, &mut self.lv, off, &mut self.ph_ly); return meta_go; } // v1.2.12: điện thoại dùng bố cục riêng theo ảnh mẫu (phone_now.rs)
         let left_w = if phone { full.width() } else { (full.width() * 0.5 + nu.layout.get("f.col").map_or(0.0, |v| v[0])).clamp(240.0, (full.width() - 360.0).max(240.0)) }; // Chỉnh khung: độ rộng cột trái (f.col)
         self.fr.split_x = full.left() + left_w;
 

@@ -1,0 +1,106 @@
+//! Thuộc: trang Đang phát - bản ĐIỆN THOẠI (Android, v1.2.12 theo ảnh mẫu người dùng). Làm: tiêu đề "Đang phát", bìa lớn giữa (hé bìa bài trước / kế hai bên), tên bài + nghệ sĩ, thanh tua, 5 nút điều khiển, nút Lời bài hát (bấm thì lời thay chỗ ảnh bìa). Không làm: bố cục PC (now_page.rs), vẽ lời có mốc (lyric_view.rs), phát nhạc (player.rs).
+use super::lyric_view::LyView;
+use crate::library::{lyrics::Lyrics, thumbs::Thumbs};
+use crate::player::{Player, Repeat};
+use crate::ui::common::{icon::{paint, Icon}, text::ellipsize, theme::{bold, plain, semi, Palette}, tooltip::tip};
+use egui::{pos2, vec2, Align2, Color32, Rect, Response, RichText, ScrollArea, Sense, Stroke, TextureHandle, Ui, UiBuilder};
+
+fn ibtn(ui: &mut Ui, c: egui::Pos2, ic: Icon, col: Color32, id: &str, isz: f32) -> Response {
+    let r = Rect::from_center_size(c, vec2(48.0, 48.0));
+    let resp = ui.interact(r, ui.id().with(id), Sense::click());
+    paint(ui.painter(), ic, Rect::from_center_size(c, vec2(isz, isz)), col);
+    resp
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, full: Rect, tex: Option<&TextureHandle>, lyr: Option<&Lyrics>, ly_wait: bool, lv: &mut LyView, off: f32, show_ly: &mut bool) {
+    let Some(t) = p.cur_track() else { return };
+    let (title, artist, dur_text, dur) = (t.title.clone(), t.artist.clone(), t.dur_text.clone(), t.dur);
+    let pt = ui.painter().clone();
+    // Tiêu đề trên cùng
+    pt.text(pos2(full.center().x, full.top() + 8.0), Align2::CENTER_TOP, "Đang phát", semi(15.0), pal.text);
+    pt.text(pos2(full.center().x, full.top() + 28.0), Align2::CENTER_TOP, if p.queue_is_list() { "Danh sách phát" } else { "Tất cả bài hát" }, plain(12.5), pal.dim);
+    // Dải dưới (tính từ đáy lên): nút Lời, hàng nút, thời gian, thanh tua, tên bài
+    let ly_y = full.bottom() - 22.0;
+    let ctl_y = ly_y - 56.0;
+    let time_y = ctl_y - 44.0;
+    let bar_y = time_y - 14.0;
+    let name_y = bar_y - 70.0;
+    let mid = Rect::from_min_max(pos2(full.left() + 12.0, full.top() + 54.0), pos2(full.right() - 12.0, name_y - 12.0));
+    if *show_ly {
+        // Lời bài hát thay chỗ ảnh bìa
+        ui.scope_builder(UiBuilder::new().max_rect(mid), |ui| match lyr {
+            None if ly_wait => {}
+            None => { ui.centered_and_justified(|ui| ui.label(RichText::new("Bài này chưa có lời.").size(16.0).color(pal.dim))); }
+            Some(l) if l.synced => {
+                let area = ui.max_rect();
+                ui.allocate_rect(area, Sense::hover());
+                if let Some(k) = lv.show(ui, pal, l, p.pos, off, p.dur(), area) { p.seek(l.lines[k].0 + off); }
+            }
+            Some(l) => {
+                ScrollArea::vertical().id_salt("ph_lyrics").auto_shrink([false, false]).show(ui, |ui| {
+                    for (_, txt) in l.lines.iter() { ui.label(RichText::new(txt.as_str()).size(18.0).color(pal.text)); ui.add_space(6.0); }
+                });
+            }
+        });
+    } else {
+        let side = mid.width().min(mid.height()).min(full.width() * 0.66).max(80.0);
+        let cv = Rect::from_center_size(mid.center(), vec2(side, side));
+        // Hé bìa bài trước / bài kế hai bên (bấm để chuyển bài)
+        let prev = if !p.shuffle { p.cur.and_then(|c| c.checked_sub(1)) } else { None };
+        let next = p.upcoming(1).first().copied();
+        let ps = side * 0.78;
+        for (k, idx) in [prev, next].into_iter().enumerate() {
+            let Some(i) = idx else { continue };
+            let Some(path) = p.tracks.get(i).map(|x| x.path.clone()) else { continue };
+            let cx = if k == 0 { full.left() - ps * 0.5 + (cv.left() - full.left()) * 0.62 } else { full.right() + ps * 0.5 - (full.right() - cv.right()) * 0.62 };
+            let r = Rect::from_center_size(pos2(cx, cv.center().y), vec2(ps, ps));
+            match thumbs.get(&path) { Some(th) => { pt.image(th.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::from_white_alpha(150)); } None => { pt.rect_filled(r, 10.0, pal.line); } }
+            let resp = ui.interact(r.intersect(full), ui.id().with(("ph_peek", k)), Sense::click());
+            if tip(resp, if k == 0 { "Phát bài trước" } else { "Phát bài kế" }).clicked() { if k == 0 { p.prev(); } else { p.next(); } }
+        }
+        pt.add(egui::epaint::Shadow { offset: [0, 10], blur: 28, spread: 0, color: Color32::from_black_alpha(60) }.as_shape(cv, 14.0));
+        match tex {
+            Some(tx) => { ui.put(cv, egui::Image::new(egui::load::SizedTexture::new(tx.id(), tx.size_vec2())).fit_to_exact_size(cv.size()).corner_radius(14.0)); }
+            None => { pt.rect_filled(cv, 14.0, pal.line); pt.text(cv.center(), Align2::CENTER_CENTER, "Không có ảnh bìa", plain(13.0), pal.dim); }
+        }
+    }
+    // Tên bài + nghệ sĩ (giữa)
+    let tw = full.width() - 40.0;
+    let tt = ellipsize(&pt, &title, &bold(21.0), tw);
+    pt.text(pos2(full.center().x, name_y), Align2::CENTER_TOP, tt, bold(21.0), pal.text);
+    let at = ellipsize(&pt, &artist, &plain(15.0), tw);
+    pt.text(pos2(full.center().x, name_y + 32.0), Align2::CENTER_TOP, at, plain(15.0), pal.dim);
+    // Thanh tua
+    let (x0, x1) = (full.left() + 26.0, full.right() - 26.0);
+    let br = Rect::from_min_max(pos2(x0, bar_y - 12.0), pos2(x1, bar_y + 12.0));
+    let bresp = ui.interact(br, ui.id().with("ph_seek"), Sense::click_and_drag());
+    let frac = if dur > 0.0 { (p.pos / dur).clamp(0.0, 1.0) } else { 0.0 };
+    let frac = match bresp.interact_pointer_pos() { Some(q) if dur > 0.0 && (bresp.dragged() || bresp.clicked()) => ((q.x - x0) / (x1 - x0)).clamp(0.0, 1.0), _ => frac };
+    if dur > 0.0 && (bresp.drag_stopped() || bresp.clicked()) { p.seek(frac * dur); }
+    let kx = x0 + (x1 - x0) * frac;
+    pt.line_segment([pos2(x0, bar_y), pos2(x1, bar_y)], Stroke::new(3.0, pal.dim.gamma_multiply(0.4)));
+    pt.line_segment([pos2(x0, bar_y), pos2(kx, bar_y)], Stroke::new(3.0, pal.text));
+    pt.circle_filled(pos2(kx, bar_y), 6.5, pal.text);
+    tip(bresp, "Kéo hoặc chạm để tua");
+    pt.text(pos2(x0, time_y), Align2::LEFT_TOP, p.pos_text.as_str(), plain(12.0), pal.dim);
+    pt.text(pos2(x1, time_y), Align2::RIGHT_TOP, if dur > 0.0 { dur_text.as_str() } else { "--:--" }, plain(12.0), pal.dim);
+    // 5 nút: Lặp lại, Trước, Phát / Dừng, Kế, Ngẫu nhiên
+    let cx = |k: f32| full.left() + full.width() * (0.14 + k * 0.18);
+    let (ri, rc, rt) = match p.repeat { Repeat::Off => (Icon::Repeat, pal.dim, "Lặp lại: đang tắt (chạm để lặp cả danh sách)"), Repeat::All => (Icon::Repeat, pal.text, "Lặp lại: cả danh sách (chạm để lặp một bài)"), Repeat::One => (Icon::Repeat1, pal.text, "Lặp lại: một bài (chạm để tắt lặp)") };
+    if tip(ibtn(ui, pos2(cx(0.0), ctl_y), ri, rc, "ph_rep", 24.0), rt).clicked() { p.repeat = p.repeat.cycle(); }
+    if tip(ibtn(ui, pos2(cx(1.0), ctl_y), Icon::Prev, pal.text, "ph_prev", 26.0), "Bài trước").clicked() { p.prev(); }
+    pt.circle_filled(pos2(cx(2.0), ctl_y), 26.0, pal.text);
+    let (pi, ptp) = if p.playing { (Icon::Pause, "Tạm dừng") } else { (Icon::Play, "Phát") };
+    if tip(ibtn(ui, pos2(cx(2.0), ctl_y), pi, pal.bg, "ph_play", 24.0), ptp).clicked() { p.toggle(); }
+    if tip(ibtn(ui, pos2(cx(3.0), ctl_y), Icon::Next, pal.text, "ph_next", 26.0), "Bài kế").clicked() { p.next(); }
+    let sc = if p.shuffle { pal.text } else { pal.dim };
+    if tip(ibtn(ui, pos2(cx(4.0), ctl_y), Icon::Shuffle, sc, "ph_shuf", 24.0), if p.shuffle { "Ngẫu nhiên: đang bật (chạm để tắt)" } else { "Ngẫu nhiên: đang tắt (chạm để bật)" }).clicked() { p.shuffle = !p.shuffle; }
+    // Nút Lời bài hát (góc trái dưới)
+    let lg = pt.layout_no_wrap("Lời bài hát".into(), semi(14.0), pal.text);
+    let lr = Rect::from_min_size(pos2(full.left() + 16.0, ly_y - 14.0), vec2(lg.size().x + 20.0, 28.0));
+    if *show_ly { pt.rect_filled(lr, 14.0, pal.text.gamma_multiply(0.12)); }
+    pt.galley(pos2(lr.left() + 10.0, lr.center().y - lg.size().y * 0.5), lg, pal.text);
+    let lresp = ui.interact(lr, ui.id().with("ph_ly"), Sense::click());
+    if tip(lresp, if *show_ly { "Ẩn lời, hiện lại ảnh bìa" } else { "Hiện lời bài hát thay cho ảnh bìa" }).clicked() { *show_ly = !*show_ly; }
+}

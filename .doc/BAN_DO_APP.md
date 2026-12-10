@@ -13,6 +13,7 @@ Trạng thái: chưa có mã Rust (mốc khởi tạo). Bản đồ này nối c
 | Thanh phát | `js/music/barmq.js`, `bar_cover.js` | `ui/common/widgets.rs` (bar) | 1 | Chưa làm |
 | Thư viện nhạc (danh sách, cây, album) | `modules/library/*`, `js/library/lib_core.js`, `lib_tree.js`, `lib_albums.js` | `ui/library/*`, `library/scan.rs`, `tags.rs`, `index.rs`, `thumbs.rs` | 1 | Chưa làm |
 | Đang phát | `pages/now.html`, `js/player/np_panel.js` | `ui/now/now_page.rs` | 1 | Chưa làm |
+- `src/ui/now/phone_now.rs` (v1.2.12, chỉ Android): trang Đang phát điện thoại theo ảnh mẫu: tiêu đề, bìa giữa (hé bìa trước / kế, chạm để chuyển), tên bài, thanh tua, 5 nút, nút Lời bài hát (lời thay chỗ bìa).
 | Thiết bị, EQ, ReplayGain, Crossfade, Gapless | `modules/music/sp_dsp.py`, `sp_device.py`, `rg_web.py`, `sp_transport.py`, `js/music/audio_center.js` | `audio/eq.rs`, `replaygain.rs`, `crossfade.rs`, `devices.rs` | 2 | Chưa làm |
 | Mini-Player, khay, phím media | `js/music/mini.js`, `modules/music/media_keys_web.py` | `platform/tray.rs`, `media_keys.rs`, `window.rs` | 2 | Chưa làm |
 | Danh sách phát, Đã thích, Nghệ sĩ | `modules/library/playlist_web.py`, `modules/artist/*`, `pages/pl.html`, `artist*.html` | `ui/library/playlist.rs`; Nghệ sĩ: `ui/artist/*` | 2 | Nghệ sĩ: v0.0.75 phần 1 (chưa biên dịch); Danh sách phát / Đã thích: xem Thư viện |

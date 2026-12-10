@@ -393,10 +393,12 @@ impl App {
 
         theme::set_page(self.cfg.fs_bar, theme::weight_of(self.cfg.now_ui.layout.get("f.fsbar")));
         let bw = (self.cfg.now_ui.layout.get("f.barw").map_or(0.0, |v| v[0]) / 2.0).clamp(0.0, 120.0) as i8; // thu hẹp bề ngang Thanh phát (Chỉnh khung)
+        if !(cfg!(target_os = "android") && now_pg) { // v1.2.12: điện thoại ẩn thanh phát ở trang Đang phát (nút điều khiển nằm trong trang)
         egui::TopBottomPanel::bottom("play").exact_height(((if cfg!(target_os = "android") { 84.0 } else { 91.0 }) + self.cfg.now_ui.layout.get("f.bar").map_or(0.0, |v| v[1])).clamp(70.0, 180.0)).show_separator_line(false)
-            .frame(Frame::new().fill(theme::bg_fill(&pal)).inner_margin(Margin { left: 7 + bw, right: 7 + bw, top: 0, bottom: 7 }))
+            .frame(Frame::new().fill(theme::bg_fill(&pal)).inner_margin(Margin { left: 7 + bw, right: 7 + bw, top: if cfg!(target_os = "android") { 3 } else { 0 }, bottom: 7 }))
             .show(ctx, |ui| { crate::ui::common::svg::set_sw(125); if playbar::show(ui, &pal, &mut self.player, &mut self.thumbs, &mut audio_req, &mut mixer, self.cfg.seek_color, &mut meta_go, &mut self.now.fr, &self.cfg.now_ui, !now_pg, &mut mini_req) { self.cfg.volume = self.player.volume; }
                 self.cfg.shuffle = self.player.shuffle; self.cfg.repeat = self.player.repeat.to_u8(); crate::ui::common::svg::set_sw(170); });
+        }
         theme::set_page(100, 0);
 
         if audio_req { self.audio_open = !self.audio_open; self.devs.clear(); }
@@ -405,9 +407,9 @@ impl App {
         if self.quit && self.close_to_tray() { self.quit = false; self.win_req = Some(WinReq::Hide); }
         let mut rescan = false;
         let mut art_out = ArtOut::None;
-        let bm = if cfg!(target_os = "android") { 14 } else { 8 }; // v1.2.8: điện thoại chừa khe rộng hơn để khung trang không chạm thanh phát // có thanh phát: chừa khe 8 px giữa khung trang và thanh phát (như app cũ)
+        let bm = if cfg!(target_os = "android") { 3 } else { 8 }; // v1.2.13: điện thoại khe nhỏ (3 + 3 px phía trên thanh phát) // v1.2.8: điện thoại chừa khe rộng hơn để khung trang không chạm thanh phát // có thanh phát: chừa khe 8 px giữa khung trang và thanh phát (như app cũ)
         egui::CentralPanel::default().frame(Frame::new().fill(theme::bg_fill(&pal)).inner_margin(Margin { left: 7, right: 7, top: 5, bottom: bm })).show(ctx, |ui| {
-            Frame::new().fill(theme::frame_fill(&pal)).corner_radius(14.0).show(ui, |ui| {
+            Frame::new().fill(if cfg!(target_os = "android") { egui::Color32::TRANSPARENT } else { theme::frame_fill(&pal) }).corner_radius(if cfg!(target_os = "android") { 0.0 } else { 14.0 }).show(ui, |ui| { // v1.2.12: điện thoại bỏ khung xám bo góc, nội dung hòa vào nền
                 if cfg!(target_os = "android") { let r = egui::Rect::from_min_size(ui.min_rect().min, ui.available_size()); ui.set_max_size(ui.available_size()); ui.set_clip_rect(r.intersect(ui.clip_rect())); } // v1.2.11: nội dung trang (trang album) không tràn đè lên thanh phát
                 ui.set_min_size(ui.available_size());
                 self.page_rect = ui.max_rect();

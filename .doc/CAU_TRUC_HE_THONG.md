@@ -14,6 +14,7 @@ justk-rs/
     ui/common/   theme.rs tooltip.rs icon.rs tabbar.rs src_logo.rs (+ logos/*.png) top_menus.rs dialog.rs widgets.rs
     ui/home/     hero.rs rows.rs sidebar.rs
     ui/now/      now_page.rs lyric_view.rs free_layout.rs lyrics.rs
+    - `src/ui/now/phone_now.rs` (v1.2.12, chỉ Android): trang Đang phát điện thoại theo ảnh mẫu: tiêu đề, bìa giữa (hé bìa trước / kế, chạm để chuyển), tên bài, thanh tua, 5 nút, nút Lời bài hát (lời thay chỗ bìa).
     ui/audio/    audio_center.rs quick_menu.rs actions.rs
     ui/library/  lib_page.rs lib_list.rs lib_tree.rs albums.rs artist.rs playlist.rs
     ui/comic/    explore.rs follow.rs detail.rs reader.rs comments.rs mini.rs

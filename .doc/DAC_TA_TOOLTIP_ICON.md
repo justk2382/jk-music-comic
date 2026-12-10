@@ -985,3 +985,8 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 | Thanh phát (Android): Ngẫu nhiên, Lặp lại (v1.2.6) | Cùng nội dung như thanh phát PC (hàng nút thứ hai) |
 
 - (v1.2.8) Thanh phát điện thoại xếp lại 3 nhóm (tooltip giữ nguyên). Thư viện điện thoại bỏ nút Thư mục và các ô Sắp xếp / Thập niên / Chất lượng / Cỡ bìa (tooltip giữ cho PC).
+
+## Đang phát - điện thoại (v1.2.12, phone_now.rs)
+- Bìa hé hai bên: "Phát bài trước" / "Phát bài kế". Thanh tua: "Kéo hoặc chạm để tua".
+- Lặp lại / Trước / Phát-Tạm dừng / Kế / Ngẫu nhiên: như Thanh phát (chữ "chạm").
+- Nút Lời bài hát: "Hiện lời bài hát thay cho ảnh bìa" / "Ẩn lời, hiện lại ảnh bìa".
