@@ -45,6 +45,20 @@ fn b64dec(s: &str) -> Vec<u8> {
 fn file() -> std::path::PathBuf { crate::core::paths::data_dir().join("musiccat.json") }
 fn sig_file() -> std::path::PathBuf { crate::core::paths::data_dir().join("musiccat_sig.txt") }
 
+fn install(body: &str) {
+    if let Ok(c) = serde_json::from_str::<Cat>(body) {
+        let idx = c.e.iter().enumerate().map(|(i, e)| (e.n.clone(), i)).collect();
+        if let Ok(mut g) = LOADED.lock() { *g = Some((c, idx)); }
+    }
+}
+/// v1.1.17: nạp bản danh mục đã lưu NGAY khi mở app (trước khi vẽ danh sách) để bìa có sẵn, không bị ghi nhầm là "không có bìa".
+pub fn load_saved() { if let Ok(b) = std::fs::read_to_string(file()) { install(&b); } }
+fn name_of(p: &Path) -> Option<String> { Some(p.to_str()?.strip_prefix("gd://")?.split_once('/')?.1.to_string()) }
+/// Dung lượng bài Drive theo danh mục (khỏi hỏi Drive một lần nữa khi mở bài).
+pub fn size_of(name: &str) -> Option<u64> { let g = LOADED.lock().ok()?; let (c, idx) = g.as_ref()?; c.e.get(*idx.get(name)?).map(|e| e.s).filter(|&s| s > 0) }
+/// Thời lượng (giây) của bài Drive theo danh mục; 0 nếu không biết.
+pub fn dur_of(p: &Path) -> f32 { let Some(n) = name_of(p) else { return 0.0 }; let Ok(g) = LOADED.lock() else { return 0.0 }; g.as_ref().and_then(|(c, idx)| c.e.get(*idx.get(&n)?)).map_or(0.0, |e| e.d) }
+
 /// Điện thoại: lấy danh mục từ Worker (lỗi mạng thì dùng bản đã lưu). Gọi từ luồng nền, trước khi quét Drive.
 pub fn refresh() {
     let net = (|| {
@@ -53,10 +67,7 @@ pub fn refresh() {
         if r.status().is_success() { r.text().ok() } else { None }
     })();
     let body = match net { Some(b) if b.len() > 2 => { let _ = std::fs::write(file(), &b); b } _ => std::fs::read_to_string(file()).unwrap_or_default() };
-    if let Ok(c) = serde_json::from_str::<Cat>(&body) {
-        let idx = c.e.iter().enumerate().map(|(i, e)| (e.n.clone(), i)).collect();
-        if let Ok(mut g) = LOADED.lock() { *g = Some((c, idx)); }
-    }
+    install(&body);
 }
 
 /// Bài có trong danh mục (đúng tên file và dung lượng) thì trả thông tin, khỏi dò trên Drive.

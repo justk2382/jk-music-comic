@@ -1937,3 +1937,8 @@
 - File: src/library/musiccat.rs, src/ui/settings/settings_win.rs, src/app.rs, Cargo.toml, Cargo.lock, .doc/*.
 - Ảnh hưởng CPU / RAM: không đáng kể (vẽ lại 700 ms chỉ khi đang gửi và đang mở Cài đặt). Kiểm thử: Rust CHƯA biên dịch.
 - Còn lại: nguyên nhân v1.1.15 không gửi được: Chưa xác minh (dòng trạng thái mới sẽ cho biết).
+
+## 2026-12-10 - v1.1.17 (lượt 248)
+- Việc đã xử lý (người dùng: tag đã đúng; còn bài phát chậm, nhiều bài thiếu bìa, thanh tua không dùng được): (a) thumbs.rs: bài Drive không ghi `.none`; musiccat `load_saved` gọi ở app.rs trước khi vẽ (nguyên nhân nghi: bìa bị ghi "không có" khi danh mục chưa nạp: Chưa xác minh); (b) gdrive.rs: MP3 khi phát bỏ qua thẻ ID3, dung lượng lấy từ danh mục (bớt một lượt hỏi Drive); (c) tua MP3 Drive mở lại từ byte ước tính (engine.rs `fast_seek`), thay cho giải mã từ đầu.
+- File: src/library/{gdrive,musiccat,thumbs}.rs, src/audio/engine.rs, src/app.rs, Cargo.toml, Cargo.lock, .doc/*.
+- Ảnh hưởng CPU / RAM: giảm tải mạng khi phát / tua MP3 Drive. Kiểm thử: Rust CHƯA biên dịch; tốc độ thực tế: Chưa xác minh.

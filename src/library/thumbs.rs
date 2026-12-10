@@ -158,7 +158,8 @@ fn load_cached(p: &Path) -> Option<ColorImage> {
     let dir = crate::core::paths::data_dir().join("thumbs");
     let base = dir.join(format!("{:016x}", h.finish()));
     let (jp, no) = (base.with_extension("jpg"), base.with_extension("none"));
-    if no.exists() { return None; }
+    let gd = super::gdrive::is_gd(p); // v1.1.17: bài Drive không ghi nhớ "không có bìa" (danh mục có thể chưa nạp kịp)
+    if no.exists() && !gd { return None; }
     if let Ok(b) = std::fs::read(&jp) {
         if let Ok(im) = image::load_from_memory(&b) {
             let r = im.to_rgba8();
@@ -173,6 +174,6 @@ fn load_cached(p: &Path) -> Option<ColorImage> {
             if image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 88).encode(&rgb, ci.size[0] as u32, ci.size[1] as u32, image::ExtendedColorType::Rgb8).is_ok() { let _ = std::fs::write(&jp, out); }
             Some(ci)
         }
-        None => { let _ = std::fs::write(&no, b""); None }
+        None => { if !gd { let _ = std::fs::write(&no, b""); } None }
     }
 }

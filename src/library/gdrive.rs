@@ -152,21 +152,33 @@ fn bad_head(b: &[u8]) -> Option<String> {
 }
 
 /// Nguồn đọc + tua được qua HTTP Range: giữ MỘT đoạn trong RAM (256 KB khi quét tag, 1 MB khi phát) và tải trước đoạn kế khi phát.
-pub struct HttpRange { c: Client, urls: Vec<String>, ui: usize, len: u64, pos: u64, start: u64, buf: Vec<u8>, chunk: u64, pre: bool, ahead: Option<(u64, JoinHandle<Option<(Vec<u8>, usize)>>)> }
+pub struct HttpRange { c: Client, urls: Vec<String>, ui: usize, skip: u64, len: u64, pos: u64, start: u64, buf: Vec<u8>, chunk: u64, pre: bool, ahead: Option<(u64, JoinHandle<Option<(Vec<u8>, usize)>>)> }
 
 impl HttpRange {
-    fn open(id: &str, scan: bool) -> io::Result<Self> {
+    /// `mp3`: bài MP3 khi PHÁT (không phải quét): bỏ qua thẻ ID3 đầu file (thường chứa bìa vài MB) để bắt đầu phát ngay; `at` = tỉ lệ 0..1 để bắt đầu từ giữa bài (tua nhanh, không phải tải từ đầu). Dung lượng lấy từ danh mục PC nếu có (đỡ một lượt hỏi Drive).
+    fn open(id: &str, scan: bool, name: &str, mp3: bool, at: Option<f32>) -> io::Result<Self> {
         let k = key();
         let c = cli();
         let bad = |m: &str| io::Error::new(io::ErrorKind::Other, m.to_string());
-        let r = c.get(format!("https://www.googleapis.com/drive/v3/files/{id}")).query(&[("fields", "size"), ("key", k.as_str())]).send().map_err(|e| bad(&format!("Drive: {}", e.without_url())))?;
-        if !r.status().is_success() { let (m, _) = why(r); set_err(&m); return Err(bad(&m)); }
-        let t = r.text().map_err(|e| bad(&e.to_string()))?;
-        let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| bad(&e.to_string()))?;
-        let len: u64 = v["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
+        let mut len: u64 = super::musiccat::size_of(name).unwrap_or(0);
+        if len == 0 {
+            let r = c.get(format!("https://www.googleapis.com/drive/v3/files/{id}")).query(&[("fields", "size"), ("key", k.as_str())]).send().map_err(|e| bad(&format!("Drive: {}", e.without_url())))?;
+            if !r.status().is_success() { let (m, _) = why(r); set_err(&m); return Err(bad(&m)); }
+            let t = r.text().map_err(|e| bad(&e.to_string()))?;
+            let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| bad(&e.to_string()))?;
+            len = v["size"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
+        }
         if len == 0 { return Err(bad("Drive: không biết dung lượng file")); }
         let urls = vec![format!("https://www.googleapis.com/drive/v3/files/{id}?alt=media&key={k}"), format!("https://drive.usercontent.google.com/download?id={id}&export=download&confirm=t"), format!("https://drive.google.com/uc?export=download&confirm=t&id={id}")];
-        let mut s = Self { c, urls, ui: 0, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None };
+        let mut s = Self { c, urls, ui: 0, skip: 0, len, pos: 0, start: 0, buf: Vec::new(), chunk: if scan { 256 * 1024 } else { 1024 * 1024 }, pre: !scan, ahead: None };
+        if !scan && mp3 {
+            if let Some((h, ui)) = fetch(&s.c, &s.urls, 0, 0, 10.min(len)) {
+                s.ui = ui;
+                if h.len() >= 10 && &h[..3] == b"ID3" { s.skip = (10 + ((h[6] as u64 & 0x7f) << 21 | (h[7] as u64 & 0x7f) << 14 | (h[8] as u64 & 0x7f) << 7 | (h[9] as u64 & 0x7f)) + if h[5] & 0x10 != 0 { 10 } else { 0 }).min(len.saturating_sub(1)); }
+            }
+            if let Some(f) = at { let body = len - s.skip; s.skip += (body as f64 * f.clamp(0.0, 0.97) as f64) as u64; }
+            s.len = len - s.skip;
+        }
         s.load(0).map_err(|e| bad(&format!("{e} ({})", last_err())))?; // v1.1.3: đoạn đầu dùng luôn cho đọc tag / phát, không tải thêm
         Ok(s)
     }
@@ -175,7 +187,7 @@ impl HttpRange {
         let st = at / self.chunk * self.chunk;
         let want = self.chunk.min(self.len - st);
         let got = match self.ahead.take() { Some((s, h)) if s == st => h.join().ok().flatten(), _ => None };
-        let (data, ui) = match got { Some((d, u)) if !d.is_empty() => (d, u), _ => fetch(&self.c, &self.urls, self.ui, st, want).ok_or_else(|| io::Error::new(io::ErrorKind::Other, "Drive: không tải được đoạn nhạc"))? };
+        let (data, ui) = match got { Some((d, u)) if !d.is_empty() => (d, u), _ => fetch(&self.c, &self.urls, self.ui, st + self.skip, want).ok_or_else(|| io::Error::new(io::ErrorKind::Other, "Drive: không tải được đoạn nhạc"))? };
         self.ui = ui;
         self.start = st;
         self.buf = data;
@@ -183,7 +195,8 @@ impl HttpRange {
             let ns = st + self.chunk;
             if ns < self.len {
                 let (c, u, n, f) = (self.c.clone(), self.urls.clone(), self.chunk.min(self.len - ns), self.ui);
-                self.ahead = Some((ns, std::thread::spawn(move || fetch(&c, &u, f, ns, n))));
+                let sk = self.skip;
+                self.ahead = Some((ns, std::thread::spawn(move || fetch(&c, &u, f, ns + sk, n))));
             }
         }
         Ok(())
@@ -219,6 +232,17 @@ impl MediaSource for HttpRange {
 
 /// Mở bài nhạc: file trên máy hoặc bài Drive (`gd://`). `scan` = true: đoạn nhỏ, không tải trước (đọc tag / bìa); false: để phát.
 pub fn open_media(p: &Path, scan: bool) -> io::Result<Box<dyn MediaSource>> {
-    if let Some(id) = file_id(p) { return HttpRange::open(&id, scan).map(|r| Box::new(r) as Box<dyn MediaSource>); }
+    if let Some(id) = file_id(p) { return HttpRange::open(&id, scan, &name_of(p), is_mp3(p), None).map(|r| Box::new(r) as Box<dyn MediaSource>); }
     std::fs::File::open(p).map(|f| Box::new(f) as Box<dyn MediaSource>)
+}
+
+fn name_of(p: &Path) -> String { p.to_str().and_then(|s| s.strip_prefix("gd://")).and_then(|s| s.split_once('/')).map_or(String::new(), |x| x.1.to_string()) }
+fn is_mp3(p: &Path) -> bool { p.extension().and_then(|e| e.to_str()).map_or(false, |e| e.eq_ignore_ascii_case("mp3")) }
+/// v1.1.17: bài MP3 trên Drive tua bằng cách mở lại từ vị trí byte ước tính (không giải mã từ đầu, không tải từ đầu).
+pub fn fast_seek(p: &Path) -> bool { is_gd(p) && is_mp3(p) }
+/// Mở bài MP3 Drive bắt đầu từ giây `secs` (ước tính theo tỉ lệ dung lượng; cần biết thời lượng từ danh mục). Lỗi thì người gọi dùng cách cũ.
+pub fn open_media_seek(p: &Path, secs: f32) -> io::Result<Box<dyn MediaSource>> {
+    let (id, d) = (file_id(p).ok_or_else(|| io::Error::new(io::ErrorKind::Other, "không phải bài Drive"))?, super::musiccat::dur_of(p));
+    if d <= 1.0 { return Err(io::Error::new(io::ErrorKind::Other, "chưa biết thời lượng")); }
+    HttpRange::open(&id, false, &name_of(p), true, Some(secs / d)).map(|r| Box::new(r) as Box<dyn MediaSource>)
 }

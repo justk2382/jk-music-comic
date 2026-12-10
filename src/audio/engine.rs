@@ -13,7 +13,9 @@ fn append_src(s: &Sink, path: &Path, eq: &Arc<EqShared>) -> Result<(), String> {
 
 /// Như append_src nhưng bỏ qua `skip` đầu bài (tua dự phòng cho file mà tua trực tiếp không được).
 fn append_from(s: &Sink, path: &Path, eq: &Arc<EqShared>, skip: Duration) -> Result<(), String> {
-    let file = crate::library::gdrive::open_media(path, false).map_err(|e| format!("Không mở được file: {e}"))?;
+    let (file, skip) = if !skip.is_zero() && crate::library::gdrive::fast_seek(path) { // MP3 Drive: tua bằng cách mở từ giữa file
+        match crate::library::gdrive::open_media_seek(path, skip.as_secs_f32()) { Ok(f) => (f, Duration::ZERO), Err(_) => (crate::library::gdrive::open_media(path, false).map_err(|e| format!("Không mở được file: {e}"))?, skip) }
+    } else { (crate::library::gdrive::open_media(path, false).map_err(|e| format!("Không mở được file: {e}"))?, skip) };
     // rodio có thể panic khi mở một số file (B8.5): bắt lại để file lỗi không làm chết luồng âm thanh.
     let first = catch_unwind(AssertUnwindSafe(|| Decoder::new(BufReader::new(file))));
     match first {
@@ -167,7 +169,8 @@ fn run(rx: Receiver<Cmd>, evt_tx: Sender<Evt>, ctx: egui::Context) {
             Ok(Cmd::Seek(t)) => {
                 settle_fade(&mut fade, &mut sink, &mut gain, &mut cur_path, &mut base, volume); // tua: bài mới đã nghe rõ thì giữ làm bài chính, chưa thì hủy chồng bài
                 let t = t.max(0.0);
-                let ok = sink.as_ref().map_or(true, |s| s.try_seek(Duration::from_secs_f32(t)).is_ok());
+                let fast = sink.is_some() && cur_path.as_ref().map_or(false, |p| crate::library::gdrive::fast_seek(p)); // MP3 Drive: không tua trực tiếp (phải tải từ đầu), dùng nhánh mở lại bên dưới
+                let ok = !fast && sink.as_ref().map_or(true, |s| s.try_seek(Duration::from_secs_f32(t)).is_ok());
                 if ok { if sink.is_some() { base = 0.0; send(Evt::Pos(t)); } }
                 else if let (Some(h), Some(p)) = (stream.as_ref(), cur_path.as_ref()) {
                     // Tua trực tiếp không được (hay gặp ở MP3 / file không có bảng tua): mở lại bài và bỏ qua đoạn đầu.

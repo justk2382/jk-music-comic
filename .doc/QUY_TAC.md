@@ -338,3 +338,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - Lý do: điện thoại dò từng bài trên Drive thì chậm và bị Google chặn (403) nên thiếu tag, bìa, thời lượng. Thư mục nhạc trên PC chính là thư mục Drive đồng bộ, nên PC đọc tag + bìa 256 px + thời lượng MỘT lần rồi gửi lên Worker (`/api/cat?k=<khóa liên kết>`, KV `cat:<k>`, tối đa 20 MB); điện thoại tải danh mục, khớp bài Drive theo TÊN FILE + DUNG LƯỢNG và dùng luôn, KHÔNG dò Drive. Bài không có trong danh mục vẫn dò như B25 / B33. Chỉ gửi lại khi chữ ký (tên + dung lượng + ngày sửa) đổi (B3.8, B3.10). Code: src/library/musiccat.rs. Không đổi B25 (nghe trực tuyến từ Drive).
 
 - (v1.1.16, người dùng yêu cầu) Việc chạy nền lâu / có thể lỗi âm thầm (như gửi danh mục B34) PHẢI có dòng trạng thái + tiến độ + lý do lỗi hiện trong app (Cài đặt, khu của tính năng đó) và nút chạy lại; không để người dùng phải tự đoán qua file.
+
+## B35. Nhạc Drive: bắt đầu phát nhanh, tua MP3, bìa (2026-12-10, v1.1.17, người dùng yêu cầu)
+- Bìa bài Drive KHÔNG được ghi nhớ "không có bìa" ra đĩa (danh mục có thể chưa nạp kịp); danh mục đã lưu nạp ngay khi mở app (`musiccat::load_saved`).
+- Phát MP3 Drive: bỏ qua thẻ ID3 đầu file (bìa vài MB) và lấy dung lượng từ danh mục để vào bài ngay; tua MP3 Drive = mở lại từ byte ước tính (tỉ lệ dung lượng, lệch vài giây với VBR), không tua bằng giải mã từ đầu. FLAC / M4A giữ cách cũ. Code: gdrive.rs (`HttpRange::open`, `fast_seek`, `open_media_seek`), engine.rs.

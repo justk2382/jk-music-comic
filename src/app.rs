@@ -80,6 +80,7 @@ impl App {
         theme::apply(ctx, &theme::palette(&cfg.theme));
         ctx.set_zoom_factor(cfg.ui_scale);
         let thumbs = Thumbs::new(ctx, cfg.thumb_cap);
+        crate::library::musiccat::load_saved(); // v1.1.17: danh mục nhạc đã lưu có sẵn trước khi vẽ danh sách
         let (tx, rx) = engine::spawn(ctx.clone());
         let mut app = Self {
             player: Player::new(tx, rx, cfg.volume, cfg.shuffle, Repeat::from_u8(cfg.repeat)),
