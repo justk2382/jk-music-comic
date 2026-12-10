@@ -152,7 +152,7 @@ impl LibPage {
         let rows = (self.albums.len() + cols - 1) / cols;
         let mut open: Option<String> = None;
         let mut aact: Option<(usize, bool)> = None;
-        let mut sa = ScrollArea::vertical().id_salt("albums").auto_shrink([false, false]);
+        let mut sa = ScrollArea::vertical().id_salt("albums").max_height(bot_cut(ui)).auto_shrink([false, false]);
         if let Some(k) = self.jump.take() { sa = sa.vertical_scroll_offset((k / cols) as f32 * (row_h + ui.spacing().item_spacing.y)); }
         let so = sa.show_rows(ui, row_h, rows, |ui, range| {
             for r in range {
@@ -355,7 +355,7 @@ impl LibPage {
             if !g.is_empty() { ui.label(egui::RichText::new(g).size(10.0).color(pal.dim)); ui.ctx().request_repaint_after(std::time::Duration::from_secs(2)); }
         }
         self.song_head(ui, pal, &cols);
-        let so = ScrollArea::vertical().id_salt("songs").auto_shrink([false, false]).show_rows(ui, rh, self.filtered.len(), |ui, range| {
+        let so = ScrollArea::vertical().id_salt("songs").max_height(bot_cut(ui)).auto_shrink([false, false]).show_rows(ui, rh, self.filtered.len(), |ui, range| {
             for k in range {
                 let i = self.filtered[k];
                 let t = &p.tracks[i];
@@ -453,7 +453,7 @@ impl LibPage {
             ui.label(RichText::new("Chưa có danh sách phát. Bấm chuột phải một bài > Thêm vào danh sách phát.").color(pal.dim));
         }
         let rh = 48.0;
-        ScrollArea::vertical().id_salt("lists").auto_shrink([false, false]).show_rows(ui, rh, n, |ui, range| {
+        ScrollArea::vertical().id_salt("lists").max_height(bot_cut(ui)).auto_shrink([false, false]).show_rows(ui, rh, n, |ui, range| {
             for k in range {
                 let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), rh), Sense::click());
                 if resp.hovered() { ui.painter().rect_filled(rect.shrink2(vec2(4.0, 1.0)), 8.0, pal.line.gamma_multiply(0.6)); }
@@ -517,3 +517,6 @@ fn hpill(ui: &mut Ui, pal: &Palette, ic: Icon, label: &str, _first: bool, nat: R
     p.galley(pos2(r.left() + 45.0 * s, r.center().y - g.size().y * 0.5), g, pal.text);
     tip(resp, tp).clicked()
 }
+
+/// v1.2.5: điện thoại: vùng cuộn thấp hơn khung 12 px để bìa hàng cuối không tràn ra khe giữa khung và Thanh phát. PC giữ nguyên.
+fn bot_cut(ui: &egui::Ui) -> f32 { if cfg!(target_os = "android") { (ui.available_height() - 12.0).max(80.0) } else { f32::INFINITY } }

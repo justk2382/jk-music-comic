@@ -389,7 +389,7 @@ impl App {
 
         theme::set_page(self.cfg.fs_bar, theme::weight_of(self.cfg.now_ui.layout.get("f.fsbar")));
         let bw = (self.cfg.now_ui.layout.get("f.barw").map_or(0.0, |v| v[0]) / 2.0).clamp(0.0, 120.0) as i8; // thu hẹp bề ngang Thanh phát (Chỉnh khung)
-        egui::TopBottomPanel::bottom("play").exact_height((91.0 + self.cfg.now_ui.layout.get("f.bar").map_or(0.0, |v| v[1])).clamp(70.0, 180.0)).show_separator_line(false)
+        egui::TopBottomPanel::bottom("play").exact_height(((if cfg!(target_os = "android") { 131.0 } else { 91.0 }) + self.cfg.now_ui.layout.get("f.bar").map_or(0.0, |v| v[1])).clamp(70.0, 180.0)).show_separator_line(false)
             .frame(Frame::new().fill(theme::bg_fill(&pal)).inner_margin(Margin { left: 7 + bw, right: 7 + bw, top: 0, bottom: 7 }))
             .show(ctx, |ui| { crate::ui::common::svg::set_sw(125); if playbar::show(ui, &pal, &mut self.player, &mut self.thumbs, &mut audio_req, &mut mixer, self.cfg.seek_color, &mut meta_go, &mut self.now.fr, &self.cfg.now_ui, !now_pg, &mut mini_req) { self.cfg.volume = self.player.volume; }
                 self.cfg.shuffle = self.player.shuffle; self.cfg.repeat = self.player.repeat.to_u8(); crate::ui::common::svg::set_sw(170); });

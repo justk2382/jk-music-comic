@@ -108,18 +108,71 @@ fn compact(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, meta
         None => { ui.painter().rect_filled(cover, 8.0, pal.line); }
     }
     if open_ok && !fr.edit && p.cur_track().is_some() && tip(ui.interact(cover, egui::Id::new("bar_cover_open"), egui::Sense::click()), "Mở trang Đang phát").clicked() { *meta = Some((9, String::new())); }
+    // Hàng 1: bìa + tên bài + [Thêm vào danh sách phát] [Chọn danh sách để phát]
     let by = top + 22.0;
-    let (next_x, play_x, prev_x) = (rect.right() - 26.0, rect.right() - 70.0, rect.right() - 114.0);
-    if tip(blk_btn(ui, fr, nu, "b.prev", "Thanh phát: Bài trước", pos2(prev_x, by), Icon::Prev, 18.0, pal.text), "Bài trước (về đầu bài nếu đã nghe quá 3 giây)").clicked() { p.prev(); }
-    let (ic, t) = if p.playing { (Icon::Pause, "Tạm dừng") } else { (Icon::Play, "Phát") };
-    if tip(blk_btn(ui, fr, nu, "b.play", "Thanh phát: Phát / Tạm dừng", pos2(play_x, by), ic, 22.0, pal.text), t).clicked() { p.toggle(); }
-    if tip(blk_btn(ui, fr, nu, "b.next", "Thanh phát: Bài kế", pos2(next_x, by), Icon::Next, 18.0, pal.text), "Bài kế").clicked() { p.next(); }
-    let mr = Rect::from_min_max(pos2(cover.right() + 10.0, top), pos2(prev_x - 24.0, top + 44.0));
+    let (plist_x, padd_x) = (rect.right() - 26.0, rect.right() - 68.0);
+    let (padd_r, _) = fr.xf(nu, "b.padd", "Thanh phát: Thêm vào danh sách phát", Rect::from_center_size(pos2(padd_x, by), vec2(38.0, 34.0)));
+    let (plist_r, _) = fr.xf(nu, "b.plist", "Thanh phát: Chọn danh sách phát", Rect::from_center_size(pos2(plist_x, by), vec2(38.0, 34.0)));
+    let (pid_a, pid_l) = (egui::Id::new("pb_menu_add"), egui::Id::new("pb_menu_list"));
+    let (mut open_a, mut open_l) = (ui.ctx().data(|d| d.get_temp::<bool>(pid_a)).unwrap_or(false), ui.ctx().data(|d| d.get_temp::<bool>(pid_l)).unwrap_or(false));
+    if tip(btn_r(ui, "b.padd", padd_r, Icon::Plus, 18.0, pal.text), "Thêm bài đang phát vào một danh sách phát (hoặc tạo danh sách mới)").clicked() { open_a = !open_a; open_l = false; }
+    if tip(btn_r(ui, "b.plist", plist_r, Icon::Folder, 18.0, if p.queue_is_list() { pal.accent } else { pal.text }), "Chọn danh sách phát: phát các bài trong danh sách đó (kể cả Ngẫu nhiên / Lặp lại)").clicked() { open_l = !open_l; open_a = false; }
+    let mr = Rect::from_min_max(pos2(cover.right() + 10.0, top), pos2(padd_x - 24.0, top + 44.0));
     let pt = ui.painter_at(mr);
     let (title, artist) = p.cur_track().map(|t| (t.title.clone(), t.artist.clone())).unwrap_or_else(|| ("Chưa phát bài nào".to_string(), String::new()));
     pt.text(pos2(mr.left(), mr.center().y - 2.0), Align2::LEFT_BOTTOM, title, semi(14.0), pal.text);
     pt.text(pos2(mr.left(), mr.center().y + 2.0), Align2::LEFT_TOP, artist, plain(12.0), pal.dim);
-    let sy = rect.bottom() - 20.0;
+    // Hàng 2: Ngẫu nhiên / Trước / Phát-Tạm dừng / Kế / Lặp lại
+    let (cx, cy) = (rect.center().x, top + 44.0 + 4.0 + 18.0);
+    let sc = if p.shuffle { pal.text } else { pal.dim };
+    let st = if p.shuffle { "Ngẫu nhiên: đang bật (bấm để tắt)" } else { "Ngẫu nhiên: đang tắt (bấm để bật phát ngẫu nhiên)" };
+    if tip(blk_btn(ui, fr, nu, "b.shuf", "Thanh phát: Ngẫu nhiên", pos2(cx - 120.0, cy), Icon::Shuffle, 18.0, sc), st).clicked() { p.shuffle = !p.shuffle; }
+    if tip(blk_btn(ui, fr, nu, "b.prev", "Thanh phát: Bài trước", pos2(cx - 60.0, cy), Icon::Prev, 18.0, pal.text), "Bài trước (về đầu bài nếu đã nghe quá 3 giây)").clicked() { p.prev(); }
+    let (ic, t) = if p.playing { (Icon::Pause, "Tạm dừng") } else { (Icon::Play, "Phát") };
+    if tip(blk_btn(ui, fr, nu, "b.play", "Thanh phát: Phát / Tạm dừng", pos2(cx, cy), ic, 22.0, pal.text), t).clicked() { p.toggle(); }
+    if tip(blk_btn(ui, fr, nu, "b.next", "Thanh phát: Bài kế", pos2(cx + 60.0, cy), Icon::Next, 18.0, pal.text), "Bài kế").clicked() { p.next(); }
+    let (ri, rc, rt) = match p.repeat {
+        Repeat::Off => (Icon::Repeat, pal.dim, "Lặp lại: đang tắt (bấm để lặp cả danh sách)"),
+        Repeat::All => (Icon::Repeat, pal.text, "Lặp lại: cả danh sách (bấm để lặp một bài)"),
+        Repeat::One => (Icon::Repeat1, pal.text, "Lặp lại: một bài (bấm để tắt lặp)"),
+    };
+    if tip(blk_btn(ui, fr, nu, "b.rep", "Thanh phát: Lặp lại", pos2(cx + 120.0, cy), ri, 18.0, rc), rt).clicked() { p.repeat = p.repeat.cycle(); }
+    // Menu nổi (mở lên phía trên nút): thêm vào danh sách / chọn danh sách để phát
+    let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
+    let mut close = esc;
+    if open_a || open_l {
+        let anchor = if open_a { padd_r } else { plist_r };
+        egui::Area::new(egui::Id::new("pb_menu")).order(egui::Order::Foreground).pivot(Align2::RIGHT_BOTTOM).fixed_pos(pos2(rect.right().min(anchor.right() + 6.0), anchor.top() - 6.0)).show(ui.ctx(), |ui| {
+            egui::Frame::popup(ui.style()).show(ui, |ui| {
+                ui.set_min_width(200.0);
+                egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                    if open_a {
+                        let path = p.cur_track().map(|t| t.path.clone());
+                        if path.is_none() { ui.label("Chưa có bài đang phát."); }
+                        if let Some(path) = path {
+                            let names: Vec<String> = p.lists.items.iter().map(|l| l.name.clone()).collect();
+                            for (k, n) in names.iter().enumerate() { if ui.button(n.as_str()).clicked() { p.lists.add(k, &path); close = true; } }
+                            if ui.button("+ Danh sách mới").clicked() { let k = p.lists.new_list(); p.lists.add(k, &path); close = true; }
+                        }
+                    } else {
+                        if ui.button("Tất cả bài hát").clicked() { let v: Vec<usize> = (0..p.tracks.len()).collect(); p.play_list(v, false); close = true; }
+                        let lists: Vec<(String, Vec<std::path::PathBuf>)> = p.lists.items.iter().map(|l| (l.name.clone(), l.tracks.clone())).collect();
+                        if lists.is_empty() { ui.label("Chưa có danh sách phát nào."); }
+                        for (n, tr) in lists.iter() {
+                            if ui.button(n.as_str()).clicked() {
+                                let set: std::collections::HashSet<&std::path::PathBuf> = tr.iter().collect();
+                                let v: Vec<usize> = p.tracks.iter().enumerate().filter(|(_, t)| set.contains(&t.path)).map(|(i, _)| i).collect();
+                                p.play_list(v, false); close = true;
+                            }
+                        }
+                    }
+                });
+            });
+        });
+        if close { open_a = false; open_l = false; }
+    }
+    ui.ctx().data_mut(|d| { d.insert_temp(pid_a, open_a); d.insert_temp(pid_l, open_l); });
+    let sy = rect.bottom() - 14.0;
     let sr = Rect::from_center_size(pos2(rect.center().x, sy), vec2((rect.width() - 112.0).max(60.0), 8.0));
     let dur = p.dur().max(1.0);
     let (resp, f) = slider(ui, "pb_seek", sr, p.frac(), pal, if seek_color { pal.accent } else { pal.text }, seek_color, Some(dur));

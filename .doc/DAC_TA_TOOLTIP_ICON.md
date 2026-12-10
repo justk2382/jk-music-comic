@@ -980,3 +980,6 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 | Chương trong danh sách (đang chờ chọn) | Đánh dấu đã đọc đến Chương N |
 
 | Cài đặt > Thư viện nhạc: nút "Gửi danh mục ngay" (v1.1.16) | Gửi tên bài, nghệ sĩ, bìa, thời lượng của nhạc trên máy lên Worker để điện thoại hiện đủ thông tin (tự gửi khi thư viện đổi) |
+| Thanh phát (Android) `b.padd`: nút + (v1.2.6) | Thêm bài đang phát vào một danh sách phát (hoặc tạo danh sách mới) |
+| Thanh phát (Android) `b.plist`: nút thư mục (v1.2.6) | Chọn danh sách phát: phát các bài trong danh sách đó (kể cả Ngẫu nhiên / Lặp lại) |
+| Thanh phát (Android): Ngẫu nhiên, Lặp lại (v1.2.6) | Cùng nội dung như thanh phát PC (hàng nút thứ hai) |

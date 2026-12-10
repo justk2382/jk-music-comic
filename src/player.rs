@@ -89,6 +89,8 @@ impl Player {
     /// Nạp danh sách đã lưu (đã sắp xếp sẵn).
     pub fn set_tracks(&mut self, v: Vec<Track>) { self.tracks = v; self.cur = None; self.hist.clear(); self.queue.clear(); self.pending.clear(); self.qpos = 0; self.ver += 1; }
 
+    /// v1.2.6: đang phát theo một danh sách phát (hàng đợi riêng, ít hơn toàn bộ thư viện).
+    pub fn queue_is_list(&self) -> bool { !self.queue.is_empty() && self.queue.len() < self.tracks.len() }
     fn qn(&self) -> usize { if self.queue.is_empty() { self.tracks.len() } else { self.queue.len() } }
     fn qat(&self, k: usize) -> usize { if self.queue.is_empty() { k } else { self.queue[k] } }
     /// Phát bài `i` và lấy `list` (chỉ số bài của danh sách đang xem) làm hàng đợi.
