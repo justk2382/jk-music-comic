@@ -1,33 +1,28 @@
 # HANDOFF - JUST.K RS (ghi đè cuối mỗi lượt; đọc file này TRƯỚC, rồi QUY_TAC.md phần A và B)
 
 ## 1. Phiên bản và lượt vừa giao
-- v1.2.4 (lượt 256; lượt kế: 1.2.5): tải nhạc về máy 6 đoạn song song (nhanh hơn, chưa đo) + bố cục mới trang Đang phát trên điện thoại (bỏ Sửa lời).
-- v1.2.3 (lượt 255): ảnh nghệ sĩ PC gửi sang điện thoại qua danh mục (PC phải mở app 1.2.3 để gửi lại).
-- v1.2.2 (lượt 254): sửa 3 lỗi người dùng báo ở 1.2.1: nhạc về máy không chạy khi mở bằng danh sách đã lưu, nghệ sĩ không hình (dùng bìa bài), tắt màn hình nhạc dừng (wake lock; có thể chưa đủ, cần dịch vụ nền).
-- v1.2.1 (lượt 253): NHẠC VỀ MÁY (src/library/offline.rs, B40) + lưới Nghệ sĩ 3 cột trên điện thoại (artists_grid.rs).
-- v1.2.0 (lượt 252): Bluetooth canh luồng âm thanh, số liệu Drive trên danh sách Bài hát, danh sách hai dòng (B39).
-- v1.1.20 (251): tải trước song song + tải sẵn bài kế (B38). v1.1.19 (250): Android tự build khi commit tên uN (B37).
+- v1.2.5 (lượt 257; lượt kế: 1.2.6): sửa tab Thông tin (bài Drive không còn báo "No such file"), tab Tiếp theo cuộn được trong khung, tải nhạc về máy 10 luồng + hiện "tốc độ thật".
+- v1.2.4 (256): tải 6 đoạn song song + bố cục trang Đang phát điện thoại. v1.2.3 (255): ảnh nghệ sĩ PC gửi sang điện thoại. v1.2.2 (254): sửa nhạc về máy / nghệ sĩ không hình / wake lock. v1.2.1 (253): NHẠC VỀ MÁY (offline.rs, B40) + lưới Nghệ sĩ 3 cột.
 
 ## 2. Việc còn lại (ưu tiên)
-1. Người dùng dựng APK 1.2.3 (PC mở app 1.2.3 vài phút trước) (thử thêm: tắt màn hình nhạc còn phát không; nghệ sĩ có hình bìa chưa) (GitHub Desktop, commit `u44`-kiểu rồi Push) và thử: (a) đầu danh sách Bài hát có dòng "Đang lưu nhạc về máy: x/y bài", chạy dần tới "Đã lưu đủ N bài"; (b) bài đã lưu mở / tua tức thì, tắt mạng vẫn nghe; (c) xóa bài trên Drive -> mở app lại thì bài biến mất khỏi máy; (d) lưới Nghệ sĩ 3 cột không lệch, ô tìm + sắp xếp vừa màn hình.
-2. Nếu mạng Drive vẫn chậm lúc nghe bài chưa lưu: đối chiếu dòng số liệu `gdrive::stats()` (danh sách Bài hát), không đoán.
-3. Tùy chọn "chỉ tải khi có Wi-Fi": chưa làm (cần JNI đọc loại mạng). Người dùng chưa yêu cầu lại.
-4. Cũ, chưa xác minh: Bluetooth (v1.2.0), thanh tua MP3 Drive, bìa Drive, HentaiVN Worker, Android đăng nhập Theo dõi (xem TIEN_DO_FIX).
+1. Người dùng dựng APK 1.2.5 (GitHub Desktop, commit `u45`-kiểu rồi Push) và thử: (a) tab Thông tin: bài đã lưu về máy hiện phân tích bình thường, bài chưa lưu hiện "Chưa lưu về máy" (không còn chữ tiếng Anh); (b) tab Tiếp theo cuộn được, không chui dưới thanh phát; (c) đầu danh sách Bài hát hiện "tốc độ thật x MB/giây": gửi số này.
+2. Nếu "tốc độ thật" vẫn thấp (< 1 MB/giây): nguyên nhân nằm ở mạng / Drive giới hạn, KHÔNG đoán thêm; cân nhắc cách khác (PC gửi nhạc qua mạng LAN, hoặc chép nhạc bằng cáp). Số "MB/giây mỗi luồng" ở dòng Drive là tốc độ MỖI lượt, không phải tổng.
+3. Soi bài vừa lưu xong: tab Thông tin đang giữ kết quả "Chưa lưu về máy" cho tới khi bấm Phân tích lại (chưa tự soi lại; làm nếu người dùng muốn).
+4. Tùy chọn "chỉ tải khi có Wi-Fi": chưa làm. Cũ, chưa xác minh: Bluetooth (v1.2.0), tắt màn hình nhạc dừng (wake lock), thanh tua MP3 Drive, bìa Drive.
 
 ## 3. Lỗi / nghi vấn đang mở
 - Android có thể dừng luồng tải khi app ở nền / bị kill: Chưa xác minh (nếu có, cần dịch vụ nền). Tải tiếp được vì file `.part` giữ lại.
-- Bộ nhớ đầy: dừng lưu và hiện "Bộ nhớ điện thoại đầy" ở dòng trạng thái.
+- Đang nghe nhạc trực tuyến thì việc lưu về máy tạm nghỉ (offline.rs `idle_secs() < 8`): đây là thiết kế, không phải lỗi.
 - Điện thoại KHÔNG có trang Cài đặt: mọi hướng dẫn thao tác trên điện thoại phải đối chiếu code giao diện trước (B39).
 
 ## 4. Quyết định gần đây
-- B40: người dùng chọn lưu thoải mái dung lượng; lưới Nghệ sĩ hẹp = đúng 3 cột; PC giữ nguyên.
-- B25: khóa Drive không ghi vào mã (GitHub Secret DRIVE_KEY + Variable DRIVE_FOLDER).
+- B40: lưu nhạc thoải mái dung lượng; lưới Nghệ sĩ hẹp = đúng 3 cột; PC giữ nguyên. B25: khóa Drive không ghi vào mã (Secret DRIVE_KEY + Variable DRIVE_FOLDER).
 
 ## 5. Kiểm thử
-- Rust CHƯA biên dịch (lượt 253-254); chưa chạy thử trên điện thoại. Số đo Drive người dùng gửi: 0.14 MB/giây (chậm).
+- Rust CHƯA biên dịch (lượt 253-257); chưa chạy thử trên điện thoại. Số đo Drive người dùng gửi (ảnh): 29 lượt, 25.6 MB, 8.2 giây/lượt, 0.11 MB/giây mỗi luồng; lưu về máy 2/314 bài.
 
 ## 6. Người dùng cần làm
-- Chép update.py vào thư mục justk-rs, bấm đúp; push GitHub (commit tên `uN`); mở app Android bấm cập nhật; gửi ảnh danh sách Bài hát + lưới Nghệ sĩ.
+- Chép update.py vào thư mục justk-rs, bấm đúp; push GitHub (commit tên `uN`); mở app Android bấm cập nhật; gửi ảnh tab Thông tin, Tiếp theo và dòng tốc độ.
 
 ## 7. Phiên mới nên đọc
-- HANDOFF -> QUY_TAC (B3, B6, B39, B40) -> src/library/offline.rs, gdrive.rs, src/ui/artist/artists_grid.rs.
+- HANDOFF -> QUY_TAC (B3, B6, B39, B40) -> src/ui/now/now_page.rs (luồng soi, tab Tiếp theo), src/library/offline.rs, gdrive.rs.

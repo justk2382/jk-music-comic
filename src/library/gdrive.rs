@@ -133,7 +133,7 @@ pub fn stats() -> String {
     use std::sync::atomic::Ordering::Relaxed;
     let (n, b, ms) = (REQ.load(Relaxed), BYTES.load(Relaxed), MILLIS.load(Relaxed));
     if n == 0 { return String::new(); }
-    format!("Drive: {n} lượt tải, {:.1} MB, trung bình {:.1} giây/lượt, {:.2} MB/giây", b as f64 / 1e6, ms as f64 / 1000.0 / n as f64, b as f64 / 1e6 / (ms.max(1) as f64 / 1000.0))
+    format!("Drive: {n} lượt tải, {:.1} MB, trung bình {:.1} giây/lượt, {:.2} MB/giây mỗi luồng", b as f64 / 1e6, ms as f64 / 1000.0 / n as f64, b as f64 / 1e6 / (ms.max(1) as f64 / 1000.0))
 }
 
 fn fetch_one(c: &Client, url: &str, start: u64, n: u64) -> Option<Vec<u8>> {

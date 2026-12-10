@@ -79,7 +79,12 @@ impl NowPage {
             crate::platform::shell::low_priority(); // luồng soi phổ chạy mức nền: không giành CPU / ổ đĩa với phát nhạc và giao diện
             while let Ok((p, img, bg)) = areq.recv() {
                 if bg { crate::platform::shell::low_priority(); } else { crate::platform::shell::normal_priority(); } // v0.4.20: người dùng đang chờ (bấm xem) thì chạy mức thường, soi nhẹ nền thì mức nền
-                let rep = std::panic::catch_unwind(|| crate::library::speccache::analyze_cached(&p, img, bg)).unwrap_or_else(|_| { let mut r = Report::empty(String::new(), 0); r.reason = "Lỗi khi phân tích file này.".into(); r });
+                let gid = if crate::library::gdrive::is_gd(&p) { Some(p.to_str().and_then(|s| s.strip_prefix("gd://")).and_then(|s| s.split('/').next()).unwrap_or("").to_string()) } else { None }; // v1.2.5: bài Drive (gd://) không phải file thật: soi bản đã chép về máy
+                let real = match &gid { Some(id) => crate::library::offline::local(id), None => Some(p.clone()) };
+                let rep = match real {
+                    Some(rp) => std::panic::catch_unwind(|| crate::library::speccache::analyze_cached(&rp, img, bg)).unwrap_or_else(|_| { let mut r = Report::empty(String::new(), 0); r.reason = "Lỗi khi phân tích file này.".into(); r }),
+                    None => { let mut r = Report::empty(String::new(), 0); r.label = "Chưa lưu về máy".into(); r.reason = "Bài này chưa chép về điện thoại nên chưa có thông tin chi tiết. Lưu xong, bấm Phân tích lại.".into(); r }
+                };
                 let _ = ares.send((p, rep));
                 c2.request_repaint();
             }
@@ -460,6 +465,7 @@ impl NowPage {
                 let fname = self.want.as_ref().and_then(|w| w.file_name()).map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
                 spec_view::show(ui, pal, rep.as_deref(), self.spg_tex.as_ref(), &mut self.chart, &fname, &mut rerun, self.a_busy.is_some());
             } else if !up.is_empty() {
+              ScrollArea::vertical().id_salt("upnext").auto_shrink([false, false]).show(ui, |ui| { // v1.2.5: danh sách cuộn trong khung, không tràn xuống thanh phát
                 ui.add_space(14.0);
                 ui.label(RichText::new(if p.shuffle { "SẮP PHÁT · NGẪU NHIÊN" } else { "SẮP PHÁT" }).size(crate::ui::common::theme::fz(13.0)).strong().color(pal.dim));
                 ui.add_space(8.0);
@@ -479,6 +485,7 @@ impl NowPage {
                     ui.painter().text(pos2(rect.right() - 12.0, rect.center().y), Align2::RIGHT_CENTER, &u.dur_text, crate::ui::common::theme::plain(15.0), pal.dim);
                     if tip(resp, "Phát ngay bài này").clicked() { go = Some(i); }
                 }
+              });
             }
         });
         if rerun { if let Some(w) = self.want.clone() { crate::library::speccache::forget(&w); self.reports.pop(&w); self.spg_tex = None; self.spg_asked = None; } }

@@ -4,12 +4,14 @@ use super::gdrive::Item;
 use std::{collections::HashMap, fs, io::Write, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}, Mutex, OnceLock}, time::Duration};
 
 const CHUNK: u64 = 2 * 1024 * 1024;
-const PAR: u64 = 6; // v1.2.4: tải 6 đoạn song song (Drive giới hạn tốc độ mỗi kết nối, nhiều kết nối thì nhanh hơn nhiều)
+const PAR: u64 = 10; // v1.2.5: 10 đoạn song song (v1.2.4: 6) (Drive giới hạn tốc độ mỗi kết nối, nhiều kết nối thì nhanh hơn nhiều)
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static TOTAL: AtomicU64 = AtomicU64::new(0);   // số bài cần có trong máy
 static DONE: AtomicU64 = AtomicU64::new(0);    // số bài đã có trong máy
 static B_TOTAL: AtomicU64 = AtomicU64::new(0); // byte cần có
 static B_DONE: AtomicU64 = AtomicU64::new(0);  // byte đã có
+static T0: Mutex<Option<std::time::Instant>> = Mutex::new(None); // v1.2.5: mốc đo tốc độ thật (tổng các luồng)
+static B0: AtomicU64 = AtomicU64::new(0);
 static ERR: Mutex<String> = Mutex::new(String::new());
 static MAP: OnceLock<Mutex<HashMap<String, PathBuf>>> = OnceLock::new();
 
@@ -46,7 +48,8 @@ pub fn status() -> String {
     let e = ERR.lock().map(|g| g.clone()).unwrap_or_default();
     if !e.is_empty() { return format!("Lưu về máy: {d}/{t} bài ({:.1}/{:.1} GB). {e}", gb(B_DONE.load(Relaxed)), gb(B_TOTAL.load(Relaxed))); }
     if d >= t { return format!("Đã lưu đủ {t} bài về máy ({:.1} GB), nghe không cần mạng", gb(B_DONE.load(Relaxed))); }
-    format!("Đang lưu nhạc về máy: {d}/{t} bài ({:.1}/{:.1} GB)", gb(B_DONE.load(Relaxed)), gb(B_TOTAL.load(Relaxed)))
+    let sp = T0.lock().ok().and_then(|g| *g).map(|t0| { let s = t0.elapsed().as_secs_f64().max(1.0); (B_DONE.load(Relaxed).saturating_sub(B0.load(Relaxed))) as f64 / 1e6 / s }).unwrap_or(0.0);
+    format!("Đang lưu nhạc về máy: {d}/{t} bài ({:.1}/{:.1} GB), tốc độ thật {:.2} MB/giây", gb(B_DONE.load(Relaxed)), gb(B_TOTAL.load(Relaxed)), sp)
 }
 
 /// v1.2.2: mở app bằng danh sách đã lưu (không quét lại Drive) vẫn phải lưu nhạc về máy: dựng danh sách từ các bài `gd://`.
@@ -88,6 +91,7 @@ fn run(want: Vec<(String, String, u64)>) {
     let (mut done, mut bytes) = (0u64, 0u64);
     for (id, f, size) in &want { if d.join(f).exists() { done += 1; bytes += size; if let Ok(mut m) = map().lock() { m.insert(id.clone(), d.join(f)); } } }
     DONE.store(done, Relaxed); B_DONE.store(bytes, Relaxed);
+    B0.store(bytes, Relaxed); if let Ok(mut g) = T0.lock() { *g = Some(std::time::Instant::now()); }
     for (id, f, size) in &want {
         let fin = d.join(f);
         if fin.exists() { continue; }
