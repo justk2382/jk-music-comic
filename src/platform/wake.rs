@@ -1,4 +1,4 @@
-//! Thuộc: Android. Làm: giữ CPU thức (PARTIAL_WAKE_LOCK qua JNI) khi đang phát nhạc hoặc đang lưu nhạc về máy, để tắt màn hình nhạc không bị ngắt. v1.2.8: kèm giữ Wi-Fi thức. Không làm: dịch vụ nền (cần phần Java, chưa có), thông báo (notify.rs).
+//! Thuộc: Android. Làm: giữ CPU thức (PARTIAL_WAKE_LOCK qua JNI) khi đang phát nhạc hoặc đang lưu nhạc về máy, để tắt màn hình nhạc không bị ngắt. v1.2.8: kèm giữ Wi-Fi thức. v1.2.16: kèm bật / tắt dịch vụ nền (java/com/justk/rs/KeepAlive.java) để Android không cắt mạng khi ẩn app. Không làm: thông báo (notify.rs).
 use jni::objects::{GlobalRef, JObject, JValue};
 use std::sync::{atomic::{AtomicBool, Ordering::Relaxed}, Mutex};
 
@@ -42,6 +42,17 @@ pub fn set(on: bool) {
             if let Some(w) = g.as_ref() { env.call_method(w.as_obj(), "release", "()V", &[]).map_err(e)?; }
             if let Ok(wg) = WIFI.lock() { if let Some(w) = wg.as_ref() { let _ = env.call_method(w.as_obj(), "release", "()V", &[]); } }
         }
+        drop(g);
+        // v1.2.16: dịch vụ nền. Lớp nạp bằng ClassLoader của app (luồng nền không find_class được lớp của app).
+        let act = unsafe { JObject::from_raw(app.activity_as_ptr() as jni::sys::jobject) };
+        let cl = env.call_method(&act, "getClassLoader", "()Ljava/lang/ClassLoader;", &[]).map_err(e)?.l().map_err(e)?;
+        let nm = env.new_string("com.justk.rs.KeepAlive").map_err(e)?;
+        let c = env.call_method(&cl, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", &[JValue::Object(&nm)]);
+        if env.exception_check().unwrap_or(false) { let _ = env.exception_clear(); return Err("không có lớp KeepAlive".into()); }
+        let c = c.map_err(e)?.l().map_err(e)?;
+        let cls: jni::objects::JClass = c.into();
+        let _ = env.call_static_method(&cls, if on { "start" } else { "stop" }, "(Landroid/content/Context;)V", &[JValue::Object(&act)]);
+        if env.exception_check().unwrap_or(false) { let _ = env.exception_clear(); }
         Ok(())
     })();
 }

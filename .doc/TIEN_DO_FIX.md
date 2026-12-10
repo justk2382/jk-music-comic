@@ -2054,3 +2054,7 @@
 - Người dùng: vuốt bìa phải như xoay địa cầu; bìa mờ; lời nằm trong khung xám; sửa tag có cập nhật không; trang Nghệ sĩ không có thông tin từ PC và bố cục chưa hợp điện thoại.
 - Đã làm: B43. Kiểm tra sửa tag: mở app / đè giữ làm mới = quét lại Drive + tải danh mục mới (scan.rs, musiccat::refresh): tag đổi được nếu PC đã gửi danh mục mới; bìa nhỏ trước đây KHÔNG làm lại (khóa chỉ theo đường dẫn) -> đã sửa (thumbs.rs).
 - Ảnh hưởng CPU / RAM: bìa 768 px ~2,4 MB RAM (một ảnh). Kiểm thử: CHƯA biên dịch.
+
+## 2026-12-10 - v1.2.16 (lượt 268) - chỉ Android (gộp 1.2.12-1.2.15 chưa cài)
+- Người dùng: ẩn app / tắt màn hình thì Drive ngừng tải, phải kết nối lại. Đã làm: B44 (KeepAlive.java, wake.rs gọi start / stop, android.yml vá manifest).
+- Ảnh hưởng CPU / RAM: không đáng kể. Kiểm thử: CHƯA biên dịch, CHƯA chạy GitHub Actions (bước vá manifest có thể lỗi đường dẫn: xem log bước "Gan lop Java").

@@ -31,9 +31,24 @@ jobs:
           PJ=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -1)/android.jar
           F=target/release/apk/justk_rs.apk; [ -f "$F" ] || F=$(ls target/release/apk/*.apk | head -n1)
           rm -rf jb && mkdir -p jb
-          javac -source 8 -target 8 -cp "$PJ" -d jb java/com/justk/rs/MediaCb.java
+          javac -source 8 -target 8 -cp "$PJ" -d jb java/com/justk/rs/MediaCb.java java/com/justk/rs/KeepAlive.java
           "$BT/d8" --min-api 26 --lib "$PJ" --output jb $(find jb -name '*.class')
           zip -d "$F" 'META-INF/*' || true
+          # v1.2.16: them dich vu nen KeepAlive + quyen vao AndroidManifest (cargo-apk khong khai bao duoc <service>)
+          M=$(find target/release/apk -maxdepth 2 -name AndroidManifest.xml | head -n1)
+          [ -n "$M" ] || { echo "KHONG THAY AndroidManifest.xml cua cargo-apk"; exit 1; }
+          python3 - "$M" <<'PY'
+          import sys,re
+          p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+          perms=''.join('<uses-permission android:name="android.permission.%s"/>'%x for x in ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK','FOREGROUND_SERVICE_DATA_SYNC'] if x not in s)
+          s=re.sub(r'(<application\b)',perms+r'\1',s,count=1)
+          if 'KeepAlive' not in s: s=s.replace('</application>','<service android:name="com.justk.rs.KeepAlive" android:exported="false" android:foregroundServiceType="mediaPlayback|dataSync"/></application>',1)
+          open(p,'w',encoding='utf-8').write(s); print(s)
+          PY
+          "$BT/aapt" package -f -M "$M" -I "$PJ" -F man.apk
+          rm -rf mx && mkdir mx && (cd mx && unzip -o ../man.apk AndroidManifest.xml)
+          zip -d "$F" AndroidManifest.xml
+          (cd mx && zip "../$F" AndroidManifest.xml)
           (cd jb && zip -j "../$F" classes.dex)
           "$BT/zipalign" -f -p 4 "$F" al.apk
           "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out "$F" al.apk

@@ -375,3 +375,8 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - Lời bài hát điện thoại không có dải mờ / khung xám, chữ chạy thẳng trên nền.
 - Thông tin nghệ sĩ (tiểu sử, sự nghiệp, thông tin) PC gửi kèm danh mục (trường `i`), điện thoại dùng khi máy chưa có. Trang Nghệ sĩ điện thoại xếp dọc, lề hẹp, không khung xám.
 - Bìa nhỏ bài Drive làm lại khi dung lượng file trong danh mục đổi (sửa tag trên PC).
+
+## B44. Dịch vụ nền Android (2026-12-10, v1.2.16, người dùng yêu cầu)
+- Nguyên nhân tắt màn hình / ẩn app thì Drive ngừng tải: app chỉ có khóa thức CPU + Wi-Fi, KHÔNG có dịch vụ nền nên Android cắt mạng / cho ngủ. Nay có `java/com/justk/rs/KeepAlive.java` (foreground service, kiểu mediaPlayback + dataSync, thông báo cố định "JUST.K đang chạy nền", kênh justk_bg, id 7100), bật / tắt cùng khóa thức (`wake::set`: đang phát hoặc đang lưu nhạc).
+- cargo-apk không khai báo được <service>: android.yml vá AndroidManifest.xml do cargo-apk sinh ra (thêm quyền FOREGROUND_SERVICE*, thẻ service), dịch lại bằng aapt rồi thay vào APK trước khi ký. Không thấy manifest thì build dừng báo lỗi.
+- Máy Xiaomi / Oppo vẫn có thể diệt app: người dùng chỉnh Pin = Không hạn chế.
