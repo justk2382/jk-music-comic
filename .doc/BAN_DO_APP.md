@@ -480,3 +480,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 
 - (v1.1.15) Danh mục nhạc PC -> điện thoại: `src/library/musiccat.rs` (PC gửi, điện thoại nhận), Worker `/api/cat` (tools/mobile_worker/worker_core.js), gọi từ `scan.rs spawn_drive`, `cover.rs embedded_picture`, `app.rs` (sau quét).
 - (v1.2.1) Nhạc lưu về máy (Android): src/library/offline.rs (`sync`, `local`, `status`, `download`); hook ở src/library/scan.rs `spawn_drive`, src/library/gdrive.rs `open_media` / `fast_seek` / `warm` / `fetch_range` / `idle_secs`; dòng trạng thái ở src/ui/library/lib_views.rs `song_list`. Lưới Nghệ sĩ 3 cột trên điện thoại: src/ui/artist/artists_grid.rs (`NARROW`, `row_h`).
+- (v1.2.2) Tắt màn hình vẫn phát: src/platform/wake.rs `set` (gọi ở src/app.rs `update`). Ảnh nghệ sĩ Android = bìa bài đầu: src/ui/artist/artist_photo.rs `set_fallback`. Lưu nhạc khi mở bằng danh sách đã lưu: src/library/offline.rs `sync_tracks`.
+- (v1.2.3) Ảnh nghệ sĩ PC -> điện thoại: src/library/musiccat.rs (`photo_thumb`, `artist_pic`, trường `p`), nạp ở src/ui/artist/artist_photo.rs `load`.

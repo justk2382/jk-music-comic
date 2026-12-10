@@ -1,6 +1,6 @@
 [package]
 name = "justk-rs"
-version = "1.2.1"
+version = "1.2.3"
 edition = "2021"
 description = "JUST.K RS - nghe nhac + doc truyen (Rust native)"
 
@@ -49,6 +49,8 @@ package = "com.justk.rs"
 build_targets = ["aarch64-linux-android"]
 [[package.metadata.android.uses_permission]]
 name = "android.permission.INTERNET"
+[[package.metadata.android.uses_permission]]
+name = "android.permission.WAKE_LOCK"
 [[package.metadata.android.uses_permission]]
 name = "android.permission.READ_MEDIA_AUDIO"
 [[package.metadata.android.uses_permission]]

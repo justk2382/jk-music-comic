@@ -48,6 +48,15 @@ pub fn status() -> String {
     format!("Đang lưu nhạc về máy: {d}/{t} bài ({:.1}/{:.1} GB)", gb(B_DONE.load(Relaxed)), gb(B_TOTAL.load(Relaxed)))
 }
 
+/// v1.2.2: mở app bằng danh sách đã lưu (không quét lại Drive) vẫn phải lưu nhạc về máy: dựng danh sách từ các bài `gd://`.
+pub fn sync_tracks(ts: &[super::scan::Track]) {
+    let items: Vec<Item> = ts.iter().filter_map(|t| {
+        let (id, name) = t.path.to_str()?.strip_prefix("gd://")?.split_once('/')?;
+        Some(Item { id: id.to_string(), name: name.to_string(), size: t.size, mtime: t.added, album: String::new() })
+    }).collect();
+    sync(&items);
+}
+
 fn ext_of(name: &str) -> String { name.rsplit('.').next().unwrap_or("mp3").to_lowercase() }
 fn fname(it: &Item) -> String { format!("{}~{}~{}.{}", it.id, it.size, it.mtime, ext_of(&it.name)) }
 

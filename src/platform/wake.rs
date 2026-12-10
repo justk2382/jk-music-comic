@@ -1,0 +1,31 @@
+//! Thuộc: Android. Làm: giữ CPU thức (PARTIAL_WAKE_LOCK qua JNI) khi đang phát nhạc hoặc đang lưu nhạc về máy, để tắt màn hình nhạc không bị ngắt. Không làm: dịch vụ nền / thông báo điều khiển (chưa làm).
+use jni::objects::{GlobalRef, JObject, JValue};
+use std::sync::{atomic::{AtomicBool, Ordering::Relaxed}, Mutex};
+
+static ON: AtomicBool = AtomicBool::new(false);
+static LOCK: Mutex<Option<GlobalRef>> = Mutex::new(None);
+
+/// Bật / tắt giữ thức; chỉ làm việc khi trạng thái đổi.
+pub fn set(on: bool) {
+    if ON.swap(on, Relaxed) == on { return; }
+    let _ = (|| -> Result<(), String> {
+        let app = super::runner::ANDROID_APP.get().ok_or("không có app")?;
+        let vm = unsafe { jni::JavaVM::from_raw(app.vm_as_ptr() as *mut _) }.map_err(|x| x.to_string())?;
+        let mut env = vm.attach_current_thread().map_err(|x| x.to_string())?;
+        let e = |x: jni::errors::Error| x.to_string();
+        let mut g = LOCK.lock().map_err(|x| x.to_string())?;
+        if on {
+            if g.is_none() {
+                let act = unsafe { JObject::from_raw(app.activity_as_ptr() as jni::sys::jobject) };
+                let s = env.new_string("power").map_err(e)?;
+                let pm = env.call_method(&act, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;", &[JValue::Object(&s)]).map_err(e)?.l().map_err(e)?;
+                let tag = env.new_string("justk:play").map_err(e)?;
+                let wl = env.call_method(&pm, "newWakeLock", "(ILjava/lang/String;)Landroid/os/PowerManager$WakeLock;", &[JValue::Int(1), JValue::Object(&tag)]).map_err(e)?.l().map_err(e)?;
+                env.call_method(&wl, "setReferenceCounted", "(Z)V", &[JValue::Bool(0)]).map_err(e)?;
+                *g = Some(env.new_global_ref(&wl).map_err(e)?);
+            }
+            if let Some(w) = g.as_ref() { env.call_method(w.as_obj(), "acquire", "()V", &[]).map_err(e)?; }
+        } else if let Some(w) = g.as_ref() { env.call_method(w.as_obj(), "release", "()V", &[]).map_err(e)?; }
+        Ok(())
+    })();
+}

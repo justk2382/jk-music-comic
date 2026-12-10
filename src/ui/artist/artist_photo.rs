@@ -5,6 +5,10 @@ use egui::{ColorImage, Context, TextureHandle, TextureOptions};
 use lru::LruCache;
 use std::{collections::HashSet, num::NonZeroUsize, thread};
 
+static FALLBACK: std::sync::Mutex<std::collections::HashMap<String, std::path::PathBuf>> = std::sync::Mutex::new(std::collections::HashMap::new());
+/// Bài dùng làm ảnh thay thế cho nghệ sĩ chưa có ảnh (chỉ Android).
+pub fn set_fallback(name: &str, p: &std::path::Path) { if let Ok(mut m) = FALLBACK.lock() { m.insert(store::photo_key(name), p.to_path_buf()); } }
+
 pub struct Photos {
     tx: Sender<(String, String)>, // (khóa, tên)
     rx: Receiver<(String, Option<ColorImage>)>,
@@ -21,7 +25,15 @@ fn load(name: &str, px: u32) -> Option<ColorImage> {
     if small && mtime(&tp) >= mtime(&store::photo_path(name)) && mtime(&tp).is_some() {
         if let Ok(im) = image::open(&tp) { let im = im.to_rgba8(); return Some(ColorImage::from_rgba_unmultiplied([im.width() as usize, im.height() as usize], im.as_raw())); }
     }
-    let th = store::read_photo(name)?.thumbnail(px, px);
+    let Some(im0) = store::read_photo(name) else {
+        if let Some(b) = crate::library::musiccat::artist_pic(name) { // v1.2.3: ảnh nghệ sĩ từ PC (qua danh mục)
+            let im = image::load_from_memory(&b).ok()?.thumbnail(px, px).to_rgba8();
+            return Some(ColorImage::from_rgba_unmultiplied([im.width() as usize, im.height() as usize], im.as_raw()));
+        } // v1.2.2: không có ảnh nghệ sĩ (điện thoại) thì dùng bìa bài đầu tiên của nghệ sĩ
+        let p = FALLBACK.lock().ok()?.get(&store::photo_key(name)).cloned()?;
+        return crate::library::cover::load(&p, px);
+    };
+    let th = im0.thumbnail(px, px);
     if small { if let Some(d) = tp.parent() { let _ = std::fs::create_dir_all(d); } let _ = th.to_rgb8().save(&tp); }
     let im = th.to_rgba8();
     Some(ColorImage::from_rgba_unmultiplied([im.width() as usize, im.height() as usize], im.as_raw()))

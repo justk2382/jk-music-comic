@@ -38,7 +38,7 @@ impl ArtistsGrid {
             for a in split_artists(&t.artist) {
                 let k = fold(&a);
                 if k.is_empty() { continue; }
-                match m.get(&k) { Some(&i) => list[i].n += 1, None => { m.insert(k.clone(), list.len()); list.push(Item { name: a, key: k, n: 1 }); } }
+                match m.get(&k) { Some(&i) => list[i].n += 1, None => { m.insert(k.clone(), list.len()); { if cfg!(target_os = "android") { super::artist_photo::set_fallback(&a, &t.path); } list.push(Item { name: a, key: k, n: 1 }) }; } }
             }
         }
         self.list = list; self.ver = p.ver; self.built = true; self.view_ver = u32::MAX;

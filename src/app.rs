@@ -98,7 +98,7 @@ impl App {
         app.player.crossfade = app.cfg.crossfade as f32;
         let dir = crate::library::gdrive::lib_dir(&app.cfg.drive_folder, &app.cfg.drive_key, &app.cfg.music_dir);
         if !dir.is_empty() {
-            match cache::load(&dir).filter(|v| !v.is_empty() && !v.iter().any(|t| t.dur > 43200.0 || t.info.contains(" 0.0 kHz") || t.info.starts_with("0.0 kHz"))) { Some(v) => { app.player.set_tracks(v); app.restore_last(); app.start_tech(); } None => app.start_scan() }
+            match cache::load(&dir).filter(|v| !v.is_empty() && !v.iter().any(|t| t.dur > 43200.0 || t.info.contains(" 0.0 kHz") || t.info.starts_with("0.0 kHz"))) { Some(v) => { if cfg!(target_os = "android") { std::thread::spawn(|| { crate::library::musiccat::refresh(); crate::library::artist_store::bump_photo_ver(); }); } crate::library::offline::sync_tracks(&v); app.player.set_tracks(v); app.restore_last(); app.start_tech(); } None => app.start_scan() }
         }
         app
     }
@@ -221,6 +221,8 @@ impl App {
     }
 
     pub fn update(&mut self, ctx: &egui::Context) {
+        #[cfg(target_os = "android")]
+        crate::platform::wake::set(self.player.playing || crate::library::offline::active()); // v1.2.2: tắt màn hình vẫn phát / vẫn lưu nhạc
         // Android (A2): chừa chỗ cho thanh trạng thái (trên) và thanh điều hướng (dưới); không đọc được thì dùng số cố định (dp).
         let mut and_t = 0.0_f32; // v0.8.49: Android: chiều cao thanh trạng thái, thanh tìm "ăn" luôn vùng này (nền liền một khối, không còn dải riêng)
         #[cfg(target_os = "android")]

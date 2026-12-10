@@ -6,6 +6,8 @@ use std::{fs, path::PathBuf, sync::atomic::{AtomicU32, Ordering}};
 
 /// Tăng mỗi khi ảnh nghệ sĩ đổi / xóa / cắt: lưới Nghệ sĩ chỉ nạp lại ảnh khi số này đổi (không xả ảnh mỗi lần vào tab - v0.4.15).
 static PHOTO_VER: AtomicU32 = AtomicU32::new(0);
+/// v1.2.3: báo lưới Nghệ sĩ nạp lại ảnh (điện thoại vừa nhận danh mục mới).
+pub fn bump_photo_ver() { PHOTO_VER.fetch_add(1, Ordering::Relaxed); }
 pub fn photo_ver() -> u32 { PHOTO_VER.load(Ordering::Relaxed) }
 
 #[derive(Clone, Default, Serialize, Deserialize, PartialEq)]
