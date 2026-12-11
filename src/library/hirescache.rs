@@ -3,7 +3,7 @@ use crate::core::paths;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, path::Path, sync::Mutex};
 
-const VER: u32 = 1;
+const VER: u32 = 4;
 
 /// Bản tóm tắt đủ để vẽ thẻ kết quả (không lưu phổ).
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -13,6 +13,8 @@ pub struct Sum {
     pub rate: u32, pub bits: u32, pub used_bits: u32, pub res_bits: f64, pub bit_status: String,
     pub integrity: String, pub lowpass_hz: f64, pub lowpass_class: String, pub cutoff_hz: f64,
     pub lossy: String, pub lossy_family: String, pub err: String,
+    pub step_hz: f64, pub spec: Vec<f32>,
+    pub lufs: f32, pub tp: f32, pub dur: f32, pub gram_rate: u32, pub ch: Vec<[f32; 4]>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -30,6 +32,20 @@ fn with<R>(f: impl FnOnce(&mut HashMap<String, Sum>) -> R) -> R {
     let m = g.get_or_insert_with(|| std::fs::read_to_string(paths::hirescache_file()).ok()
         .and_then(|t| serde_json::from_str::<File>(&t).ok()).filter(|f| f.ver == VER).map(|f| f.map).unwrap_or_default());
     f(m)
+}
+
+/// Phổ đồ để riêng mỗi bài một file (khỏi phình hirescache.json).
+fn gram_file(p: &Path) -> std::path::PathBuf {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    p.hash(&mut h);
+    paths::hirescache_file().with_file_name("gram").join(format!("{:016x}.bin", h.finish()))
+}
+pub fn gram(p: &Path) -> Option<Vec<u8>> { std::fs::read(gram_file(p)).ok() }
+pub fn put_gram(p: &Path, d: &[u8]) {
+    let f = gram_file(p);
+    if let Some(dir) = f.parent() { let _ = std::fs::create_dir_all(dir); }
+    let _ = std::fs::write(f, d);
 }
 
 /// Kết quả đã nhớ, chỉ khi file chưa đổi.

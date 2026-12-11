@@ -1,4 +1,6 @@
 # Thư viện bên thứ ba (ghi giấy phép - QUY_TAC B2)
+
+- ebur128 0.1 (MIT): đo LUFS / đỉnh thực, src/audio/loud.rs.
 | Thư viện | Dùng cho | Giấy phép | Trạng thái |
 |---|---|---|---|
 | egui, egui_glow, glow, glutin, glutin-winit, winit | Cửa sổ + giao diện (OpenGL), khung chạy tự viết | MIT hoặc Apache-2.0 (glutin: Apache-2.0; winit: Apache-2.0) | Theo B2 (đã bỏ eframe) |

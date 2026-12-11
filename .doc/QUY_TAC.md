@@ -384,3 +384,5 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 ## B45. Xác thực Hi-Res từ Mornye (2026-12-11, v1.3.0, người dùng duyệt "làm đi")
 - Được chép mã Mornye (GPL-3.0) như MotlySCL (B2), ghi nguồn THIRD_PARTY_NOTICES.md + đầu file. Thư viện claxon 0.4.3, md-5 0.11 ĐÃ DUYỆT, chỉ dùng cho src/audio/hires. Tính năng tải nhạc của Mornye: CHƯA làm (người dùng: "tính sau"; B1 vẫn ghi BỎ tải nhạc).
 - Thứ tự đã chốt: (1) Xác thực Hi-Res [v1.3.0: thẻ ở tab Thông tin], (1b) kiểm tra hàng loạt trong Thư viện, (2) Quét ReplayGain EBU R128, (3) Android AAudio Exclusive. Mỗi lượt một bước.
+
+- (2026-12-11, v1.3.4, người dùng giao Claude chọn) Duyệt thư viện `ebur128` 0.1 (MIT) CHỈ để đo LUFS / đỉnh thực (src/audio/loud.rs). Không làm phổ đồ từng kênh.

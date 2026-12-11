@@ -21,6 +21,8 @@ fn ibtn(ui: &mut Ui, c: egui::Pos2, ic: Icon, col: Color32, id: &str, isz: f32) 
 }
 
 #[allow(clippy::too_many_arguments)]
+static INFO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, full: Rect, tex: Option<&TextureHandle>, lyr: Option<&Lyrics>, ly_wait: bool, lv: &mut LyView, off: f32, show_ly: &mut bool) {
     let Some(t) = p.cur_track() else { return };
     let (title, artist, dur_text, dur) = (t.title.clone(), t.artist.clone(), t.dur_text.clone(), t.dur);
@@ -36,7 +38,11 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, ful
     let name_y = bar_y - 70.0;
     let mid = Rect::from_min_max(pos2(full.left() + 12.0, full.top() + 54.0), pos2(full.right() - 12.0, name_y - 12.0));
     set_cover(None);
-    if *show_ly {
+    let info = INFO.load(std::sync::atomic::Ordering::Relaxed) && !*show_ly;
+    if info {
+        let path = p.cur_track().map(|t| t.path.clone());
+        ui.scope_builder(UiBuilder::new().max_rect(mid), |ui| { ScrollArea::vertical().id_salt("ph_info").auto_shrink([false, false]).show(ui, |ui| super::hires_view::show(ui, pal, path.as_deref())); });
+    } else if *show_ly {
         // Lời bài hát thay chỗ ảnh bìa
         ui.scope_builder(UiBuilder::new().max_rect(mid), |ui| match lyr {
             None if ly_wait => {}
@@ -144,7 +150,13 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, ful
     if *show_ly { pt.rect_filled(lr, 14.0, pal.text.gamma_multiply(0.12)); }
     pt.galley(pos2(lr.left() + 10.0, lr.center().y - lg.size().y * 0.5), lg, pal.text);
     let lresp = ui.interact(lr, ui.id().with("ph_ly"), Sense::click());
-    if tip(lresp, if *show_ly { "Ẩn lời, hiện lại ảnh bìa" } else { "Hiện lời bài hát thay cho ảnh bìa" }).clicked() { *show_ly = !*show_ly; }
+    if tip(lresp, if *show_ly { "Ẩn lời, hiện lại ảnh bìa" } else { "Hiện lời bài hát thay cho ảnh bìa" }).clicked() { *show_ly = !*show_ly; INFO.store(false, std::sync::atomic::Ordering::Relaxed); }
+    // Nút Thông tin (kế Lời bài hát)
+    let ig = pt.layout_no_wrap("Thông tin".into(), semi(14.0), pal.text);
+    let ir = Rect::from_min_size(pos2(lr.right() + 8.0, ly_y - 14.0), vec2(ig.size().x + 20.0, 28.0));
+    if info { pt.rect_filled(ir, 14.0, pal.text.gamma_multiply(0.12)); }
+    pt.galley(pos2(ir.left() + 10.0, ir.center().y - ig.size().y * 0.5), ig, pal.text);
+    if tip(ui.interact(ir, ui.id().with("ph_info_btn"), Sense::click()), "Thông tin bài và xác thực Hi-Res").clicked() { INFO.store(!info, std::sync::atomic::Ordering::Relaxed); *show_ly = false; }
     // v1.2.20: nút Trung tâm âm thanh (góc phải dưới): ReplayGain, Crossfade, Crossfeed, Gapless
     if tip(ibtn(ui, pos2(full.right() - 32.0, ly_y), Icon::Gear, pal.text, "ph_audio", 22.0), "Trung tâm âm thanh: ReplayGain, Crossfade, Crossfeed, Gapless").clicked() { AUDIO_REQ.store(true, std::sync::atomic::Ordering::Relaxed); ui.ctx().request_repaint(); }
 }

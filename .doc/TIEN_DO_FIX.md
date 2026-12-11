@@ -2099,3 +2099,18 @@
 - Phổ đồ của Mornye CHƯA chuyển sang (tạm không có phổ đồ).
 - Tính khi nào / lưu ở đâu: bấm Kiểm tra; hirescache.json; tính lại khi file đổi. Ảnh hưởng CPU / RAM: bớt quét nền (chưa đo).
 - Kiểm thử: CHƯA biên dịch.
+
+## 2026-12-11 - v1.3.2 (lượt 275): tab Thông tin tự kiểm tra Hi-Res, thẻ Tệp nguồn, phổ trung bình, soi nền cả thư viện (ui/now/hires_view.rs, library/hirescache.rs v2); điện thoại có nút Thông tin (ui/now/phone_now.rs)
+- File: thêm app.rs (gọi soi nền).
+- Tính khi nào: mở tab / sau khi danh sách đổi (tạm dừng khi đang phát); lưu hirescache.json; tính lại khi file đổi. Ảnh hưởng CPU / RAM: chưa đo.
+- Kiểm thử: chưa biên dịch.
+- Còn lại: phổ đồ, độ lớn âm lượng (LUFS, đỉnh, DR) của Mornye.
+
+## 2026-12-11 - v1.3.3 (lượt 276): thêm phổ đồ màu, LUFS, đỉnh, RMS, dải động, vỡ tiếng từng kênh (audio/loud.rs, ui/now/loud_view.rs; hirescache v3, phổ đồ ở thư mục gram/)
+- Tính khi nào: cùng lượt soi Hi-Res; lưu hirescache.json + gram/*.bin; tính lại khi file đổi. CPU / RAM: chưa đo.
+- Kiểm thử: chưa biên dịch.
+
+## 2026-12-11 - v1.3.4 (lượt 277): LUFS + đỉnh thực bằng ebur128; dải động / chạm đỉnh theo công thức Mornye; nút Sao chép báo cáo; hirescache v4
+- File: audio/loud.rs, ui/now/loud_view.rs, library/hirescache.rs, Cargo.toml.
+- Kiểm thử: chưa biên dịch. CPU / RAM: chưa đo.
+- Còn lại: so sánh 2 file.

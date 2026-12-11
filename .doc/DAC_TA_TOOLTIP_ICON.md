@@ -1,5 +1,7 @@
 # ICON VÀ TOOLTIP CỦA JUST.K (trích từ app cũ, làm chuẩn cho bản Rust)
 
+- (v1.3.2) Điện thoại, nút "Thông tin" (kế Lời bài hát): "Thông tin bài và xác thực Hi-Res". Nút "Kiểm tra lại": "Đọc lại toàn bộ file (FLAC / WAV)".
+
 Nguồn: `web/src/index_shell.html`, `web/index.html`, `web/js/**` của bản web 3.3.11, trích tự động bằng cách quét SVG `id="i-..."` và thuộc tính `title=`. Cần kiểm tra: tooltip tạo động bằng mã (ghép chuỗi) không quét được; khi dựng từng trang phải đối chiếu lại với app cũ.
 
 ## 1. Bộ icon SVG nét đơn (56 icon, cùng màu chữ, không emoji)
@@ -997,3 +999,4 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 
 ## Đính chính v1.3.1
 Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techscan.rs, nút / tooltip của phổ, ô Cutoff / DR / RG, tiến độ Quét thông số) ĐÃ GỠ; các mục mô tả chúng ở trên không còn hiệu lực. Tab Thông tin chỉ còn thẻ Xác thực Hi-Res (ui/now/hires_view.rs + audio/hires).
+- (v1.3.4) Nút "Sao chép báo cáo": "Chép toàn bộ thông số thành chữ".
