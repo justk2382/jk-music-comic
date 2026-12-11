@@ -386,3 +386,20 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - Thứ tự đã chốt: (1) Xác thực Hi-Res [v1.3.0: thẻ ở tab Thông tin], (1b) kiểm tra hàng loạt trong Thư viện, (2) Quét ReplayGain EBU R128, (3) Android AAudio Exclusive. Mỗi lượt một bước.
 
 - (2026-12-11, v1.3.4, người dùng giao Claude chọn) Duyệt thư viện `ebur128` 0.1 (MIT) CHỈ để đo LUFS / đỉnh thực (src/audio/loud.rs). Không làm phổ đồ từng kênh.
+
+## B46. Tab Thông tin (2026-12-11, v1.3.7, người dùng yêu cầu)
+- Thẻ "Xác thực chất lượng Hi-Res" đứng ĐẦU tab Thông tin. Tab có khu cỡ chữ + độ đậm riêng (f.fsninfo) trong Tùy chỉnh giao diện của trang Đang phát; mọi chữ trong loud_view.rs phải nhân theo `fz`. Kết quả mỗi bài lưu ra đĩa (hirescache) và được tính sẵn ngầm khi bài bắt đầu phát, để mở tab không phải chờ.
+
+## B47. Đợt 2 tab Thông tin làm theo bước nhỏ (2026-12-11, người dùng yêu cầu)
+- Người dùng: bản trước làm cả đợt một lượt nên hết token, không giao được file; "chia việc ra mà làm". Phổ đồ / Đường cong phổ / Phân bổ bit của app cũ làm MỖI LƯỢT MỘT NHÓM NHỎ, lượt nào cũng phải giao được update.py (như B19, thay cho "gom 4-5 việc" ở B6 riêng cho phần này). Bước 1 (v1.3.8): file ALAC / M4A hiện đủ thông tin + khung xác nhận Hi-Res cạnh tiêu đề + khung / màu phổ đồ. Bước 2: ba tab con Phổ đồ / Đường cong phổ / Phân bổ bit + nút Phóng to / Phân tích lại (ảnh app cũ người dùng đã gửi, xem HANDOFF).
+- File không phải FLAC / WAV (ALAC, AAC, MP3...) chỉ có thông số khai báo + cutoff ước tính từ phổ đồ; thẻ ghi rõ "chưa kiểm tra sâu", không kết luận MD5 / bit thật / dấu vết nén khi chưa đo.
+- (2026-12-11, v1.3.9, người dùng yêu cầu) Phổ đồ nằm TRONG tab con "Phổ đồ", bấm vào mới hiện; mặc định ẩn cả ba tab con.
+- (2026-12-11, v1.3.10) KHÔNG tự phân tích Hi-Res cả thư viện (tốn CPU khi đứng yên); chỉ phân tích bài đang phát hoặc đang xem.
+- (2026-12-11, v1.3.11, người dùng cho phép; thay dòng v1.3.10) PC được quét Hi-Res cả thư viện MỘT lần mỗi bài, lưu hirescache, gửi kết quả sang điện thoại kèm danh mục B34; tạm nghỉ khi đang phát.
+
+## B48. Kho tiện ích (Extension Repository) (2026-12-11, v1.3.12, người dùng yêu cầu)
+- Giai đoạn này CHỈ làm bộ máy quản lý chung (src/extensions/, giao diện ở Cài đặt > TIỆN ÍCH > Kho tiện ích). KHÔNG làm tính năng riêng của bất kỳ tiện ích nào, KHÔNG chạy mã tiện ích, KHÔNG tự tìm / thêm / tích hợp tiện ích cụ thể. KHÔNG hardcode địa chỉ kho, danh sách tiện ích hay nguồn: app không kèm kho nào, người dùng tự dán địa chỉ.
+- Cài đặt = tải gói, kiểm tra SHA256 (bắt buộc; kho không có SHA256 hợp lệ thì không cài), lưu nguyên gói vào extensions/installed/<id>/<phiên bản>/. Chưa giải nén / chạy gói (việc của giai đoạn sau, theo loại tiện ích). Chỉ nhận địa chỉ https (http chỉ cho localhost).
+- Ổn định: trạng thái ghi nguyên tử (file tạm + đổi tên) kèm bản sao state.json.prev; file hỏng thì đổi tên giữ lại, không xóa; chưa nạp an toàn thì KHÔNG ghi đè. Cập nhật: cài bản mới xong và lưu trạng thái xong mới xóa bản cũ. Gỡ tiện ích / xóa kho cần xác nhận; xóa kho không gỡ tiện ích đã cài.
+- Việc mạng / đĩa chạy luồng nền, chỉ làm khi người dùng bấm (không tự kiểm tra định kỳ, B3.1); registry và biểu tượng cache ra đĩa (B3.8); danh sách ảo hóa; texture biểu tượng tối đa 200 và xả khi đóng Cài đặt (B3.3).
+- (v1.3.12, CẦN NGƯỜI DÙNG DUYỆT) thêm thư viện `sha2` 0.10 (MIT/Apache-2.0) CHỈ để băm SHA256 trong src/extensions; đã có sẵn trong Cargo.lock nên không tải thêm gì. Không duyệt thì gỡ dòng sha2 ở Cargo.toml và src/extensions.

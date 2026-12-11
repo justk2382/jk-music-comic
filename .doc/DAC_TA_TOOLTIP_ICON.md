@@ -1,5 +1,7 @@
 # ICON VÀ TOOLTIP CỦA JUST.K (trích từ app cũ, làm chuẩn cho bản Rust)
 
+- (v1.3.6) Nút "So sánh với file khác": "Canh khớp một bản khác của bài này rồi trừ nhau để xem khác ở đâu".
+
 - (v1.3.2) Điện thoại, nút "Thông tin" (kế Lời bài hát): "Thông tin bài và xác thực Hi-Res". Nút "Kiểm tra lại": "Đọc lại toàn bộ file (FLAC / WAV)".
 
 Nguồn: `web/src/index_shell.html`, `web/index.html`, `web/js/**` của bản web 3.3.11, trích tự động bằng cách quét SVG `id="i-..."` và thuộc tính `title=`. Cần kiểm tra: tooltip tạo động bằng mã (ghép chuỗi) không quét được; khi dựng từng trang phải đối chiếu lại với app cũ.
@@ -1000,3 +1002,10 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 ## Đính chính v1.3.1
 Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techscan.rs, nút / tooltip của phổ, ô Cutoff / DR / RG, tiến độ Quét thông số) ĐÃ GỠ; các mục mô tả chúng ở trên không còn hiệu lực. Tab Thông tin chỉ còn thẻ Xác thực Hi-Res (ui/now/hires_view.rs + audio/hires).
 - (v1.3.4) Nút "Sao chép báo cáo": "Chép toàn bộ thông số thành chữ".
+
+- (v1.3.7) Ô "Tab Thông tin" trong Tùy chỉnh giao diện trang Đang phát: dùng cùng tooltip của các ô cỡ chữ khu khác (hàm fsel / wsel).
+- (v1.3.8) Khung xác nhận Hi-Res cạnh chữ "Thông tin âm thanh" (tab Thông tin): "Kết quả xác thực chất lượng Hi-Res của bài này. Chi tiết ở thẻ \"Xác thực chất lượng Hi-Res\" bên dưới."
+- (v1.3.8) Phổ đồ (tab Thông tin): rê chuột hiện tooltip theo con trỏ "m:ss · tần số kHz · mức dB" của điểm đang trỏ.
+- (v1.3.9) Tab Thông tin: "Phổ đồ" / "Đường cong phổ" / "Phân bổ bit" (mô tả biểu đồ, bấm lại để ẩn); "⤢ Phóng to": "Mở biểu đồ lớn toàn cửa sổ"; "↻ Phân tích lại": "Đọc lại cả file và vẽ lại"; "✕ Thu nhỏ": "Đóng biểu đồ lớn (Esc)"; rê trên biểu đồ hiện số tại điểm trỏ.
+- (v1.3.11) Cài đặt > Thư viện nhạc, nút "Quét chất lượng": "Phân tích Hi-Res các bài chưa có kết quả; bài đã quét được bỏ qua".
+- (v1.3.12) Cài đặt > Kho tiện ích: tab "Tiện ích": "Danh sách tiện ích trong các kho đang bật"; "Đã cài": "Tiện ích đã cài trên máy, bản mới và tình trạng gói"; "Kho": "Thêm, bật / tắt, làm mới, xóa địa chỉ kho"; "Làm mới tất cả": "Tải lại danh sách của mọi kho đang bật và kiểm tra bản cập nhật"; "Kiểm tra toàn vẹn": "Băm lại mọi gói đã cài và so với SHA256 đã lưu để phát hiện gói hỏng / mất"; ô Tìm: "Tìm tiện ích theo tên, mô tả hoặc nhãn (không cần gõ dấu)"; "Chi tiết": "Xem thông tin đầy đủ của tiện ích"; "Cài": "Tải gói, kiểm tra SHA256 rồi cài"; "Cài lại": "Gói đã cài bị hỏng hoặc mất: tải lại và kiểm tra SHA256"; "Cập nhật": "Tải bản mới, kiểm tra SHA256 rồi thay bản cũ (bản cũ chỉ xóa sau khi bản mới cài xong)"; "Gỡ cài đặt" / "Gỡ" / "Hủy": gỡ cần xác nhận; "Kiểm tra gói": "Băm lại gói đã cài và so với SHA256 đã lưu"; "< Quay lại": "Về danh sách"; ô địa chỉ kho: "Địa chỉ của file registry (JSON) do người cung cấp kho đưa. Chỉ nhận https://"; "Thêm kho": "Thêm kho này vào danh sách và tải dữ liệu ngay"; "Làm mới" (kho): "Tải lại danh sách tiện ích của kho này"; "Tắt" / "Bật": "Tắt kho: ẩn tiện ích của kho khỏi danh sách (tiện ích đã cài vẫn giữ). Bật lại để dùng tiếp"; "Xóa kho": "Xóa địa chỉ kho khỏi danh sách (cần xác nhận; tiện ích đã cài không bị gỡ)".

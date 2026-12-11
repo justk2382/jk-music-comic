@@ -504,3 +504,14 @@ Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techsca
 - v1.3.3 (lượt 276): thêm phổ đồ màu, LUFS, đỉnh, RMS, dải động, vỡ tiếng từng kênh (audio/loud.rs, ui/now/loud_view.rs; hirescache v3, phổ đồ ở thư mục gram/).
 
 - v1.3.4 (lượt 277): LUFS + đỉnh thực bằng ebur128; dải động / chạm đỉnh theo công thức Mornye; nút Sao chép báo cáo; hirescache v4.
+
+- v1.3.5 (lượt 278): dựng lại tab Thông tin theo mẫu Mornye (ui/now/loud_view.rs: nhóm thẻ, phổ đồ có trục và thang màu, phổ trung bình tô màu, MD5; hirescache v5).
+
+- v1.3.6 (lượt 279): tab Thông tin thêm Độ lớn (tag ReplayGain), Đang xử lý và đầu ra, So sánh hai file (PC; audio/nulltest.rs, platform/filedlg.rs pick_audio).
+
+- v1.3.7 (lượt 280): tab Thông tin: Xác thực Hi-Res lên đầu; ô cỡ chữ + độ đậm riêng (Tùy chỉnh giao diện > Đang phát > Tab Thông tin, mã f.fsninfo); tự phân tích sẵn bài đang phát (hires_view::prefetch) để mở tab là có kết quả.
+- v1.3.8 (lượt 281): tab Thông tin: file m4a (ALAC) và mọi file không phải FLAC / WAV nay hiện đủ thông tin (codec, bit, tần số, cutoff ước tính, thẻ Hi-Res dạng thông số); thêm khung xác nhận Hi-Res cạnh chữ "Thông tin âm thanh"; phổ đồ làm lại theo app cũ (ui/now/loud_view.rs `badge`, `basic_card`, `gram`; ui/now/hires_view.rs `basic`, `est_cut`; library/hirescache.rs v6).
+- v1.3.9 (lượt 282): tab Thông tin có ba tab con Phổ đồ / Đường cong phổ / Phân bổ bit (bấm mới hiện) + Phóng to, Phân tích lại: ui/now/loud_tabs.rs (`show`), đo ở audio/specx.rs (`measure`).
+- v1.3.10 (lượt 283): bỏ soi nền Hi-Res cả thư viện (app.rs, hires_view.rs); khung Hi-Res thu gọn (loud_view.rs).
+- v1.3.11 (lượt 284): quét chất lượng một lần (hires_view::background), nút + trạng thái ở Cài đặt > Thư viện nhạc, gửi kết quả sang điện thoại (musiccat::quality / slim).
+- v1.3.12 (lượt 285): Kho tiện ích: Cài đặt > TIỆN ÍCH > Kho tiện ích (ui/settings/ext_view.rs `show`, `release`); bộ máy src/extensions/: model.rs (`parse_registry`), net.rs (`check_url`, `fetch_bytes`, `download_file`, `hash_file`), store.rs (`save_state`, `load_state`, cache registry / biểu tượng), hub.rs (`add_repo`, `refresh_all`, `install`, `uninstall`, `verify`, `latest`), ver.rs (`cmp`, `newer`). Dữ liệu ở <data>/extensions/.

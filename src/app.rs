@@ -213,8 +213,9 @@ impl App {
     }
 
     pub fn update(&mut self, ctx: &egui::Context) {
-        crate::ui::now::hires_view::PLAYING.store(self.player.playing, std::sync::atomic::Ordering::Relaxed);
-        crate::ui::now::hires_view::background(self.player.ver, || self.player.tracks.iter().map(|t| t.path.clone()).collect());
+        crate::ui::now::loud_view::set_audio(&self.cfg, &self.player.out_note);
+        if let Some(t) = self.player.cur_track() { crate::ui::now::hires_view::prefetch(&t.path, ctx); }
+        crate::ui::now::hires_view::background(self.player.ver, self.player.playing, || self.player.tracks.iter().map(|t| t.path.clone()).collect()); // v1.3.7: phân tích sẵn bài đang phát, mở tab Thông tin là có ngay
         #[cfg(target_os = "android")]
         crate::platform::wake::set(self.player.playing || crate::library::offline::active()); // v1.2.2: tắt màn hình vẫn phát / vẫn lưu nhạc
         #[cfg(target_os = "android")]

@@ -379,7 +379,7 @@ impl Free {
                 egui::ScrollArea::vertical().max_height(210.0).auto_shrink([true, true]).show(ui, |ui| {
                     let (pk, zs): (&str, &[(&str, &str)]) = if self.art_pg { ("f.fsart", &[("Đầu trang (tên, nút)", "f.fsahero"), ("Cột thông tin", "f.fsamain"), ("Cột Album / bài", "f.fsaside")]) }
                         else if self.lib_pg { ("f.fslib", &[("Hàng nút", "f.fslrow"), ("Cây thư mục", "f.fsltree"), ("Danh sách / lưới", "f.fslist")]) }
-                        else if self.now_pg { ("f.fsnow", &[("Cụm thông số", "f.fsnspec"), ("Tên bài", "f.fsntitle"), ("Tên nghệ sĩ", "f.fsnartist"), ("Album và năm", "f.fsnalbum"), ("Hàng tab", "f.fsntab")]) }
+                        else if self.now_pg { ("f.fsnow", &[("Cụm thông số", "f.fsnspec"), ("Tên bài", "f.fsntitle"), ("Tên nghệ sĩ", "f.fsnartist"), ("Album và năm", "f.fsnalbum"), ("Hàng tab", "f.fsntab"), ("Tab Thông tin", "f.fsninfo")]) }
                         else { ("", &[]) };
                     if !pk.is_empty() {
                         ui.label(egui::RichText::new("Chữ của trang này").size(11.5).strong().color(pal.text));

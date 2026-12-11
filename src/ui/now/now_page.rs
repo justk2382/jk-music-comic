@@ -388,6 +388,7 @@ impl NowPage {
                     }
                 }
             } else if self.tab == 2 {
+                crate::ui::common::theme::set_zone(fsb, nu.layout.get("f.fsninfo")); // v1.3.7: cỡ chữ + độ đậm riêng của tab Thông tin
                 ScrollArea::vertical().id_salt("hires").auto_shrink([false, false]).show(ui, |ui| super::hires_view::show(ui, pal, self.want.as_deref())); // v1.3.1: chỉ còn phân tích Mornye
             } else if !up.is_empty() {
               ScrollArea::vertical().id_salt("upnext").auto_shrink([false, false]).show(ui, |ui| { // v1.2.5: danh sách cuộn trong khung, không tràn xuống thanh phát

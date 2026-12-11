@@ -9,7 +9,7 @@ static SLOTS: AtomicBool = AtomicBool::new(false); // v1.1.12: bấm "Mở bản
 /// True đúng một lần sau khi người dùng bấm "Mở bảng Cấu hình" trong Cài đặt.
 pub fn take_slots() -> bool { SLOTS.swap(false, Ordering::Relaxed) }
 /// (nhóm, [(mục, tên)]) theo QUY_TAC B9: thiết lập của trang nào nằm đúng mục trang đó; dùng chung từ hai trang trở lên nằm nhóm CHUNG.
-const NAV: [(&str, &[(u8, &str)]); 3] = [("NHẠC", &[(0, "Đang phát"), (1, "Thư viện nhạc"), (6, "Nghệ sĩ"), (2, "Thanh phát")]), ("COMIC", &[(7, "Trình đọc truyện")]), ("CHUNG", &[(3, "Giao diện chung"), (4, "Cửa sổ"), (5, "Phím tắt"), (8, "Cấu hình")])];
+const NAV: [(&str, &[(u8, &str)]); 4] = [("NHẠC", &[(0, "Đang phát"), (1, "Thư viện nhạc"), (6, "Nghệ sĩ"), (2, "Thanh phát")]), ("COMIC", &[(7, "Trình đọc truyện")]), ("TIỆN ÍCH", &[(9, "Kho tiện ích")]), ("CHUNG", &[(3, "Giao diện chung"), (4, "Cửa sổ"), (5, "Phím tắt"), (8, "Cấu hình")])];
 
 /// Vẽ cửa sổ Cài đặt. Trả về true nếu người dùng bấm Quét; `open` = false khi đóng cửa sổ.
 pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mut Option<crate::app::WinReq>, edit_req: &mut bool) -> bool {
@@ -65,6 +65,10 @@ pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mu
                                     if tip(ui.button("Gửi danh mục ngay"), "Gửi tên bài, nghệ sĩ, bìa, thời lượng của nhạc trên máy lên Worker để điện thoại hiện đủ thông tin (tự gửi khi thư viện đổi)").clicked() { crate::library::musiccat::force(); }
                                     let s = crate::library::musiccat::status();
                                     if s.starts_with("Đang") { ui.ctx().request_repaint_after(std::time::Duration::from_millis(700)); } // cập nhật tiến độ khi đang gửi
+                                    if tip(ui.button("Quét chất lượng"), "Phân tích Hi-Res các bài chưa có kết quả; bài đã quét được bỏ qua").clicked() { crate::ui::now::hires_view::scan_again(); }
+                                    let q = crate::ui::now::hires_view::scan_status();
+                                    if q.starts_with("Đang") { ui.ctx().request_repaint_after(std::time::Duration::from_millis(700)); }
+                                    ui.label(RichText::new(q).size(12.0).weak());
                                     ui.label(RichText::new(if s.is_empty() { "Chưa chạy lần nào (đợi quét xong hoặc bấm nút)".to_string() } else { s }).size(12.0).weak());
                                 });
                             }
@@ -110,6 +114,7 @@ pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mu
                             ui.add_space(6.0);
                             ui.label(RichText::new("Độ rộng trang, khoảng cách, độ sáng, nền, ngăn chương: mở một chương rồi bấm Shift + ` (Tùy chỉnh giao diện).").size(12.0).weak());
                         }
+                        9 => crate::ui::settings::ext_view::show(ui, ctx),
                         8 => {
                             ui.heading("Cấu hình");
                             ui.add_space(6.0);
@@ -127,6 +132,6 @@ pub fn show(ctx: &egui::Context, cfg: &mut Config, open: &mut bool, win_req: &mu
         });
         SEL.store(sel, Ordering::Relaxed);
     });
-    if !is_open { *open = false; }
+    if !is_open { *open = false; crate::ui::settings::ext_view::release(); }
     scan_now
 }

@@ -207,3 +207,13 @@ Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techsca
 - v1.3.3 (lượt 276): thêm phổ đồ màu, LUFS, đỉnh, RMS, dải động, vỡ tiếng từng kênh (audio/loud.rs, ui/now/loud_view.rs; hirescache v3, phổ đồ ở thư mục gram/).
 
 - v1.3.4 (lượt 277): LUFS + đỉnh thực bằng ebur128; dải động / chạm đỉnh theo công thức Mornye; nút Sao chép báo cáo; hirescache v4.
+
+- v1.3.5 (lượt 278): dựng lại tab Thông tin theo mẫu Mornye (ui/now/loud_view.rs: nhóm thẻ, phổ đồ có trục và thang màu, phổ trung bình tô màu, MD5; hirescache v5).
+
+- v1.3.6 (lượt 279): tab Thông tin thêm Độ lớn (tag ReplayGain), Đang xử lý và đầu ra, So sánh hai file (PC; audio/nulltest.rs, platform/filedlg.rs pick_audio).
+
+- v1.3.7 (lượt 280): tab Thông tin: Xác thực Hi-Res lên đầu; ô cỡ chữ + độ đậm riêng (Tùy chỉnh giao diện > Đang phát > Tab Thông tin, mã f.fsninfo); tự phân tích sẵn bài đang phát (hires_view::prefetch) để mở tab là có kết quả.
+- v1.3.9: thêm src/audio/specx.rs (đường cong phổ FFT 8192 + tỉ lệ bit, chỉ giữ RAM cho bài đang xem) và src/ui/now/loud_tabs.rs; loud_view.rs gọi loud_tabs::show thay cho vẽ phổ đồ trực tiếp.
+- v1.3.10: app.rs không còn gọi hires_view::background (đã xóa).
+- v1.3.11: danh mục B34 thêm trường q (kết quả Hi-Res); điện thoại nạp vào hirescache. Phổ đồ không gửi.
+- v1.3.12: thêm src/extensions/ (độc lập, không phụ thuộc loại tiện ích): mod.rs, ver.rs (so phiên bản), model.rs (đọc registry JSON, bỏ qua mục lỗi), net.rs (https, tải có trần, SHA256), store.rs (state.json ghi nguyên tử + .prev, cache registry / biểu tượng, đường dẫn gói an toàn), hub.rs (trạng thái chung + thao tác luồng nền). Giao diện: src/ui/settings/ext_view.rs. Thư mục dữ liệu: <data>/extensions/{state.json, registry/, icons/, installed/<id>/<phiên bản>/, tmp/}. Định dạng kho: xem đầu model.rs.

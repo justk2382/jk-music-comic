@@ -2114,3 +2114,59 @@
 - File: audio/loud.rs, ui/now/loud_view.rs, library/hirescache.rs, Cargo.toml.
 - Kiểm thử: chưa biên dịch. CPU / RAM: chưa đo.
 - Còn lại: so sánh 2 file.
+
+## 2026-12-11 - v1.3.5 (lượt 278): dựng lại tab Thông tin theo mẫu Mornye (ui/now/loud_view.rs: nhóm thẻ, phổ đồ có trục và thang màu, phổ trung bình tô màu, MD5; hirescache v5)
+- Người dùng đã build được v1.3.4. Bản này chưa biên dịch. CPU / RAM: chưa đo.
+- Còn lại: nhóm Đang xử lý, Đầu ra, ReplayGain; so sánh 2 file.
+
+## 2026-12-11 - v1.3.6 (lượt 279): tab Thông tin thêm Độ lớn (tag ReplayGain), Đang xử lý và đầu ra, So sánh hai file (PC; audio/nulltest.rs, platform/filedlg.rs pick_audio)
+- Tính khi nào: so sánh chỉ khi bấm, không lưu. Chưa biên dịch. CPU / RAM: chưa đo.
+
+## 2026-12-11 - v1.3.7 (lượt 280): tab Thông tin: Xác thực Hi-Res lên đầu; ô cỡ chữ + độ đậm riêng (Tùy chỉnh giao diện > Đang phát > Tab Thông tin, mã f.fsninfo); tự phân tích sẵn bài đang phát (hires_view::prefetch) để mở tab là có kết quả.
+- Yêu cầu người dùng (đợt 1/2): tăng cỡ chữ tab thông tin trong Tùy chỉnh giao diện; lưu kết quả từng bài để lần sau khỏi chờ; đem xác nhận Hi-Res lên đầu. Đợt 2: làm lại khung / mẫu phổ đồ theo app cũ.
+- Vì sao chờ: kết quả đã lưu ra đĩa (hirescache) nhưng chỉ bắt đầu tính khi MỞ tab, và quét nền tạm dừng lúc đang phát. Nay bài đang phát được tính sẵn ngầm sau 3 giây (thread ưu tiên thấp, bài đã nhớ thì bỏ qua; mở tab giữa chừng thì chờ kết quả, không tính lại).
+- File: ui/now/hires_view.rs, ui/now/loud_view.rs (mọi cỡ chữ nhân theo `fz`, thẻ Xác thực Hi-Res đứng đầu), ui/now/now_page.rs, ui/now/free_layout.rs, app.rs, Cargo.toml, Cargo.lock.
+- Kiểm thử: CHƯA biên dịch (môi trường giao không có Rust); đã soát cú pháp bằng tay, cặp ngoặc cân bằng. CPU / RAM: chưa đo; thêm 1 lần phân tích mỗi bài (giống mở tab), không vòng lặp mới.
+- Còn lại: đợt 2 (phổ đồ).
+
+## 2026-12-11 - v1.3.8 (lượt 281): tab Thông tin: sửa file m4a (ALAC) không hiện thông tin; thêm khung xác nhận Hi-Res cạnh "Thông tin âm thanh"; làm lại khung / màu phổ đồ theo app cũ
+- Yêu cầu người dùng: "file m4a (alac) ko hiện ra các thông tin, cần thêm 1 khung xác nhận chất lượng hires kế bên chữ thông tin âm thanh (cao cỡ 2 dòng)"; "chia việc ra mà làm" (B47).
+- Nguyên nhân m4a: bộ kiểm tra Hi-Res chỉ nhận FLAC / WAV nên m4a báo lỗi, không có bit / codec / kết luận. Nay file khác FLAC / WAV đọc thông số khai báo bằng symphonia (hires_view::basic: codec, tần số, bit; ALAC lấy bit từ cookie nếu thiếu) và ước tính cutoff từ phổ đồ (hires_view::est_cut). Thẻ Hi-Res dạng thông số (loud_view::basic_card): không kết luận MD5 / bit thật / dấu vết nén.
+- Khung Hi-Res (loud_view::badge): cạnh tiêu đề, 2 dòng (kết luận + "Xác thực chất lượng Hi-Res"), xanh khi ổn, cam khi cảnh báo; có tooltip.
+- Phổ đồ (loud_view::gram + heat): nền tối, khung mảnh, thang 0 Hz đến ~1,25 x Nyquist, vạch Nyquist cam, Cutoff xanh lá nét đứt, mốc 16k / 20k nét chấm, thang màu bên phải (0 đến -120 dB), dòng "codec/tần số/bit/kênh |Cutoff |LOSSLESS", rê chuột xem thời gian / tần số / dB.
+- File: ui/now/loud_view.rs, ui/now/hires_view.rs, library/hirescache.rs (VER 6: kết quả cũ tự tính lại một lần), Cargo.toml, Cargo.lock, tài liệu .doc.
+- Tính khi nào / lưu ở đâu / khi nào tính lại / ảnh hưởng CPU: giống v1.3.7 (một lần mỗi bài, hirescache + gram/, tính lại khi đổi file hoặc VER); thêm đọc thông số bằng symphonia (vài ms) và ước tính cutoff trên 240 x 96 byte (không đáng kể). Ảnh hưởng CPU / RAM: texture phổ đồ như cũ, thêm 23 KB giữ dữ liệu cho tooltip; chưa đo bằng Task Manager.
+- Kiểm thử: CHƯA biên dịch (môi trường giao không có Rust); đã soát cú pháp bằng tay, cặp ngoặc cân bằng. Phổ đồ chưa so ảnh thật.
+- Còn lại: bước 2 của B47 (ba tab con + Phóng to + Phân tích lại); trang điện thoại (phone_now.rs) chưa chỉnh phổ đồ.
+
+## 2026-12-11 - v1.3.9 (lượt 282): tab Thông tin: ba tab con + Phóng to + Phân tích lại (B47 bước 2)
+- Yêu cầu người dùng: "phổ đồ là đem vào tab con phổ đồ, ấn vào thì mới hiện ra, tiếp tục".
+- File: ui/now/loud_tabs.rs (mới), audio/specx.rs (mới), ui/now/loud_view.rs, ui/now/mod.rs, audio/mod.rs, Cargo.toml, Cargo.lock, tài liệu .doc.
+- Kết quả: mặc định ẩn; bấm tab con mới hiện, bấm lại để ẩn. Nhãn phổ đồ ghi FFT 1024 (đúng số đang dùng, app cũ ghi 2048).
+- Tính khi nào / lưu ở đâu / tính lại / CPU: đường cong và bit chỉ đo khi mở hai tab đó (đọc cả file một lần, luồng nền ưu tiên thấp), giữ RAM cho một bài, đổi bài hoặc bấm Phân tích lại thì đo lại. Đứng yên không thêm tải. Chưa đo CPU / RAM.
+- Kiểm thử: hai file mới đã biên dịch được trong crate thử (Linux, egui 0.33, phần còn lại giả lập); specx chạy thử với ALAC 16 bit và FLAC 24 bit tạo bằng ffmpeg. CHƯA biên dịch cả app (winit không hỗ trợ môi trường này), chưa xem giao diện.
+- Còn lại: người dùng thử trên Windows; chỉnh riêng cho điện thoại nếu cần.
+
+## 2026-12-11 - v1.3.10 (lượt 283): thu gọn khung Hi-Res; hết quét nền cả thư viện
+- Người dùng: khung xác nhận dài dư bên phải; CPU 31% khi đang dừng nhạc.
+- Nguyên nhân (đọc từ code): từ v1.3.2 app phân tích Hi-Res cả thư viện mỗi khi không phát nhạc. Đã bỏ.
+- Khung Hi-Res đặt sát tiêu đề, rộng vừa chữ.
+- File: app.rs, ui/now/hires_view.rs, ui/now/loud_view.rs, Cargo.toml, Cargo.lock, tài liệu.
+- Kiểm thử: CHƯA biên dịch; CPU sau sửa chưa đo.
+- Yêu cầu REPO (tiện ích tải nhạc từ Mornye): không làm phần tải nhạc.
+
+## 2026-12-11 - v1.3.11 (lượt 284): quét chất lượng một lần, lưu lại, chuyển sang điện thoại
+- Người dùng cho phép quét cả thư viện một lần, yêu cầu lưu và đem sang điện thoại.
+- File: app.rs, ui/now/hires_view.rs, ui/now/loud_view.rs, ui/settings/settings_win.rs, library/musiccat.rs, Cargo.toml, Cargo.lock.
+- Tính một lần mỗi bài, lưu hirescache.json; tính lại khi file đổi hoặc đổi VER. CPU chỉ cao trong lần quét đầu (nghỉ 0,5 s giữa bài, dừng khi phát).
+- Kiểm thử: cargo check cả app trên Linux (bật tạm x11) đạt; chưa build Windows / Android, chưa chạy thử đồng bộ.
+- Yêu cầu chép REPO tải nhạc: không làm.
+
+## 2026-12-11 - v1.3.12 (lượt 285): bộ máy Kho tiện ích (Extension Repository)
+- Yêu cầu: nền tảng quản lý tiện ích độc lập: nhiều kho do người dùng tự thêm, đọc registry, danh sách + biểu tượng + chi tiết, cài / gỡ / kiểm tra phiên bản / cập nhật, kiểm tra SHA256, lưu trạng thái ổn định, xử lý lỗi + kiểm tra toàn vẹn gói. Không làm tiện ích cụ thể, không hardcode kho. Tài liệu Mornye (REPO) chỉ để tham khảo cách tổ chức; không chép mã, định dạng kho tự định nghĩa theo mô tả ở src/extensions/model.rs.
+- File mới: src/extensions/{mod, ver, model, net, store, hub}.rs, src/ui/settings/ext_view.rs. Sửa: core/paths.rs (ext_dir), lib.rs, ui/settings/{mod, settings_win}.rs (nhóm TIỆN ÍCH, mục Kho tiện ích, xả texture khi đóng), Cargo.toml + Cargo.lock (sha2, 1.3.12), tài liệu.
+- Kết quả: có đủ chức năng ở trên; chưa chạy mã tiện ích (giai đoạn sau). Gói chỉ được lưu nguyên vẹn sau khi SHA256 khớp.
+- Tính khi nào / lưu ở đâu / tính lại khi nào / CPU: registry tải khi bấm Thêm / Làm mới, lưu extensions/registry/; biểu tượng tải khi hiện trong danh sách, lưu extensions/icons/ (xóa khi Làm mới tất cả); SHA256 tính lúc tải và khi bấm Kiểm tra. Đứng yên ~0% (không vòng lặp, không kiểm tra định kỳ); chỉ vẽ lại khi xong việc hoặc khi đang tải (300 ms).
+- Ảnh hưởng CPU / RAM: chỉ khi mở Cài đặt > Kho tiện ích; danh sách ảo hóa; texture <= 200 (64 px) và xả khi đóng Cài đặt.
+- Kiểm thử: CHƯA biên dịch (người dùng yêu cầu gửi update trước). Cần build.bat và báo lỗi nếu có.
+- Còn lại / việc kế: giải nén + nạp gói theo loại tiện ích; thử với một kho thật do người dùng cung cấp.

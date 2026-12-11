@@ -1,12 +1,12 @@
 //! Thuộc: Thư viện nhạc (danh mục dùng chung PC -> điện thoại). Làm: PC đọc tag + bìa nhỏ của thư viện rồi gửi lên Worker (/api/cat, khóa liên kết); điện thoại tải danh mục về và dùng thay cho việc dò từng bài trên Drive. Không làm: quét / phát Drive (gdrive.rs), vẽ giao diện.
-use super::scan::Track;
+use super::{hirescache::{self, Sum}, scan::Track};
 use crate::{comic::api, platform::link};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, path::Path, sync::{atomic::{AtomicBool, Ordering::Relaxed}, Mutex}, time::Duration};
 
 /// Một bài trong danh mục: n = tên file, s = dung lượng, c = số thứ tự bìa (-1: không có).
 #[derive(Serialize, Deserialize, Clone)]
-pub struct E { pub n: String, pub s: u64, pub t: String, pub a: String, pub al: String, pub d: f32, pub y: u16, pub g: String, pub f: String, pub i: String, pub l: bool, pub c: i32 }
+pub struct E { pub n: String, pub s: u64, pub t: String, pub a: String, pub al: String, pub d: f32, pub y: u16, pub g: String, pub f: String, pub i: String, pub l: bool, pub c: i32, #[serde(default)] pub q: Option<Sum> }
 #[derive(Serialize, Deserialize, Default)]
 struct Cat { #[serde(default)] e: Vec<E>, #[serde(default)] c: Vec<String>, #[serde(default)] p: HashMap<String, String>, #[serde(default)] i: HashMap<String, String> } // c: bìa JPEG 256 px mã base64; p (v1.2.3): ảnh nghệ sĩ JPEG 192 px, khóa = artist_store::photo_key
 
@@ -77,6 +77,17 @@ pub fn find(name: &str, size: u64) -> Option<E> {
     c.e.get(*idx.get(name)?).filter(|e| e.s == size).cloned()
 }
 
+/// Kết quả chất lượng PC đã quét cho bài Drive này (khớp tên file + dung lượng).
+pub fn quality(p: &Path, size: u64) -> Option<Sum> { find(&name_of(p)?, size)?.q }
+
+/// Bản gọn để gửi: phổ trung bình giảm còn tối đa 200 điểm.
+fn slim(p: &Path) -> Option<Sum> {
+    let mut s = hirescache::get(p).filter(|s| s.err.is_empty())?;
+    let k = s.spec.len().div_ceil(200).max(1);
+    if k > 1 { s.spec = s.spec.chunks(k).map(|c| c.iter().cloned().fold(f32::MIN, f32::max)).collect(); s.step_hz *= k as f64; }
+    Some(s)
+}
+
 /// Bìa của bài Drive (`gd://<id>/<tên>`) lấy từ danh mục; None nếu không có.
 pub fn cover(p: &Path) -> Option<Vec<u8>> {
     let name = p.to_str()?.strip_prefix("gd://")?.split_once('/')?.1.to_string();
@@ -132,6 +143,7 @@ fn publish(tracks: &[Track]) {
     let mut keys: Vec<(String, u64, u64)> = loc.iter().map(|t| (t.path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string(), t.size, t.added)).collect();
     keys.sort();
     keys.hash(&mut h);
+    loc.iter().filter(|t| hirescache::get(&t.path).is_some()).count().hash(&mut h); // có thêm kết quả quét thì gửi lại
     let mut arts: Vec<String> = Vec::new(); // v1.2.3: nghệ sĩ có ảnh (đổi ảnh thì gửi lại)
     for t in &loc { for a in super::artists::split_artists(&t.artist) { if (super::artist_store::has_photo(&a) || super::artist_store::has_info(&a)) && !arts.contains(&a) { arts.push(a); } } }
     for a in &arts { (super::artist_store::photo_key(a), std::fs::metadata(super::artist_store::photo_path(a)).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs())).hash(&mut h); super::artist_store::info_text(a).hash(&mut h); } // v1.2.15: đổi thông tin nghệ sĩ thì gửi lại
@@ -143,7 +155,8 @@ fn publish(tracks: &[Track]) {
     let total = loc.len();
     st(format!("Đang đọc bìa: 0 / {total} bài"));
     let (mut cat, mut seen) = (Cat::default(), HashMap::<String, i32>::new());
-    let mut bytes = 0usize;
+    let mut qs: Vec<Option<Sum>> = loc.iter().map(|t| slim(&t.path)).collect();
+    let mut bytes: usize = qs.iter().flatten().filter_map(|s| serde_json::to_string(s).ok()).map(|s| s.len()).sum(); // tính trước để bìa không làm vượt giới hạn
     for (done, t) in loc.into_iter().enumerate() {
         if done % 10 == 0 { st(format!("Đang đọc bìa: {done} / {total} bài")); }
         let n = t.path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
@@ -157,7 +170,7 @@ fn publish(tracks: &[Track]) {
                 c
             }
         };
-        cat.e.push(E { n, s: t.size, t: t.title.clone(), a: t.artist.clone(), al: t.album.clone(), d: t.dur, y: t.year, g: t.genre.clone(), f: t.fmt.clone(), i: t.info.clone(), l: t.lossless, c });
+        cat.e.push(E { n, s: t.size, t: t.title.clone(), a: t.artist.clone(), al: t.album.clone(), d: t.dur, y: t.year, g: t.genre.clone(), f: t.fmt.clone(), i: t.info.clone(), l: t.lossless, c, q: qs[done].take() });
     }
     for a in &arts { if let Some(j) = super::artist_store::info_text(a) { bytes += j.len(); cat.i.insert(super::artist_store::photo_key(a), j); } } // v1.2.15: thông tin nghệ sĩ (tiểu sử, sự nghiệp...) cho điện thoại
     for a in &arts { if let Some(b) = photo_thumb(a) { if bytes + b.len() < 20_000_000 { bytes += b.len(); cat.p.insert(super::artist_store::photo_key(a), b); } } }

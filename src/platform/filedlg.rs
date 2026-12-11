@@ -9,10 +9,24 @@ pub fn pick_image(tx: Sender<Option<PathBuf>>, ctx: egui::Context) {
 }
 
 #[cfg(windows)]
-fn run() -> Option<PathBuf> {
+fn run() -> Option<PathBuf> { open("Ảnh (jpg, png, bmp)\0*.jpg;*.jpeg;*.png;*.bmp\0Tất cả tệp\0*.*\0\0", "Chọn ảnh nghệ sĩ\0") }
+
+/// Chọn một file nhạc để so sánh.
+pub fn pick_audio(tx: Sender<Option<PathBuf>>, ctx: egui::Context) {
+    std::thread::spawn(move || {
+        #[cfg(windows)]
+        let r = open("Nhạc\0*.flac;*.wav;*.mp3;*.m4a;*.ogg\0Tất cả tệp\0*.*\0\0", "Chọn file để so sánh\0");
+        #[cfg(not(windows))]
+        let r = None;
+        let _ = tx.send(r); ctx.request_repaint();
+    });
+}
+
+#[cfg(windows)]
+fn open(filter: &str, title: &str) -> Option<PathBuf> {
     use windows_sys::Win32::UI::Controls::Dialogs::{GetOpenFileNameW, OPENFILENAMEW};
-    let filter: Vec<u16> = "Ảnh (jpg, png, bmp)\0*.jpg;*.jpeg;*.png;*.bmp\0Tất cả tệp\0*.*\0\0".encode_utf16().collect();
-    let title: Vec<u16> = "Chọn ảnh nghệ sĩ\0".encode_utf16().collect();
+    let filter: Vec<u16> = filter.encode_utf16().collect();
+    let title: Vec<u16> = title.encode_utf16().collect();
     let mut buf = vec![0u16; 2048];
     let ok = unsafe {
         let mut o: OPENFILENAMEW = std::mem::zeroed();

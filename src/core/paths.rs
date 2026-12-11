@@ -14,3 +14,4 @@ pub fn playlists_file() -> PathBuf { data_dir().join("playlists.json") }
 pub fn hirescache_file() -> PathBuf { data_dir().join("hirescache.json") } // v1.3.0: kết quả xác thực Hi-Res
 pub fn library_cache_file() -> PathBuf { data_dir().join("library_cache.json") }
 pub fn comic_dir() -> PathBuf { data_dir().join("comic_cache") }
+pub fn ext_dir() -> PathBuf { data_dir().join("extensions") } // v1.3.12: Kho tiện ích (state.json, registry/, icons/, installed/)

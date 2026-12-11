@@ -191,3 +191,11 @@ Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techsca
 - v1.3.3 (lượt 276): thêm phổ đồ màu, LUFS, đỉnh, RMS, dải động, vỡ tiếng từng kênh (audio/loud.rs, ui/now/loud_view.rs; hirescache v3, phổ đồ ở thư mục gram/).
 
 - v1.3.4 (lượt 277): LUFS + đỉnh thực bằng ebur128; dải động / chạm đỉnh theo công thức Mornye; nút Sao chép báo cáo; hirescache v4.
+
+- v1.3.5 (lượt 278): dựng lại tab Thông tin theo mẫu Mornye (ui/now/loud_view.rs: nhóm thẻ, phổ đồ có trục và thang màu, phổ trung bình tô màu, MD5; hirescache v5).
+
+- v1.3.6 (lượt 279): tab Thông tin thêm Độ lớn (tag ReplayGain), Đang xử lý và đầu ra, So sánh hai file (PC; audio/nulltest.rs, platform/filedlg.rs pick_audio).
+
+- v1.3.7 (lượt 280): tab Thông tin: Xác thực Hi-Res lên đầu; ô cỡ chữ + độ đậm riêng (Tùy chỉnh giao diện > Đang phát > Tab Thông tin, mã f.fsninfo); tự phân tích sẵn bài đang phát (hires_view::prefetch) để mở tab là có kết quả.
+- v1.3.8 (lượt 281): tab Thông tin: file m4a (ALAC) và mọi file không phải FLAC / WAV nay hiện đủ thông tin (codec, bit, tần số, cutoff ước tính, thẻ Hi-Res dạng thông số); thêm khung xác nhận Hi-Res cạnh chữ "Thông tin âm thanh"; phổ đồ làm lại theo app cũ (ui/now/loud_view.rs `badge`, `basic_card`, `gram`; ui/now/hires_view.rs `basic`, `est_cut`; library/hirescache.rs v6).
+- v1.3.12 (lượt 285): Kho tiện ích (Cài đặt > TIỆN ÍCH > Kho tiện ích): thêm nhiều địa chỉ kho tự dán (https), đọc registry, danh sách tiện ích (tìm không dấu, biểu tượng, tên, phiên bản, mô tả, chi tiết), Cài / Cập nhật / Cài lại / Gỡ, kiểm tra bản mới ở Làm mới tất cả, kiểm tra SHA256 trước khi cài, Kiểm tra toàn vẹn gói đã cài. Chưa chạy mã tiện ích. Quy tắc: QUY_TAC B48.

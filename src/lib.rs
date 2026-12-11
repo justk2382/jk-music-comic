@@ -3,6 +3,7 @@ pub mod app;
 pub mod audio;
 pub mod comic;
 pub mod core;
+pub mod extensions;
 pub mod input;
 pub mod library;
 pub mod platform;

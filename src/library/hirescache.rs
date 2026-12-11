@@ -3,7 +3,7 @@ use crate::core::paths;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, path::Path, sync::Mutex};
 
-const VER: u32 = 4;
+const VER: u32 = 6;
 
 /// Bản tóm tắt đủ để vẽ thẻ kết quả (không lưu phổ).
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -14,7 +14,7 @@ pub struct Sum {
     pub integrity: String, pub lowpass_hz: f64, pub lowpass_class: String, pub cutoff_hz: f64,
     pub lossy: String, pub lossy_family: String, pub err: String,
     pub step_hz: f64, pub spec: Vec<f32>,
-    pub lufs: f32, pub tp: f32, pub dur: f32, pub gram_rate: u32, pub ch: Vec<[f32; 4]>,
+    pub md5: String, pub score: f64, pub lufs: f32, pub tp: f32, pub dur: f32, pub gram_rate: u32, pub ch: Vec<[f32; 4]>, pub codec: String,
 }
 
 #[derive(Serialize, Deserialize)]

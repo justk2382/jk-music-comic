@@ -168,6 +168,11 @@ fn read_rg(p: &Path) -> RgTags {
     o
 }
 
+/// Dòng chữ ReplayGain của bài (cho tab Thông tin).
+pub fn rg_text(p: &Path) -> String {
+    match read_rg(p).tg { Some(g) => format!("{g:.2} dB"), None => "Chưa có tag ReplayGain".into() }
+}
+
 fn parse_db(s: &str) -> Option<f32> {
     s.trim().trim_end_matches(|c: char| c.is_alphabetic() || c.is_whitespace()).trim().parse::<f32>().ok()
 }
