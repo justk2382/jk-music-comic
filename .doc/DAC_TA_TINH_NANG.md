@@ -182,3 +182,6 @@ App mới là app RIÊNG, dữ liệu riêng (`justk_rs`), KHÔNG đọc / ghi `
 - (v1.1.12) Cửa sổ truyện: "Đọc từ đầu" bấm được; nút "Đã đọc" mở 2 lựa chọn: đến chương mới nhất / đến chương chọn (bấm chương trong danh sách; bấm lại nút để hủy).
 - (v1.1.12) Android: đè giữ 1,5 giây ở đầu danh sách (Khám phá, Theo dõi, Thư viện nhạc, Trình đọc) = làm mới; bấm truyện ở Theo dõi = đọc tiếp từ chương đang đọc gần nhất.
 - (v1.1.13) Android: khung đăng nhập có ở Khám phá + Theo dõi, ẩn khi đã đăng nhập; đè giữ làm mới không reset khi tay trượt; bấm truyện Theo dõi mở cửa sổ truyện như cũ; chương chưa đọc không còn vạch đen.
+
+## Đính chính v1.3.1
+Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techscan.rs, nút / tooltip của phổ, ô Cutoff / DR / RG, tiến độ Quét thông số) ĐÃ GỠ; các mục mô tả chúng ở trên không còn hiệu lực. Tab Thông tin chỉ còn thẻ Xác thực Hi-Res (ui/now/hires_view.rs + audio/hires).

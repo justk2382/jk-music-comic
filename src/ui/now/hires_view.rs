@@ -1,4 +1,4 @@
-//! Thuộc: trang Đang phát > tab Thông tin. Làm: thẻ "Xác thực Hi-Res" của bài đang phát: nút Kiểm tra (đọc cả file ở luồng nền mức thấp), hiện kết luận tiếng Việt + chi tiết (toàn vẹn MD5, bit thật, cắt tần, dấu vết lossy); kết quả nhớ ra đĩa (library/hirescache.rs). Không làm: thuật toán (audio/hires, chép Mornye), phổ đồ (spec_view.rs).
+//! Thuộc: trang Đang phát > tab Thông tin. Làm: thẻ "Xác thực Hi-Res" của bài đang phát: nút Kiểm tra (đọc cả file ở luồng nền mức thấp), hiện kết luận tiếng Việt + chi tiết (toàn vẹn MD5, bit thật, cắt tần, dấu vết lossy); kết quả nhớ ra đĩa (library/hirescache.rs). Không làm: thuật toán (audio/hires, chép Mornye).
 use crate::library::hirescache::{self, Sum};
 use crate::ui::common::{theme::{semi, Palette}, tooltip::tip};
 use egui::{Color32, RichText, Ui};
@@ -13,7 +13,7 @@ fn grade_vi(g: &str) -> (&'static str, Color32) {
     match g {
         "clean" => ("Sạch: không thấy dấu hiệu giả", gr),
         "limited" => ("Băng tần hẹp (có thể vẫn là bản gốc)", o),
-        "suspect" => ("Nghi ngờ: nên nghe / xem phổ thêm", o),
+        "suspect" => ("Nghi ngờ: nên nghe kiểm tra thêm", o),
         "upscaled" => ("Hi-Res GIẢ: nâng từ bản chất lượng thấp hơn", r),
         "lossy" => ("Có dấu vết nén mất dữ liệu (MP3 / AAC...)", r),
         "corrupt" => ("File HỎNG", r),

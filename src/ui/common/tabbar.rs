@@ -23,7 +23,7 @@ fn ib(ui: &mut Ui, id: &str, x: f32, cy: f32, ic: Icon, glyph: f32, col: Color32
     tip(resp, t).clicked()
 }
 
-pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &mut bool, fr: &mut Free, nu: &NowUi, scan: Option<(usize, usize)>, lock: bool) -> Acts {
+pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &mut bool, fr: &mut Free, nu: &NowUi, lock: bool) -> Acts {
     if cfg!(target_os = "android") { return show_and(ui, ctx, pal, page, fr, nu); } // v0.8.48: điện thoại: chỉ ô tìm + logo nguồn truyện
     let mut a = Acts::default();
     let rect = ui.max_rect();
@@ -68,13 +68,6 @@ pub fn show(ui: &mut Ui, ctx: &Context, pal: &Palette, page: &mut usize, quit: &
         if tip(resp, if goc { "Nguồn truyện: Góc Truyện Tranh (bấm hoặc Tab: đổi sang HentaiVN)" } else { "Nguồn truyện: HentaiVN (bấm hoặc Tab: đổi sang Góc Truyện Tranh)" }).clicked() { set(if goc { Src::Hvn } else { Src::Goc }); }
     }
     let vg = ui.painter().layout_no_wrap(env!("CARGO_PKG_VERSION").into(), crate::ui::common::theme::plain(11.5), pal.dim);
-    // Tiến độ quét thông số thư viện (chỉ hiện khi đang quét), ngay sau viên thuốc / logo nguồn truyện
-    if let Some((d, t)) = scan {
-        let g = ui.painter().layout_no_wrap(format!("Quét thông số {}/{}", d.min(t), t), crate::ui::common::theme::plain(11.5), pal.dim);
-        let r = Rect::from_min_size(pos2(sx, cy - g.size().y * 0.5), g.size());
-        ui.painter().galley(r.min, g, pal.dim);
-        tip(ui.interact(r, ui.id().with("tech_prog"), Sense::hover()), "Đang quét một lần Cutoff / DR / ReplayGain của các bài chưa có; xong sẽ tự ẩn, các lần sau không quét lại");
-    }
     // Ô Tìm nhanh (giữa)
     let and = cfg!(target_os = "android"); // A2: màn hình dọc: ô tìm thu thành nút kính lúp bên phải, bỏ nút cửa sổ PC
     let sw = if and { 40.0 } else { 440.0_f32.min((rect.width() - 760.0).max(220.0)) };

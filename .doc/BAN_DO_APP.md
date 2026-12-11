@@ -495,3 +495,6 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.2.20) Tìm lời thêm Lời Việt: src/library/loiviet.rs (`search`), gọi từ lrclib.rs `search`. Bảng âm thanh điện thoại: ui/audio/audio_center.rs `phone`, mở bằng nút ở ui/now/phone_now.rs (`take_audio_req`). Khung website tự đóng: platform/webfetch.rs (`CHK`, `closed_gen`). Ẩn cmd PC: main.rs.
 
 - (v1.3.0) Xác thực Hi-Res: thuật toán src/audio/hires.rs (`inspect_file`, chép Mornye) + src/audio/hires/; thẻ giao diện src/ui/now/hires_view.rs (`show`, gọi trong now_page.rs tab 2 trước spec_view); cache src/library/hirescache.rs (`get`, `put`, data/hirescache.json).
+
+## Đính chính v1.3.1
+Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techscan.rs, nút / tooltip của phổ, ô Cutoff / DR / RG, tiến độ Quét thông số) ĐÃ GỠ; các mục mô tả chúng ở trên không còn hiệu lực. Tab Thông tin chỉ còn thẻ Xác thực Hi-Res (ui/now/hires_view.rs + audio/hires).

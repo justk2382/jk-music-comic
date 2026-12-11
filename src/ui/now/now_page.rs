@@ -1,9 +1,8 @@
-//! Thuộc: trang Đang phát (bố cục theo app cũ 3.3.12: bìa + thông số bên trái; tên bài + 3 tab bên phải). Làm: bìa lớn (nạp nền, chỉ giữ khi đang ở trang), nhãn kỹ thuật (kèm Cutoff / DR / RG sau khi soi phổ), nút Thích / Thêm danh sách / Hiện trong thư mục, tab Lời bài hát (chỉnh độ trễ, Karaoke) / Tiếp theo / Xem phổ / Sửa lời; chạy soi phổ nền cho bài đang phát. Không làm: tính phổ (audio/analyze.rs), vẽ tab Xem phổ (spec_view.rs), phát nhạc (player.rs), đọc lời (library/lyrics.rs).
-use super::{free_layout::Free, lyric_edit::{self, Act, LyEdit}, lyric_view::LyView, spec_view};
+//! Thuộc: trang Đang phát (bố cục theo app cũ: bìa + nhãn kỹ thuật bên trái; tên bài + tab bên phải). Làm: bìa lớn, nút Thích / Thêm danh sách / Hiện trong thư mục, tab Lời bài hát / Tiếp theo / Thông tin / Sửa lời. Không làm: xác thực Hi-Res (hires_view.rs, audio/hires), phát nhạc (player.rs), đọc lời (library/lyrics.rs).
+use super::{free_layout::Free, lyric_edit::{self, Act, LyEdit}, lyric_view::LyView};
 use crate::core::config::NowUi;
-use crate::audio::analyze::{self, Report, Verdict};
 use lru::LruCache;
-use crate::library::{artists::split_artists, cover::{self, CoverMsg}, lyrics::{self, Lyrics}, techcache::{Tech, TechCache}, thumbs::Thumbs};
+use crate::library::{artists::split_artists, cover::{self, CoverMsg}, lyrics::{self, Lyrics}, thumbs::Thumbs};
 use crate::player::Player;
 use crate::platform::shell;
 use crate::ui::common::{icon::{draw_heart, paint, Icon}, text::ellipsize, theme::{bold, semi, Palette}, tooltip::tip};
@@ -31,15 +30,6 @@ pub struct NowPage {
     offs: HashMap<PathBuf, f32>, // độ trễ lời (giây) riêng từng bài; chưa lưu giữa các lần mở
     pl_open: bool,       // bảng chọn danh sách phát đang mở
     ph_ly: bool,         // điện thoại (v1.2.12): đang xem lời thay chỗ ảnh bìa
-    atx: Sender<(PathBuf, bool, bool)>, // gửi (bài, có vẽ phổ đồ?, soi nhẹ chạy chậm nền?) cho luồng soi phổ nền
-    arx: Receiver<(PathBuf, Report)>,
-    a_busy: Option<PathBuf>, // bài đang soi (mỗi lúc một bài)
-    reports: LruCache<PathBuf, Arc<Report>>, // kết quả soi phổ gần đây (trần 6 bài; bài soi trước không giữ phổ đồ để nhẹ RAM)
-    techs: TechCache,        // Cutoff / DR / RG đã nhớ trên đĩa (hiện ngay, không chờ)
-    tech: Option<Tech>,      // thông số đã nhớ của bài đang phát
-    spg_asked: Option<PathBuf>, // bài đã xin soi lại kèm phổ đồ (tránh xin lặp)
-    spg_tex: Option<TextureHandle>, // phổ đồ của bài đang phát (chỉ giữ khi ở trang)
-    chart: u8,           // biểu đồ Xem phổ: 0 Phổ đồ, 1 Đường cong, 2 Phân bổ bit, 3 = ẩn (mặc định)
     pub fr: Free,        // chế độ Tùy chỉnh giao diện (free_layout.rs)
 }
 
@@ -73,31 +63,11 @@ impl NowPage {
     pub fn new(ctx: &egui::Context) -> Self {
         let (tx, rx) = cover::spawn(ctx.clone());
         let (ltx, lrx) = crossbeam_channel::unbounded();
-        let (atx, areq) = crossbeam_channel::unbounded::<(PathBuf, bool, bool)>();
-        let (ares, arx) = crossbeam_channel::unbounded::<(PathBuf, Report)>();
-        let c2 = ctx.clone();
-        std::thread::spawn(move || {
-            crate::platform::shell::low_priority(); // luồng soi phổ chạy mức nền: không giành CPU / ổ đĩa với phát nhạc và giao diện
-            while let Ok((p, img, bg)) = areq.recv() {
-                if bg { crate::platform::shell::low_priority(); } else { crate::platform::shell::normal_priority(); } // v0.4.20: người dùng đang chờ (bấm xem) thì chạy mức thường, soi nhẹ nền thì mức nền
-                let gid = if crate::library::gdrive::is_gd(&p) { Some(p.to_str().and_then(|s| s.strip_prefix("gd://")).and_then(|s| s.split('/').next()).unwrap_or("").to_string()) } else { None }; // v1.2.5: bài Drive (gd://) không phải file thật: soi bản đã chép về máy
-                let real = match &gid { Some(id) => crate::library::offline::local(id), None => Some(p.clone()) };
-                let rep = match real {
-                    Some(rp) => std::panic::catch_unwind(|| crate::library::speccache::analyze_cached(&rp, img, bg)).unwrap_or_else(|_| { let mut r = Report::empty(String::new(), 0); r.reason = "Lỗi khi phân tích file này.".into(); r }),
-                    None => { let mut r = Report::empty(String::new(), 0); r.label = "Chưa lưu về máy".into(); r.reason = "Bài này chưa chép về điện thoại nên chưa có thông tin chi tiết. Lưu xong, bấm Phân tích lại.".into(); r }
-                };
-                let _ = ares.send((p, rep));
-                c2.request_repaint();
-            }
-        });
-        Self { tx, rx, want: None, tex: None, old: None, fade_t0: 0.0, ph: false, none_ok: false, ly_wait: false, ltx, lrx, lyr: None, tab: 1, lv: LyView::default(), edit: None, karaoke: false, offs: HashMap::new(), pl_open: false, ph_ly: false, atx, arx, a_busy: None, reports: LruCache::new(NonZeroUsize::new(6).unwrap()), techs: TechCache::load(), tech: None, spg_asked: None, spg_tex: None, chart: 3, fr: Free::default() }
+        Self { tx, rx, want: None, tex: None, old: None, fade_t0: 0.0, ph: false, none_ok: false, ly_wait: false, ltx, lrx, lyr: None, tab: 1, lv: LyView::default(), edit: None, karaoke: false, offs: HashMap::new(), pl_open: false, ph_ly: false, fr: Free::default() }
     }
 
-    /// Quét thư viện vừa ghi thêm thông số vào đĩa: nạp lại bộ nhớ và thông số bài đang phát.
-    pub fn reload_techs(&mut self) { self.techs = TechCache::load(); self.tech = self.want.as_ref().and_then(|p| self.techs.get(p)); }
-
     /// Gọi khi rời trang: trả texture (B3.3).
-    pub fn leave(&mut self) { self.tex = None; self.old = None; self.ph = false; self.none_ok = false; self.ly_wait = false; self.want = None; self.lyr = None; self.edit = None; self.karaoke = false; self.pl_open = false; self.spg_tex = None; self.fr.edit = false; }
+    pub fn leave(&mut self) { self.tex = None; self.old = None; self.ph = false; self.none_ok = false; self.ly_wait = false; self.want = None; self.lyr = None; self.edit = None; self.karaoke = false; self.pl_open = false; self.fr.edit = false; }
 
     /// Trả về Some((loại, giá trị)) khi người dùng bấm ca sĩ (0) / album (1) / năm (2): app mở Thư viện đã lọc.
     pub fn ui(&mut self, ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, nu: &mut NowUi) -> Option<(u8, String)> {
@@ -106,9 +76,6 @@ impl NowPage {
         let cur_path: Option<PathBuf> = p.cur_track().map(|t| t.path.clone());
         if cur_path != self.want {
             self.want = cur_path.clone();
-            self.tech = cur_path.as_ref().and_then(|p| self.techs.get(p));
-            self.spg_asked = None;
-            self.spg_tex = None; // bìa cũ giữ lại tới khi bìa mới nạp xong (không chớp ô trống)
             self.lyr = None;
             self.ly_wait = true;
             self.pl_open = false;
@@ -142,30 +109,8 @@ impl NowPage {
         }
         while let Ok((path, l)) = self.lrx.try_recv() {
             if Some(&path) == self.want.as_ref() {
-                if l.is_some() && self.tab == 1 { self.tab = 0; } else if l.is_none() && self.tab == 0 { self.tab = 1; } // giữ nguyên tab Xem phổ
+                if l.is_some() && self.tab == 1 { self.tab = 0; } else if l.is_none() && self.tab == 0 { self.tab = 1; } // giữ nguyên tab Thông tin
                 self.lyr = l; self.ly_wait = false; self.lv.reset();
-            }
-        }
-        while let Ok((path, rep)) = self.arx.try_recv() {
-            if self.a_busy.as_ref() == Some(&path) { self.a_busy = None; }
-            self.techs.put(&path, &rep); self.techs.save_if_dirty();
-            if self.want.as_ref() == Some(&path) { self.tech = self.techs.get(&path); }
-            self.reports.put(path, Arc::new(rep));
-        }
-        // Soi bài đang phát CHỈ khi người dùng mở tab Xem phổ (cần phổ đồ / đường cong). Thông số Cutoff / DR / RG do luồng quét thư viện (techscan.rs) soi MỘT lần rồi nhớ. Cũ: bài ĐÃ có thông số nhớ trên đĩa thì KHÔNG soi lại (trước đây vẫn soi lại cả bài + vẽ phổ đồ mỗi lần đổi bài = CPU vọt). Chưa có thì soi nền nhẹ sau khi nghe >= 3 giây (bấm chuyển bài liên tục không soi gì). Đang mở tab Xem phổ thì soi ngay; phổ đồ chỉ vẽ khi đang xem biểu đồ Phổ đồ.
-        if self.a_busy.is_none() {
-            if let Some(w) = self.want.clone() {
-                let viewing = self.tab == 2;
-                let cached = self.reports.contains(&w);
-                let need_img = viewing && self.chart == 0 && self.spg_asked.as_ref() != Some(&w) && self.reports.peek(&w).map_or(false, |r| r.spg.is_none());
-                if viewing && (!cached || need_img) { self.spg_asked = Some(w.clone()); self.a_busy = Some(w.clone()); let _ = self.atx.send((w, self.chart == 0, false)); }
-            }
-        }
-        let rep: Option<Arc<Report>> = self.want.as_ref().and_then(|w| self.reports.get(w).cloned());
-        if self.tab == 2 && self.chart == 0 && self.spg_tex.is_none() {
-            if let Some((w, h, px)) = rep.as_ref().and_then(|r| r.spg.as_ref()) {
-                let im = egui::ColorImage::from_rgba_unmultiplied([*w, *h], px);
-                self.spg_tex = Some(ui.ctx().load_texture("spg", im, TextureOptions::LINEAR));
             }
         }
         let off = self.want.as_ref().and_then(|w| self.offs.get(w)).copied().unwrap_or(0.0);
@@ -192,7 +137,6 @@ impl NowPage {
         let (mut open_edit, mut kara) = (false, false);
         let mut go: Option<usize> = None;
         let mut like = false;
-        let mut rerun = false;
         let mut seek_to: Option<f32> = None;
         let mut off_change: Option<f32> = None; // Some(giá trị mới)
         let mut pl_add: Option<Option<usize>> = None; // Some(Some(k)) thêm vào danh sách k; Some(None) tạo danh sách mới
@@ -241,12 +185,6 @@ impl NowPage {
         if !t.fmt.is_empty() { chips.push(t.fmt.clone()); }
         let parts: Vec<&str> = t.info.split(" · ").filter(|x| !x.is_empty()).collect();
         if parts.len() >= 2 { chips.push(format!("{} · {}", parts[0], parts[1])); for x in &parts[2..] { chips.push((*x).to_string()); } } else { for x in &parts { chips.push((*x).to_string()); } }
-        // Cutoff / DR: lấy từ kết quả soi vừa xong, hoặc từ thông số đã nhớ (hiện ngay); chưa có thì chưa hiện ô nào (không chữ giữ chỗ).
-        let tinfo: Option<(String, Option<f32>)> = match rep.as_ref() { Some(r) if r.verdict != Verdict::Err => Some((r.cutoff_text(), r.dr)), Some(_) => None, None => self.tech.as_ref().map(|x| (x.cutoff_text(), x.dr)) };
-        if let Some((c, d)) = tinfo {
-            chips.push(format!("Cutoff {}", c));
-            if let Some(d) = d { chips.push(format!("DR{}", d.round() as i32)); }
-        }
         if t.year > 0 { chips.push(t.year.to_string()); }
         if !t.genre.is_empty() { chips.push(t.genre.clone()); }
         let row_w = if phone { (full.width() - 32.0).max(120.0) } else { (side + 130.0 + nu.layout.get("f.spec").map_or(0.0, |v| v[0])).max(120.0) }; // Chỉnh khung: độ rộng cụm thông số (f.spec)
@@ -260,11 +198,9 @@ impl NowPage {
             cur_w += w + 8.0;
             rows.last_mut().unwrap().push((c.clone(), w));
         }
-        let rg_txt: Option<String> = rep.as_ref().and_then(|r| r.rg_db.map(|g| (g, r.rg_peak))).or_else(|| self.tech.as_ref().and_then(|x| x.rg_db.map(|g| (g, x.rg_peak)))).map(|rg| match rg.1 { Some(pk) => format!("RG:  {:.2} dB | Peak: {:.6}", rg.0, pk), None => format!("RG:  {:.2} dB", rg.0) });
         let top0 = sep_y + if phone { 10.0 } else { 33.0 * sc };
         let gw = rows.iter().map(|r| r.iter().map(|x| x.1 + 8.0).sum::<f32>() - 8.0).fold(220.0_f32, f32::max);
         let mut y_end = top0 + rows.len() as f32 * 37.0;
-        if rg_txt.is_some() { y_end += 28.0; }
         let nat = Rect::from_min_max(pos2(ccx - gw * 0.5, top0), pos2(ccx + gw * 0.5, y_end - 6.0));
         let (gr, gs) = self.fr.xf(nu, "n.spec", "Cụm thông số dưới ảnh bìa", nat);
         let mp = |q: egui::Pos2| gr.center() + (q - nat.center()) * gs;
@@ -296,21 +232,6 @@ impl NowPage {
             y += 37.0;
         }
         // Dòng ReplayGain (từ tag): "RG: -8.90 dB | Peak: 1.000000".
-        if let Some(txt) = &rg_txt {
-            let rf = crate::ui::common::theme::plain(15.5 * gs);
-            let (lab_t, val_t) = match txt.split_once(' ') { Some((a, b)) => (format!("{} ", a), b.trim_start().to_string()), None => (String::new(), txt.clone()) };
-            let gl = ui.painter().layout_no_wrap(lab_t, rf.clone(), pal.text);
-            let gv = ui.painter().layout_no_wrap(val_t, rf, if pal.dark { pal.text.gamma_multiply(0.8) } else { Color32::from_rgb(92, 98, 110) }); // đậm hơn để dễ đọc trên nền màu bìa
-            let p0 = mp(pos2(ccx, y + 16.0));
-            let x0 = p0.x - (gl.size().x + gv.size().x) * 0.5;
-            let rr = Rect::from_min_size(pos2(x0, p0.y), vec2(gl.size().x + gv.size().x, gl.size().y.max(gv.size().y)));
-            let lw = gl.size().x;
-            ui.painter().galley(pos2(x0, p0.y), gl, pal.text);
-            ui.painter().galley(pos2(x0 + lw, p0.y), gv, pal.dim); // 0.0.38: nhãn "RG:" đậm, giá trị nhạt như app cũ
-            let rh = ui.interact(rr, ui.id().with("np_rg_chip"), Sense::hover());
-            tip(rh, "ReplayGain: mức tăng/giảm âm lượng ghi trong tag của bài này");
-            y += 28.0;
-        }
         crate::ui::common::theme::set_fs(fsb);
         // 3 nút: Thích, Thêm danh sách, Hiện trong thư mục.
         let by = if phone { y + 4.0 } else { y + 41.0 * sc };
@@ -395,7 +316,7 @@ impl NowPage {
         let ty = if phone { y + 12.0 } else { top + 150.0 * sc.max(0.8) + 18.0 };
         let trow = Rect::from_min_max(pos2(rx0, ty), pos2(rx1, ty + 40.0));
         let mut x = rx0 + 14.0;
-        let labels: [(&str, &str); 4] = [("Lời bài hát", "Xem lời bài hát chạy theo nhạc"), ("Tiếp theo", "Xem các bài sắp phát"), ("Thông tin", "Thông tin chất lượng bài: Lossless thật hay giả, cutoff, dải động, phổ đồ, đường cong phổ, phân bổ bit"), ("Sửa lời", "Sửa hoặc thêm lời cho bài này (lưu thành file .lrc cùng tên cạnh file nhạc, không đụng file nhạc)")];
+        let labels: [(&str, &str); 4] = [("Lời bài hát", "Xem lời bài hát chạy theo nhạc"), ("Tiếp theo", "Xem các bài sắp phát"), ("Thông tin", "Xác thực Hi-Res / lossless thật hay giả"), ("Sửa lời", "Sửa hoặc thêm lời cho bài này (lưu thành file .lrc cùng tên cạnh file nhạc, không đụng file nhạc)")];
         let labels = &labels[..if phone { 3 } else { 4 }]; // điện thoại: bỏ tab Sửa lời
         // v0.6.2: cửa sổ hẹp thì 4 tab KHÔNG đè lên công cụ lời: thu khe giữa các tab (34 -> 12 px), còn chật thì bớt công cụ (mức 1: bỏ "− giây +"; mức 2: chỉ giữ Toàn màn hình).
         let sum_w: f32 = labels.iter().map(|(lb, _)| ui.painter().layout_no_wrap((*lb).to_string(), crate::ui::common::theme::plain(18.0), pal.dim).size().x).sum();
@@ -467,9 +388,7 @@ impl NowPage {
                     }
                 }
             } else if self.tab == 2 {
-                let fname = self.want.as_ref().and_then(|w| w.file_name()).map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
-                super::hires_view::show(ui, pal, self.want.as_deref()); // v1.3.0: xác thực Hi-Res
-                spec_view::show(ui, pal, rep.as_deref(), self.spg_tex.as_ref(), &mut self.chart, &fname, &mut rerun, self.a_busy.is_some());
+                ScrollArea::vertical().id_salt("hires").auto_shrink([false, false]).show(ui, |ui| super::hires_view::show(ui, pal, self.want.as_deref())); // v1.3.1: chỉ còn phân tích Mornye
             } else if !up.is_empty() {
               ScrollArea::vertical().id_salt("upnext").auto_shrink([false, false]).show(ui, |ui| { // v1.2.5: danh sách cuộn trong khung, không tràn xuống thanh phát
                 ui.add_space(14.0);
@@ -495,7 +414,6 @@ impl NowPage {
               });
             }
         });
-        if rerun { if let Some(w) = self.want.clone() { crate::library::speccache::forget(&w); self.reports.pop(&w); self.spg_tex = None; self.spg_asked = None; } }
         if kara { self.karaoke = true; }
         if let (Some(v), Some(w)) = (off_change, self.want.clone()) { if v == 0.0 { self.offs.remove(&w); } else { self.offs.insert(w, v.clamp(-30.0, 30.0)); } }
         if open_edit { if self.edit.is_some() { self.edit = None; } else { self.edit = Some(LyEdit::new(self.lyr.as_ref().map(|l| l.to_text()).unwrap_or_default(), t.path.clone(), &t.title, &t.artist, &t.album)); } } // bấm lại tab Sửa lời để tắt

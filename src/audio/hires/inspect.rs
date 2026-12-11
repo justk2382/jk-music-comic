@@ -243,9 +243,7 @@ impl ChannelDetail {
         }
         self.loudest = self.loudest.max(sample.abs());
         if let Some(capture) = &mut self.capture {
-            if let Some(&start) = capture.starts.get(capture.next)
-                && capture.position >= start
-            {
+            if let Some(&start) = capture.starts.get(capture.next).filter(|&&s| capture.position >= s) {
                 capture.samples.push(sample);
                 if capture.position + 1 == start + EXCERPT as u64 {
                     capture.next += 1;
@@ -722,12 +720,10 @@ fn lossy(
         let excerpts: Vec<&[f64]> = signal.iter().map(Vec::as_slice).collect();
         let band = (low, high);
         let peak = grid::scan(&LONG_TRANSFORM, &excerpts, sample_rate, band, noise, check)?;
-        if let Some(peak) = peak
-            && long.as_ref().is_none_or(|other| {
+        if let Some(peak) = peak.filter(|peak| long.as_ref().is_none_or(|other| {
                 strength((peak.score, peak.ratio), needed)
                     > strength((other.score, other.ratio), needed)
-            })
-        {
+            })) {
             long = Some(peak);
         }
     }

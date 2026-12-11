@@ -29,8 +29,6 @@ pub struct App {
     audio_open: bool, // bảng Trung tâm âm thanh
     player: Player,
     scan_rx: Option<Receiver<ScanMsg>>,
-    tech_rx: Option<Receiver<()>>, // luồng soi thông số cả thư viện (một lần, nhớ vào đĩa)
-    tech_pg: Option<Arc<crate::library::techscan::Progress>>, // tiến độ soi (hiện ở thanh tab)
     lib: LibPage,
     artist: Option<ArtistPage>, // trang con Nghệ sĩ (phủ lên trang đang mở)
     now: NowPage,
@@ -84,7 +82,7 @@ impl App {
         let (tx, rx) = engine::spawn(ctx.clone());
         let mut app = Self {
             player: Player::new(tx, rx, cfg.volume, cfg.shuffle, Repeat::from_u8(cfg.repeat)),
-            tab_fix: false, cm_in: false, last_src: crate::comic::src::cur(), meter: Default::default(), saved: cfg.clone(), cfg, settings_open: false, audio_open: false, scan_rx: None, tech_rx: None, tech_pg: None, lib: LibPage::new(), artist: None, now: NowPage::new(ctx), thumbs, explore: ExplorePage::new(ctx), follow: crate::ui::comic::follow::FollowPage::new(ctx), page_rect: egui::Rect::NOTHING, reader: crate::ui::comic::reader::Reader::new(ctx), csearch: crate::ui::comic::search::ComicSearch::new(ctx), quick: Quick::new(), esc: Default::default(), hist: vec![], hist_skip: false, reader_page: 0, devs: vec![], ctx: ctx.clone(), media: MediaController::start(hwnd, mtx, wake), media_rx, m_cur: None, m_play: false, #[cfg(target_os = "android")] upd: crate::platform::update::Upd::new(), tray, menus: crate::ui::common::top_menus::TopMenus::new(cur_slot), tint_last: None, mini: false, normal: None, hidden: false, win_req: None, geom: None, pre_mini: None, quit: false,
+            tab_fix: false, cm_in: false, last_src: crate::comic::src::cur(), meter: Default::default(), saved: cfg.clone(), cfg, settings_open: false, audio_open: false, scan_rx: None, lib: LibPage::new(), artist: None, now: NowPage::new(ctx), thumbs, explore: ExplorePage::new(ctx), follow: crate::ui::comic::follow::FollowPage::new(ctx), page_rect: egui::Rect::NOTHING, reader: crate::ui::comic::reader::Reader::new(ctx), csearch: crate::ui::comic::search::ComicSearch::new(ctx), quick: Quick::new(), esc: Default::default(), hist: vec![], hist_skip: false, reader_page: 0, devs: vec![], ctx: ctx.clone(), media: MediaController::start(hwnd, mtx, wake), media_rx, m_cur: None, m_play: false, #[cfg(target_os = "android")] upd: crate::platform::update::Upd::new(), tray, menus: crate::ui::common::top_menus::TopMenus::new(cur_slot), tint_last: None, mini: false, normal: None, hidden: false, win_req: None, geom: None, pre_mini: None, quit: false,
         };
         app.lib.cover_px = app.cfg.cover_px.clamp(110, 260);
         app.lib.show_year = app.cfg.show_year;
@@ -98,7 +96,7 @@ impl App {
         app.player.crossfade = app.cfg.crossfade as f32;
         let dir = crate::library::gdrive::lib_dir(&app.cfg.drive_folder, &app.cfg.drive_key, &app.cfg.music_dir);
         if !dir.is_empty() {
-            match cache::load(&dir).filter(|v| !v.is_empty() && !v.iter().any(|t| t.dur > 43200.0 || t.info.contains(" 0.0 kHz") || t.info.starts_with("0.0 kHz"))) { Some(v) => { if cfg!(target_os = "android") { std::thread::spawn(|| { crate::library::musiccat::refresh(); crate::library::artist_store::bump_photo_ver(); }); } if !cfg!(target_os = "android") { crate::library::offline::sync_tracks(&v); } app.player.set_tracks(v); app.restore_last(); app.start_tech(); if cfg!(target_os = "android") && app.lib_dir().starts_with("gd") { app.start_scan(); } } None => app.start_scan() } // v1.2.10: điện thoại mở app là quét lại Drive (bài bỏ vào thùng rác biến mất, không tải lại bài đã xóa)
+            match cache::load(&dir).filter(|v| !v.is_empty() && !v.iter().any(|t| t.dur > 43200.0 || t.info.contains(" 0.0 kHz") || t.info.starts_with("0.0 kHz"))) { Some(v) => { if cfg!(target_os = "android") { std::thread::spawn(|| { crate::library::musiccat::refresh(); crate::library::artist_store::bump_photo_ver(); }); } if !cfg!(target_os = "android") { crate::library::offline::sync_tracks(&v); } app.player.set_tracks(v); app.restore_last(); if cfg!(target_os = "android") && app.lib_dir().starts_with("gd") { app.start_scan(); } } None => app.start_scan() } // v1.2.10: điện thoại mở app là quét lại Drive (bài bỏ vào thùng rác biến mất, không tải lại bài đã xóa)
         }
         app
     }
@@ -168,14 +166,6 @@ impl App {
             None => if d > 0 { ok[0] } else { ok[ok.len() - 1] },
         };
         if let Some(c) = crate::core::slots::load(n) { self.menus.cur = n; self.load_slot(ctx, c); }
-    }
-
-    /// Soi thông số (Cutoff / DR / RG) các bài chưa nhớ, một lần, ở nền.
-    fn start_tech(&mut self) {
-        let v: Vec<PathBuf> = self.player.tracks.iter().filter(|t| !crate::library::gdrive::is_gd(&t.path)).map(|t| t.path.clone()).collect(); // bài Drive không soi phổ (phải tải cả file)
-        if let Some(o) = &self.tech_pg { o.stop.store(true, std::sync::atomic::Ordering::Relaxed); } // dừng luồng cũ
-        let (rx, pg) = crate::library::techscan::spawn(v, self.ctx.clone());
-        self.tech_rx = Some(rx); self.tech_pg = Some(pg);
     }
 
     /// Nguồn thư viện: `gd:<mã thư mục>` (Google Drive) hoặc thư mục nhạc trên máy.
@@ -273,8 +263,6 @@ impl App {
                 wash = Some(ac);
             }
         }
-        crate::audio::analyze::set_bg_factor(if self.player.playing { 10 } else { 2 }); // đang phát: soi nền chậm hơn nữa
-        if let Some(rx) = &self.tech_rx { if rx.try_iter().count() > 0 { self.now.reload_techs(); } }
         if crate::library::musiccat::take_force() { crate::library::musiccat::kick(self.player.tracks.clone()); } // bấm "Gửi danh mục ngay" ở Cài đặt
         if self.scan_rx.is_some() {
             let msgs: Vec<ScanMsg> = self.scan_rx.as_ref().map(|rx| rx.try_iter().collect()).unwrap_or_default();
@@ -284,14 +272,14 @@ impl App {
                     ScanMsg::Batch(v) => self.player.add_tracks(v),
                     ScanMsg::Done => done = true,
                     ScanMsg::Full(v, changed) => { // quét lại tăng dần: chỉ khi có thay đổi mới thay danh sách + soi thông số bài mới
-                        if changed { self.player.replace_tracks(v); self.restore_last(); self.start_tech(); cache::save_async(self.lib_dir(), self.player.tracks.clone()); }
+                        if changed { self.player.replace_tracks(v); self.restore_last();  cache::save_async(self.lib_dir(), self.player.tracks.clone()); }
                         self.scan_rx = None;
                         crate::library::musiccat::kick(self.player.tracks.clone()); // v1.1.15: PC gửi danh mục lên Worker cho điện thoại
                     }
                 }
             }
             if done {
-                self.player.finish_scan(); self.scan_rx = None; self.restore_last(); self.start_tech();
+                self.player.finish_scan(); self.scan_rx = None; self.restore_last(); 
                 crate::library::musiccat::kick(self.player.tracks.clone());
                 cache::save_async(self.lib_dir(), self.player.tracks.clone());
             }
@@ -385,7 +373,7 @@ impl App {
             .frame(Frame::new().fill(theme::tab_fill(&pal)).inner_margin(Margin { left: 8, right: 8, top: and_t as i8, bottom: 0 }))
             .show(ctx, |ui| {
                 theme::set_zone(100, self.cfg.now_ui.layout.get("f.fstab"));
-                let a = tabbar::show(ui, ctx, &pal, &mut self.cfg.page, &mut self.quit, &mut self.now.fr, &self.cfg.now_ui, self.tech_pg.as_ref().and_then(|p| p.get()), self.cfg.win_lock);
+                let a = tabbar::show(ui, ctx, &pal, &mut self.cfg.page, &mut self.quit, &mut self.now.fr, &self.cfg.now_ui, self.cfg.win_lock);
                 theme::set_fs(100);
                 if a.quick { self.toggle_search(); }
                 if a.toggle_max { self.win_req = Some(WinReq::ToggleMax); }

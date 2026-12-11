@@ -994,3 +994,6 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 - (v1.2.20) Điện thoại, trang Đang phát: nút bánh răng góc phải dưới "Trung tâm âm thanh: ReplayGain, Crossfade, Crossfeed, Gapless". Bảng gọn: "Đóng"; ReplayGain "Cân bằng âm lượng giữa các bài theo tag ReplayGain; áp dụng từ bài kế tiếp"; Crossfade "Bài cũ nhỏ dần, bài mới to dần khi chuyển bài tự động"; Crossfeed "Trộn nhẹ hai kênh cho đỡ mỏi tai khi nghe tai nghe (nhạc stereo)"; Gapless "Nối liền hai bài kế tiếp, không khoảng lặng; Crossfade bật thì Crossfade được ưu tiên".
 
 - (v1.3.0) Tab Thông tin, thẻ Xác thực Hi-Res: nút "Kiểm tra" / "Kiểm tra lại": "Đọc toàn bộ file (FLAC / WAV) để xem có phải Hi-Res / lossless thật: mã MD5, bit thật, điểm cắt tần, dấu vết MP3 / AAC". Dòng kết luận: tooltip là lý do chi tiết của bộ kiểm tra.
+
+## Đính chính v1.3.1
+Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techscan.rs, nút / tooltip của phổ, ô Cutoff / DR / RG, tiến độ Quét thông số) ĐÃ GỠ; các mục mô tả chúng ở trên không còn hiệu lực. Tab Thông tin chỉ còn thẻ Xác thực Hi-Res (ui/now/hires_view.rs + audio/hires).

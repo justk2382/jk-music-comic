@@ -14,8 +14,5 @@ pub mod loiviet;
 pub mod hirescache;
 pub mod playlists;
 pub mod scan;
-pub mod speccache;
-pub mod techcache;
 pub mod tagwrite;
-pub mod techscan;
 pub mod thumbs;

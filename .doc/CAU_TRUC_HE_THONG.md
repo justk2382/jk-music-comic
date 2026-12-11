@@ -198,3 +198,6 @@ Quy ước (QUY_TAC B5): mỗi file một chức năng, header "Thuộc / Làm /
 - (v1.2.20) Thêm src/library/loiviet.rs (nguồn lời Lời Việt, luồng nền cùng lrclib.rs). main.rs: `windows_subsystem = "windows"` (PC không còn cửa sổ cmd) + bộ lọc panic rodio.
 
 - (v1.3.0) Thêm src/audio/hires.rs + thư mục src/audio/hires/ (evidence, fft, inspect, replacement, evidence/streaming, inspect/grid, inspect/layer3; chép Mornye), src/ui/now/hires_view.rs, src/library/hirescache.rs; core/paths.rs `hirescache_file`. Thư viện claxon + md-5.
+
+## Đính chính v1.3.1
+Tab Xem phổ cũ (analyze.rs, spec_view.rs, speccache.rs, techcache.rs, techscan.rs, nút / tooltip của phổ, ô Cutoff / DR / RG, tiến độ Quét thông số) ĐÃ GỠ; các mục mô tả chúng ở trên không còn hiệu lực. Tab Thông tin chỉ còn thẻ Xác thực Hi-Res (ui/now/hires_view.rs + audio/hires).

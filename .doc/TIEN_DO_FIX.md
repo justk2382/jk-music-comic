@@ -2092,3 +2092,10 @@
 - Tính khi nào / lưu ở đâu / khi nào tính lại / CPU: chỉ khi bấm Kiểm tra; đọc cả file ở luồng nền mức thấp; lưu data/hirescache.json (khóa đường dẫn + cỡ + ngày sửa); file đổi thì tính lại; CPU cao trong vài giây lúc kiểm, đứng yên 0.
 - Thư viện mới: claxon, md-5 (Cargo.toml). Mã dùng `is_multiple_of` (cần Rust >= 1.87): Chưa xác minh bản Rust máy người dùng.
 - Kiểm thử: CHƯA biên dịch, CHƯA thử. Còn lại: nút kiểm hàng loạt ở Thư viện; ReplayGain EBU R128; AAudio Exclusive.
+
+## v1.3.1 (2026-12-11, lượt 274)
+- Sửa lỗi biên dịch PC + APK: 2 chỗ "let chains" trong audio/hires/inspect.rs.
+- Gỡ phân tích âm thanh / đánh giá cũ, chỉ giữ bộ Mornye (audio/hires). Xóa: audio/analyze.rs, ui/now/spec_view.rs, library/speccache.rs, techcache.rs, techscan.rs; bỏ ô Cutoff / DR / RG ở Đang phát và dòng "Quét thông số". Phát nhạc theo ReplayGain (dsp.rs) giữ nguyên.
+- Phổ đồ của Mornye CHƯA chuyển sang (tạm không có phổ đồ).
+- Tính khi nào / lưu ở đâu: bấm Kiểm tra; hirescache.json; tính lại khi file đổi. Ảnh hưởng CPU / RAM: bớt quét nền (chưa đo).
+- Kiểm thử: CHƯA biên dịch.
