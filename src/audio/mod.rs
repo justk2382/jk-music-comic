@@ -3,6 +3,7 @@ pub mod analyze;
 pub mod android_out;
 pub mod dsp;
 pub mod engine;
+pub mod hires; // v1.3.0: xác thực Hi-Res (chép Mornye)
 pub mod symsrc;
 #[cfg(windows)]
 pub mod wasapi_x;

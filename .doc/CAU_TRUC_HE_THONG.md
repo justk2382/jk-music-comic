@@ -196,3 +196,5 @@ Quy ước (QUY_TAC B5): mỗi file một chức năng, header "Thuộc / Làm /
 - `src/audio/android_out.rs` (v1.2.17): chỉ Android, luồng ra cpal riêng cho `audio/engine.rs` (bộ đệm nhỏ, dừng / chạy cả luồng).
 
 - (v1.2.20) Thêm src/library/loiviet.rs (nguồn lời Lời Việt, luồng nền cùng lrclib.rs). main.rs: `windows_subsystem = "windows"` (PC không còn cửa sổ cmd) + bộ lọc panic rodio.
+
+- (v1.3.0) Thêm src/audio/hires.rs + thư mục src/audio/hires/ (evidence, fft, inspect, replacement, evidence/streaming, inspect/grid, inspect/layer3; chép Mornye), src/ui/now/hires_view.rs, src/library/hirescache.rs; core/paths.rs `hirescache_file`. Thư viện claxon + md-5.

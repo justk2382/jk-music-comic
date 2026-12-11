@@ -2085,3 +2085,10 @@
 - Bìa hàng loạt: thêm iTunes US (trước chỉ iTunes VN + Deezer; Thể loại vốn đã dùng iTunes + Deezer) (library/bulk.rs). Tìm lời: thêm nguồn Lời Việt loiviet.com (library/loiviet.rs mới, chỉ lời thường, cách đọc trang Chưa xác minh).
 - Khung website (xác minh Cloudflare): trang tải xong mà không còn là trang xác minh thì tự đóng ở mọi trang; đóng khung thì Khám phá / Theo dõi xóa dòng lỗi cũ và tải lại (platform/webfetch.rs `closed_gen`, ui/comic/explore.rs, follow.rs). Khung mở để Đăng nhập thì không tự đóng.
 - Ảnh hưởng CPU / RAM: không đáng kể (một lần chạy JS kiểm tra khi trang tải xong). Kiểm thử: CHƯA biên dịch (không có cargo), CHƯA thử máy.
+
+## 2026-12-11 · v1.3.0 (lượt 273)
+- Xác thực Hi-Res (chép Mornye 5.5.1): src/audio/hires.rs + src/audio/hires/ (đọc FLAC bằng claxon, WAV; kiểm MD5, bit thật, cắt tần, khung MP3 / AAC / Vorbis; 7 mức kết luận). Sửa: đường dẫn module, một chỗ `if let ... && let` sang if lồng (edition 2021), bỏ mod tests / reference.
+- Giao diện: ui/now/hires_view.rs thẻ "Xác thực Hi-Res" đầu tab Thông tin (trang Đang phát), nút Kiểm tra / Kiểm tra lại; bài Drive chưa có trên máy thì báo không kiểm được.
+- Tính khi nào / lưu ở đâu / khi nào tính lại / CPU: chỉ khi bấm Kiểm tra; đọc cả file ở luồng nền mức thấp; lưu data/hirescache.json (khóa đường dẫn + cỡ + ngày sửa); file đổi thì tính lại; CPU cao trong vài giây lúc kiểm, đứng yên 0.
+- Thư viện mới: claxon, md-5 (Cargo.toml). Mã dùng `is_multiple_of` (cần Rust >= 1.87): Chưa xác minh bản Rust máy người dùng.
+- Kiểm thử: CHƯA biên dịch, CHƯA thử. Còn lại: nút kiểm hàng loạt ở Thư viện; ReplayGain EBU R128; AAudio Exclusive.

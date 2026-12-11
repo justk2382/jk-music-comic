@@ -493,3 +493,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 | Android: mở lại app không bị màn trắng (v1.2.18) | src/platform/runner.rs (`run_android`) | |
 
 - (v1.2.20) Tìm lời thêm Lời Việt: src/library/loiviet.rs (`search`), gọi từ lrclib.rs `search`. Bảng âm thanh điện thoại: ui/audio/audio_center.rs `phone`, mở bằng nút ở ui/now/phone_now.rs (`take_audio_req`). Khung website tự đóng: platform/webfetch.rs (`CHK`, `closed_gen`). Ẩn cmd PC: main.rs.
+
+- (v1.3.0) Xác thực Hi-Res: thuật toán src/audio/hires.rs (`inspect_file`, chép Mornye) + src/audio/hires/; thẻ giao diện src/ui/now/hires_view.rs (`show`, gọi trong now_page.rs tab 2 trước spec_view); cache src/library/hirescache.rs (`get`, `put`, data/hirescache.json).

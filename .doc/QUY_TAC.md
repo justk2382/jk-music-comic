@@ -380,3 +380,7 @@ Người dùng không nhất thiết phải biết lập trình. AI chịu trác
 - Nguyên nhân tắt màn hình / ẩn app thì Drive ngừng tải: app chỉ có khóa thức CPU + Wi-Fi, KHÔNG có dịch vụ nền nên Android cắt mạng / cho ngủ. Nay có `java/com/justk/rs/KeepAlive.java` (foreground service, kiểu mediaPlayback + dataSync, thông báo cố định "JUST.K đang chạy nền", kênh justk_bg, id 7100), bật / tắt cùng khóa thức (`wake::set`: đang phát hoặc đang lưu nhạc).
 - cargo-apk không khai báo được <service>: android.yml vá AndroidManifest.xml do cargo-apk sinh ra (thêm quyền FOREGROUND_SERVICE*, thẻ service), dịch lại bằng aapt rồi thay vào APK trước khi ký. Không thấy manifest thì build dừng báo lỗi.
 - Máy Xiaomi / Oppo vẫn có thể diệt app: người dùng chỉnh Pin = Không hạn chế.
+
+## B45. Xác thực Hi-Res từ Mornye (2026-12-11, v1.3.0, người dùng duyệt "làm đi")
+- Được chép mã Mornye (GPL-3.0) như MotlySCL (B2), ghi nguồn THIRD_PARTY_NOTICES.md + đầu file. Thư viện claxon 0.4.3, md-5 0.11 ĐÃ DUYỆT, chỉ dùng cho src/audio/hires. Tính năng tải nhạc của Mornye: CHƯA làm (người dùng: "tính sau"; B1 vẫn ghi BỎ tải nhạc).
+- Thứ tự đã chốt: (1) Xác thực Hi-Res [v1.3.0: thẻ ở tab Thông tin], (1b) kiểm tra hàng loạt trong Thư viện, (2) Quét ReplayGain EBU R128, (3) Android AAudio Exclusive. Mỗi lượt một bước.

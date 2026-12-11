@@ -29,3 +29,7 @@ Chưa chép file nào (v0.0.7); đã tra player_bar.rs và artwork/mod.rs (v0.0.
 - lofty 0.22 (MIT OR Apache-2.0): ghi tag (thể loại, tên bài, bìa) cho Công cụ hàng loạt, src/library/tagwrite.rs. Chưa được người dùng duyệt rõ (QUY_TAC B8, v0.8.16).
 
 - android-activity 0.6 (MIT/Apache-2.0): chỉ bản Android (v0.8.37).
+
+## Mornye 5.5.1 (GPL-3.0; phần rust_backend ghi LGPL-3.0-only)
+- Chép mã xác thực Hi-Res: rust_backend/crates/core/src/media/hires.rs và hires/{evidence,fft,inspect,replacement}.rs, evidence/streaming.rs, inspect/{grid,layer3}.rs -> src/audio/hires.rs, src/audio/hires/ (v1.3.0). Bản quyền thuộc các tác giả Mornye (https://github.com/mornyeapp/Mornye). Chỉ đổi đường dẫn module và cú pháp edition 2021.
+- Thư viện kèm theo: claxon 0.4.3 (Apache-2.0), md-5 0.11 (MIT/Apache-2.0).

@@ -11,6 +11,7 @@ pub mod musiccat;
 pub mod offline;
 pub mod lrclib;
 pub mod loiviet;
+pub mod hirescache;
 pub mod playlists;
 pub mod scan;
 pub mod speccache;

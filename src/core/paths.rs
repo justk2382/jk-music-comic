@@ -12,5 +12,6 @@ pub fn config_file() -> PathBuf { data_dir().join("justk_rs.json") }
 pub fn favorites_file() -> PathBuf { data_dir().join("favorites.json") }
 pub fn playlists_file() -> PathBuf { data_dir().join("playlists.json") }
 pub fn techcache_file() -> PathBuf { data_dir().join("techcache.json") }
+pub fn hirescache_file() -> PathBuf { data_dir().join("hirescache.json") } // v1.3.0: kết quả xác thực Hi-Res
 pub fn library_cache_file() -> PathBuf { data_dir().join("library_cache.json") }
 pub fn comic_dir() -> PathBuf { data_dir().join("comic_cache") }

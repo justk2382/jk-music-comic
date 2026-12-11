@@ -468,6 +468,7 @@ impl NowPage {
                 }
             } else if self.tab == 2 {
                 let fname = self.want.as_ref().and_then(|w| w.file_name()).map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
+                super::hires_view::show(ui, pal, self.want.as_deref()); // v1.3.0: xác thực Hi-Res
                 spec_view::show(ui, pal, rep.as_deref(), self.spg_tex.as_ref(), &mut self.chart, &fname, &mut rerun, self.a_busy.is_some());
             } else if !up.is_empty() {
               ScrollArea::vertical().id_salt("upnext").auto_shrink([false, false]).show(ui, |ui| { // v1.2.5: danh sách cuộn trong khung, không tràn xuống thanh phát
