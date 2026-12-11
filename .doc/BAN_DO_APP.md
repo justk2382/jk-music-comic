@@ -491,3 +491,5 @@ Dòng "Phát nhạc, hàng đợi": hàng đợi có hiển thị (Tiếp theo) 
 - (v1.2.11) Android: Đang phát không có 3 nút (now_page.rs `if !phone`); chặn tràn khung trang (app.rs CentralPanel); lưới Nghệ sĩ không thanh công cụ (artists_grid.rs).
 | Android: luồng ra bộ đệm nhỏ, Dừng tắt tiếng ngay (v1.2.17) | src/audio/android_out.rs, src/audio/engine.rs (`Out::A`, `hold`) | |
 | Android: mở lại app không bị màn trắng (v1.2.18) | src/platform/runner.rs (`run_android`) | |
+
+- (v1.2.20) Tìm lời thêm Lời Việt: src/library/loiviet.rs (`search`), gọi từ lrclib.rs `search`. Bảng âm thanh điện thoại: ui/audio/audio_center.rs `phone`, mở bằng nút ở ui/now/phone_now.rs (`take_audio_req`). Khung website tự đóng: platform/webfetch.rs (`CHK`, `closed_gen`). Ẩn cmd PC: main.rs.

@@ -1,4 +1,4 @@
-//! Thuộc: Lời. Làm: tìm lời trên LRCLIB (2 truy vấn song song, chạy luồng nền) + lời có sẵn trong tag của file. Không làm: vẽ UI (ui/now/lyric_find.rs), lưu lời (lyrics.rs).
+//! Thuộc: Lời. Làm: tìm lời trên LRCLIB + NetEase + Lời Việt (loiviet.rs, v1.2.20) (2 truy vấn song song, chạy luồng nền) + lời có sẵn trong tag của file. Không làm: vẽ UI (ui/now/lyric_find.rs), lưu lời (lyrics.rs).
 //! Chép cách làm từ app cũ: modules/lyrics/lyrics_core.py (lrclib_search) và ly_web.py (ly_search).
 use super::lyrics;
 use crossbeam_channel::Sender;
@@ -117,11 +117,13 @@ pub fn search(ctx: egui::Context, tx: Sender<Res>, tok: u32, path: PathBuf, titl
                     if !ct.is_empty() { qs.push(vec![("q", ct.clone())]); } // chỉ tên bài (khi tag nghệ sĩ sai / lệch)
                     let hs: Vec<_> = qs.into_iter().map(|q| { let c2 = c.clone(); std::thread::spawn(move || get(&c2, &q)) }).collect();
                     let hn = { let (c2, t2, a2) = (c.clone(), title.clone(), artist.clone()); std::thread::spawn(move || netease(&c2, &t2, &a2)) };
+                    let hv = { let (c2, t2, a2) = (c.clone(), ct.clone(), fa.clone()); std::thread::spawn(move || super::loiviet::search(&c2, &t2, &a2)) }; // v1.2.20: thêm Lời Việt (loiviet.com)
                     let (mut seen, mut errs, mut got) = (HashSet::new(), vec![], vec![]);
                     let n = hs.len();
                     for h in hs { match h.join().unwrap_or_else(|_| Err("lỗi luồng".into())) { Ok(v) => add_rows(&v, &mut seen, &mut got), Err(e) => errs.push(e) } }
                     let mut ne = false;
                     match hn.join().unwrap_or_else(|_| Err("lỗi luồng".into())) { Ok(r) => got.extend(r), Err(_) => ne = true }
+                    if let Ok(Ok(r)) = hv.join() { got.extend(r); }
                     if got.is_empty() && errs.len() == n && ne { err = format!("Không kết nối được nguồn lời nào (kiểm tra mạng): {}", errs[0]); }
                     let n0 = got.len();
                     got.retain(|r| relevant(r, &title, &artist));

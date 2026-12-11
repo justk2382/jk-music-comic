@@ -402,6 +402,7 @@ impl App {
         theme::set_page(100, 0);
 
         if audio_req { self.audio_open = !self.audio_open; self.devs.clear(); }
+        if crate::ui::now::phone_now::take_audio_req() { self.audio_open = true; self.devs.clear(); } // v1.2.20: nút âm thanh trang Đang phát điện thoại
         if let Some(m) = &mixer { quick_menu::attach(m, &pal, &mut self.cfg, &mut self.player, &mut self.devs); }
         if mini_req && !self.cfg.win_lock { self.set_mini(ctx, true); }
         if self.quit && self.close_to_tray() { self.quit = false; self.win_req = Some(WinReq::Hide); }

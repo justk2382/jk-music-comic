@@ -72,6 +72,7 @@ fn node(ui: &mut Ui, pal: &Palette, w: f32, label: &str, lines: &[String]) {
 pub fn show(ctx: &egui::Context, pal: &Palette, cfg: &mut Config, p: &mut Player, devs: &mut Vec<String>, open: &mut bool) {
     if crate::input::esc::hit(ctx, crate::input::esc::Ov::Audio) { *open = false; return; }
     let sr = ctx.content_rect();
+    if cfg!(target_os = "android") { phone(ctx, pal, cfg, p, open, sr); return; } // v1.2.20: điện thoại dùng bảng gọn
     // Nền tối: chặn bấm xuống trang dưới; bấm nền KHÔNG đóng (đúng quy tắc B4).
     egui::Area::new(egui::Id::new("ac_back")).order(egui::Order::Middle).fixed_pos(sr.min).show(ctx, |ui| {
         let (r, _) = ui.allocate_exact_size(sr.size(), Sense::click_and_drag());
@@ -242,6 +243,55 @@ pub fn show(ctx: &egui::Context, pal: &Palette, cfg: &mut Config, p: &mut Player
                     if tip(ui.add(b), "Đóng Trung tâm âm thanh (Esc)").clicked() { *open = false; }
                 });
             });
+        });
+    });
+}
+
+/// v1.2.20: bảng gọn cho điện thoại (mở từ nút âm thanh ở trang Đang phát): ReplayGain, Crossfade, Crossfeed, Gapless. Đóng bằng X hoặc nút Back.
+fn phone(ctx: &egui::Context, pal: &Palette, cfg: &mut Config, p: &mut Player, open: &mut bool, sr: Rect) {
+    egui::Area::new(egui::Id::new("acp_back")).order(egui::Order::Middle).fixed_pos(sr.min).show(ctx, |ui| {
+        let (r, _) = ui.allocate_exact_size(sr.size(), Sense::click_and_drag());
+        ui.painter().rect_filled(r, 0.0, Color32::from_black_alpha(110));
+    });
+    let w = (sr.width() - 24.0).min(460.0);
+    egui::Area::new(egui::Id::new("acp_panel")).order(egui::Order::Foreground).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+        Frame::new().fill(pal.panel).stroke(Stroke::new(1.0_f32, pal.line)).corner_radius(18.0).inner_margin(Margin::same(16)).show(ui, |ui| {
+            ui.set_width(w - 32.0);
+            ui.spacing_mut().item_spacing.y = 10.0;
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Âm thanh").font(bold(20.0)));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let (r, resp) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::click());
+                    paint(ui.painter(), Icon::Close, Rect::from_center_size(r.center(), vec2(14.0, 14.0)), pal.text);
+                    if tip(resp, "Đóng").clicked() { *open = false; }
+                });
+            });
+            let big = |t: &str| RichText::new(t).font(semi(15.0));
+            let note = |ui: &mut Ui, t: &str| { ui.label(RichText::new(t).size(12.0).color(pal.dim)); };
+            let mut rg = cfg.replaygain;
+            if tip(ui.checkbox(&mut rg, big("ReplayGain")), "Cân bằng âm lượng giữa các bài theo tag ReplayGain; áp dụng từ bài kế tiếp").changed() { actions::set_replaygain(cfg, p, rg); }
+            if cfg.replaygain {
+                let mut ch = false;
+                ui.horizontal(|ui| { for (i, n) in ["Track", "Album", "Auto"].iter().enumerate() { if tip(ui.selectable_label(cfg.rg_mode as usize == i, *n), "Track: cân từng bài · Album: giữ chênh lệch trong album · Auto: tự chọn").clicked() { cfg.rg_mode = i as u8; ch = true; } } });
+                if ch { actions::apply_rg(cfg, p); }
+            }
+            note(ui, "Bài quá to được giảm cho đều tiếng.");
+            ui.separator();
+            let mut cf = cfg.crossfade > 0;
+            if tip(ui.checkbox(&mut cf, big("Crossfade")), "Bài cũ nhỏ dần, bài mới to dần khi chuyển bài tự động").changed() { actions::set_crossfade(cfg, p, cf); }
+            if cfg.crossfade > 0 {
+                let mut s = cfg.crossfade as i32;
+                ui.spacing_mut().slider_width = (w - 140.0).max(120.0);
+                if tip(ui.add(egui::Slider::new(&mut s, 1..=12).suffix(" giây")), "Số giây hai bài chồng lên nhau").changed() { actions::set_crossfade_len(cfg, p, s as u8); }
+            }
+            ui.separator();
+            let mut fd = cfg.crossfeed;
+            if tip(ui.checkbox(&mut fd, big("Crossfeed")), "Trộn nhẹ hai kênh cho đỡ mỏi tai khi nghe tai nghe (nhạc stereo)").changed() { actions::set_crossfeed(cfg, p, fd); }
+            note(ui, "Nghe tai nghe êm hơn, giống nghe loa.");
+            ui.separator();
+            let mut g = cfg.gapless;
+            if tip(ui.checkbox(&mut g, big("Gapless")), "Nối liền hai bài kế tiếp, không khoảng lặng; Crossfade bật thì Crossfade được ưu tiên").changed() { actions::set_gapless(cfg, p, g); }
+            note(ui, "Nối liền bài, không khoảng lặng (Crossfade bật thì dùng Crossfade).");
         });
     });
 }

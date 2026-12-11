@@ -59,7 +59,7 @@ impl Find {
                     let r = ui.add(egui::TextEdit::singleline(s).hint_text(h).desired_width(w));
                     if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { go = true; }
                 }
-                if tip(ui.button("Tìm"), "Tìm lời theo Tên bài / Nghệ sĩ / Album (trên LRCLIB, NetEase và trong tag của file)").clicked() { go = true; }
+                if tip(ui.button("Tìm"), "Tìm lời theo Tên bài / Nghệ sĩ / Album (trên LRCLIB, NetEase, Lời Việt và trong tag của file)").clicked() { go = true; }
                 if tip(ui.button("Ẩn"), "Ẩn bảng tìm lời").clicked() { hide = true; }
             });
             ui.add_space(4.0);

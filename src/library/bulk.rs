@@ -66,8 +66,8 @@ pub(crate) fn s(v: &Value, k: &str) -> String { crate::core::nfc::nfc_vi(v.get(k
 
 struct Hit { artist: String, title: String, album: String, full: String }
 
-fn itunes_cov(c: &reqwest::blocking::Client, q: &str, ent: &str, lim: u32) -> Vec<Hit> {
-    let d = get_json(c, "https://itunes.apple.com/search", &[("term", q.into()), ("entity", ent.into()), ("limit", lim.to_string()), ("country", "VN".into())]);
+fn itunes_cov(c: &reqwest::blocking::Client, q: &str, ent: &str, lim: u32, country: &str) -> Vec<Hit> {
+    let d = get_json(c, "https://itunes.apple.com/search", &[("term", q.into()), ("entity", ent.into()), ("limit", lim.to_string()), ("country", country.into())]);
     d.and_then(|d| d.get("results").and_then(|r| r.as_array()).cloned()).unwrap_or_default().iter().filter_map(|it| {
         let a = it.get("artworkUrl100")?.as_str()?;
         Some(Hit { artist: s(it, "artistName"), title: if it.get("trackName").is_some() { s(it, "trackName") } else { s(it, "collectionName") }, album: s(it, "collectionName"), full: a.replace("100x100bb", "100000x100000-999") })
@@ -80,9 +80,9 @@ fn deezer_cov(c: &reqwest::blocking::Client, q: &str) -> Vec<Hit> {
         Some(Hit { artist: it.get("artist").map(|a| s(a, "name")).unwrap_or_default(), title: s(it, "title"), album: s(it, "title"), full: f.replace("/1000x1000-", "/1900x1900-") })
     }).collect()
 }
-/// iTunes (album + bài) và Deezer, xen kẽ, bỏ trùng, tối đa 18.
+/// iTunes VN + US (album + bài) và Deezer, xen kẽ, bỏ trùng, tối đa 18 (v1.2.20: thêm iTunes US để có nhiều kết quả hơn).
 fn cover_search(c: &reqwest::blocking::Client, q: &str) -> Vec<Hit> {
-    let mut lists = vec![itunes_cov(c, q, "album", 12), deezer_cov(c, q), itunes_cov(c, q, "song", 6)];
+    let mut lists = vec![itunes_cov(c, q, "album", 12, "VN"), deezer_cov(c, q), itunes_cov(c, q, "album", 8, "US"), itunes_cov(c, q, "song", 6, "VN")];
     let (mut out, mut seen) = (Vec::new(), std::collections::HashSet::new());
     for i in 0..lists.iter().map(|l| l.len()).max().unwrap_or(0) {
         for l in lists.iter_mut() {

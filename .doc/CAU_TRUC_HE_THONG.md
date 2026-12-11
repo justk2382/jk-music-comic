@@ -194,3 +194,5 @@ Quy ước (QUY_TAC B5): mỗi file một chức năng, header "Thuộc / Làm /
 - (v1.2.10) Thư mục `java/` (Android): lớp Java nhỏ, dịch và gắn vào APK ở android.yml (cargo-apk không dịch Java). Ngoại lệ có duyệt cho nút màn hình khóa.
 
 - `src/audio/android_out.rs` (v1.2.17): chỉ Android, luồng ra cpal riêng cho `audio/engine.rs` (bộ đệm nhỏ, dừng / chạy cả luồng).
+
+- (v1.2.20) Thêm src/library/loiviet.rs (nguồn lời Lời Việt, luồng nền cùng lrclib.rs). main.rs: `windows_subsystem = "windows"` (PC không còn cửa sổ cmd) + bộ lọc panic rodio.

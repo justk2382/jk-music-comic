@@ -20,6 +20,7 @@ pub struct ExplorePage {
     more: bool, busy: bool, started: bool, to_top: bool,
     epoch: u32, // đổi mỗi lần đổi nguồn truyện: kết quả của nguồn cũ bị bỏ
     msg: String, // lỗi gần nhất (rỗng = không lỗi)
+    wv_gen: u64, // v1.2.20: số lần khung website đã đóng (webfetch::closed_gen)
     empt: u8, // số trang liên tiếp không thêm được truyện mới
     saved_n: usize, warm_to: usize, prev_off: f32, delta: f32, hov: Option<(String, std::time::Instant)>, first_vis: usize, // v0.6.1: số truyện đã lưu đĩa; số truyện đã nạp sẵn bìa (chỉ tải về đĩa, không dựng ảnh)
     tx: Sender<Res>, rx: Receiver<Res>,
@@ -43,7 +44,7 @@ pub const PHONE_GAP: f32 = 5.0;
 impl ExplorePage {
     pub fn new(ctx: &Context) -> Self {
         let (tx, rx) = unbounded();
-        Self { items: vec![], next: 0, more: false, busy: false, started: false, to_top: false, epoch: 0, msg: String::new(), empt: 0, saved_n: 0, warm_to: 0, prev_off: 0.0, delta: 0.0, hov: None, first_vis: 0, tx, rx, covers: Covers::new(ctx, defaults::COMIC_COVER_CAP), det: DetailWin::new(ctx), cu: Default::default(), paste: String::new(), paste_msg: String::new(), box_open: false, clip_at: None, clip_key: 0, lab: String::new(), lab_at: None, short: HashMap::new(), short_w: 0, ctx: ctx.clone() }
+        Self { items: vec![], next: 0, more: false, busy: false, started: false, to_top: false, epoch: 0, msg: String::new(), wv_gen: 0, empt: 0, saved_n: 0, warm_to: 0, prev_off: 0.0, delta: 0.0, hov: None, first_vis: 0, tx, rx, covers: Covers::new(ctx, defaults::COMIC_COVER_CAP), det: DetailWin::new(ctx), cu: Default::default(), paste: String::new(), paste_msg: String::new(), box_open: false, clip_at: None, clip_key: 0, lab: String::new(), lab_at: None, short: HashMap::new(), short_w: 0, ctx: ctx.clone() }
     }
 
     /// Xả texture bìa khi cửa sổ ẩn / thu nhỏ (cache đĩa giữ nguyên).
@@ -128,6 +129,8 @@ impl ExplorePage {
     }
 
     pub fn ui(&mut self, ui: &mut Ui, pal: &Palette) {
+        let g = crate::platform::webfetch::closed_gen(); // v1.2.20: khung website vừa đóng (đã xác minh) => bỏ dòng lỗi cũ, tải lại
+        if g != self.wv_gen { self.wv_gen = g; if !self.msg.is_empty() { self.msg.clear(); self.request(if self.items.is_empty() { 0 } else { self.next }, false); } }
         if !self.started { self.start(); }
         if !self.busy && ui.input(|i| i.key_pressed(crate::input::keymap::REFRESH_KEY)) { self.request(0, true); } // F5
         self.covers.poll(ui.ctx());

@@ -990,3 +990,5 @@ Icon vẽ nét thêm: Tim (viền khi chưa Thích, tô hồng khi đã Thích).
 - Bìa hé hai bên: "Phát bài trước" / "Phát bài kế". Thanh tua: "Kéo hoặc chạm để tua".
 - Lặp lại / Trước / Phát-Tạm dừng / Kế / Ngẫu nhiên: như Thanh phát (chữ "chạm").
 - Nút Lời bài hát: "Hiện lời bài hát thay cho ảnh bìa" / "Ẩn lời, hiện lại ảnh bìa".
+
+- (v1.2.20) Điện thoại, trang Đang phát: nút bánh răng góc phải dưới "Trung tâm âm thanh: ReplayGain, Crossfade, Crossfeed, Gapless". Bảng gọn: "Đóng"; ReplayGain "Cân bằng âm lượng giữa các bài theo tag ReplayGain; áp dụng từ bài kế tiếp"; Crossfade "Bài cũ nhỏ dần, bài mới to dần khi chuyển bài tự động"; Crossfeed "Trộn nhẹ hai kênh cho đỡ mỏi tai khi nghe tai nghe (nhạc stereo)"; Gapless "Nối liền hai bài kế tiếp, không khoảng lặng; Crossfade bật thì Crossfade được ưu tiên".

@@ -5,6 +5,9 @@ use crate::player::{Player, Repeat};
 use crate::ui::common::{icon::{paint, Icon}, text::ellipsize, theme::{bold, plain, semi, Palette}, tooltip::tip};
 use egui::{pos2, vec2, Align2, Color32, Rect, Response, RichText, ScrollArea, Sense, Stroke, TextureHandle, Ui, UiBuilder};
 
+static AUDIO_REQ: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// v1.2.20: nút Trung tâm âm thanh của trang Đang phát điện thoại vừa được chạm (app.rs mở bảng).
+pub fn take_audio_req() -> bool { AUDIO_REQ.swap(false, std::sync::atomic::Ordering::Relaxed) }
 static COVER: std::sync::Mutex<[f32; 4]> = std::sync::Mutex::new([0.0; 4]);
 /// v1.2.14: điểm chạm nằm trên ảnh bìa trang Đang phát (app.rs bỏ qua vuốt đổi trang để vuốt bìa = đổi bài).
 pub fn in_cover(p: egui::Pos2) -> bool { COVER.lock().map_or(false, |r| r[2] > r[0] && p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3]) }
@@ -108,11 +111,15 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, ful
     pt.text(pos2(full.center().x, name_y + 32.0), Align2::CENTER_TOP, at, plain(15.0), pal.dim);
     // Thanh tua
     let (x0, x1) = (full.left() + 26.0, full.right() - 26.0);
-    let br = Rect::from_min_max(pos2(x0, bar_y - 12.0), pos2(x1, bar_y + 12.0));
+    let br = Rect::from_min_max(pos2(x0 - 14.0, bar_y - 22.0), pos2(x1 + 14.0, bar_y + 22.0)); // v1.2.20: vùng chạm cao hơn để dễ nắm núm
     let bresp = ui.interact(br, ui.id().with("ph_seek"), Sense::click_and_drag());
-    let frac = if dur > 0.0 { (p.pos / dur).clamp(0.0, 1.0) } else { 0.0 };
-    let frac = match bresp.interact_pointer_pos() { Some(q) if dur > 0.0 && (bresp.dragged() || bresp.clicked()) => ((q.x - x0) / (x1 - x0)).clamp(0.0, 1.0), _ => frac };
-    if dur > 0.0 && (bresp.drag_stopped() || bresp.clicked()) { p.seek(frac * dur); }
+    // v1.2.20: nhớ vị trí ngón tay khi kéo; lúc nhấc tay điện thoại không còn tọa độ nên tua theo vị trí đã nhớ (trước đây tua về chỗ cũ = như không kéo)
+    let sk = ui.id().with("ph_seek_f");
+    let held: Option<f32> = ui.data(|d| d.get_temp(sk));
+    let at = bresp.interact_pointer_pos().filter(|_| dur > 0.0 && (bresp.dragged() || bresp.clicked() || bresp.drag_stopped())).map(|q| ((q.x - x0) / (x1 - x0)).clamp(0.0, 1.0));
+    if bresp.dragged() { if let Some(f) = at { ui.data_mut(|d| d.insert_temp(sk, f)); } }
+    let frac = at.or(held).unwrap_or(if dur > 0.0 { (p.pos / dur).clamp(0.0, 1.0) } else { 0.0 });
+    if dur > 0.0 && (bresp.drag_stopped() || bresp.clicked()) { p.seek(frac * dur); ui.data_mut(|d| d.remove::<f32>(sk)); }
     let kx = x0 + (x1 - x0) * frac;
     pt.line_segment([pos2(x0, bar_y), pos2(x1, bar_y)], Stroke::new(3.0, pal.dim.gamma_multiply(0.4)));
     pt.line_segment([pos2(x0, bar_y), pos2(kx, bar_y)], Stroke::new(3.0, pal.text));
@@ -138,4 +145,6 @@ pub fn show(ui: &mut Ui, pal: &Palette, p: &mut Player, thumbs: &mut Thumbs, ful
     pt.galley(pos2(lr.left() + 10.0, lr.center().y - lg.size().y * 0.5), lg, pal.text);
     let lresp = ui.interact(lr, ui.id().with("ph_ly"), Sense::click());
     if tip(lresp, if *show_ly { "Ẩn lời, hiện lại ảnh bìa" } else { "Hiện lời bài hát thay cho ảnh bìa" }).clicked() { *show_ly = !*show_ly; }
+    // v1.2.20: nút Trung tâm âm thanh (góc phải dưới): ReplayGain, Crossfade, Crossfeed, Gapless
+    if tip(ibtn(ui, pos2(full.right() - 32.0, ly_y), Icon::Gear, pal.text, "ph_audio", 22.0), "Trung tâm âm thanh: ReplayGain, Crossfade, Crossfeed, Gapless").clicked() { AUDIO_REQ.store(true, std::sync::atomic::Ordering::Relaxed); ui.ctx().request_repaint(); }
 }

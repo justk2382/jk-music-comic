@@ -2077,3 +2077,11 @@
 - Sửa: KeepAlive.watch (onActivityPreDestroyed, Android 10+) tắt hẳn tiến trình khi app bị đóng; wake.rs `watch_close`, runner.rs gọi lúc khởi động; Cargo.toml thêm config_changes để đổi giao diện máy không làm tắt app.
 - File: java/com/justk/rs/KeepAlive.java, platform/wake.rs, platform/runner.rs, Cargo.toml, Cargo.lock.
 - Hệ quả: đóng app thì nhạc dừng. Ảnh hưởng CPU / RAM: không. Kiểm thử: CHƯA biên dịch, CHƯA thử máy.
+
+## 2026-12-11 · v1.2.20 (lượt 272)
+- Điện thoại: thanh tua kéo núm không tua (nhấc tay không còn tọa độ nên tua về chỗ cũ). Sửa: nhớ vị trí khi kéo, nhấc tay tua theo vị trí đó; vùng chạm cao hơn (ui/now/phone_now.rs).
+- Điện thoại: nút Trung tâm âm thanh (góc phải dưới trang Đang phát) mở bảng gọn ReplayGain (Track / Album / Auto), Crossfade (giây), Crossfeed, Gapless (ui/audio/audio_center.rs `phone`, app.rs `take_audio_req`). Engine Android có chạy các hiệu ứng này không: Chưa xác minh.
+- PC: bỏ cửa sổ cmd đen (main.rs `windows_subsystem`); dòng báo panic rodio "Seek errors should not occur during initialization" không in nữa (engine.rs vốn đã bắt lại và chuyển sang symsrc nên nhạc vẫn phát).
+- Bìa hàng loạt: thêm iTunes US (trước chỉ iTunes VN + Deezer; Thể loại vốn đã dùng iTunes + Deezer) (library/bulk.rs). Tìm lời: thêm nguồn Lời Việt loiviet.com (library/loiviet.rs mới, chỉ lời thường, cách đọc trang Chưa xác minh).
+- Khung website (xác minh Cloudflare): trang tải xong mà không còn là trang xác minh thì tự đóng ở mọi trang; đóng khung thì Khám phá / Theo dõi xóa dòng lỗi cũ và tải lại (platform/webfetch.rs `closed_gen`, ui/comic/explore.rs, follow.rs). Khung mở để Đăng nhập thì không tự đóng.
+- Ảnh hưởng CPU / RAM: không đáng kể (một lần chạy JS kiểm tra khi trang tải xong). Kiểm thử: CHƯA biên dịch (không có cargo), CHƯA thử máy.

@@ -38,6 +38,8 @@ pub fn keep_alive(on: bool) { imp::keep_alive(on); }
 pub fn hide() { imp::hide(); }
 /// Khung website đang hiện (chỉ gọi từ luồng giao diện).
 pub fn shown() -> bool { imp::shown() }
+/// v1.2.20: số lần khung website đã đóng (trang COMIC thấy số đổi thì xóa dòng lỗi cũ và tải lại).
+pub fn closed_gen() -> u64 { imp::closed_gen() }
 
 #[allow(dead_code)]
 type Reply = mpsc::Sender<Result<String, String>>;
@@ -54,6 +56,11 @@ mod imp {
     struct Job { id: u64, host: String, path: String, body: Option<String> }
     struct Web { wv: wry::WebView, host: String, last: Instant, shown: bool }
 
+    static GEN: AtomicU64 = AtomicU64::new(0);
+    static LOGIN: AtomicBool = AtomicBool::new(false); // v1.2.20: khung đang hiện để ĐĂNG NHẬP (không tự đóng)
+    pub fn closed_gen() -> u64 { GEN.load(Ordering::Relaxed) }
+    // v1.2.20: trang vừa tải xong mà không còn là trang xác minh Cloudflare thì báo 299 => tự đóng khung
+    const CHK: &str = "(function(){var t=(document.title||'').toLowerCase();if(t.indexOf('just a moment')<0&&t.indexOf('attention required')<0&&t.indexOf('moment')<0&&!document.querySelector('#challenge-form,#cf-challenge-running,iframe[src*=challenges]'))window.ipc.postMessage('0|299|ok');})()";
     static NEXT: AtomicU64 = AtomicU64::new(1);
     static READY: AtomicBool = AtomicBool::new(false);
     static TIMER: AtomicBool = AtomicBool::new(false);
@@ -103,7 +110,7 @@ mod imp {
                 if st == 0 || st == 403 { set_shown(true); } // bị chặn / không tải được: hiện khung để người dùng xem và bấm xác minh (Cloudflare)
                 answer(id, Err(format!("mã {st}: {}. Khung website đã hiện lên: bấm ô xác minh (nếu có) rồi bấm thanh lỗi để thử lại (cần xác minh)", why(body))));
             })
-            .with_on_page_load_handler(|ev, _url| { if matches!(ev, wry::PageLoadEvent::Finished) { *READY_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now()); READY.store(true, Ordering::Relaxed); wake(); } })
+            .with_on_page_load_handler(|ev, _url| { if matches!(ev, wry::PageLoadEvent::Finished) { *READY_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now()); READY.store(true, Ordering::Relaxed); if !LOGIN.load(Ordering::Relaxed) { WV.with(|c| { if let Ok(c) = c.try_borrow() { if let Some(w) = c.0.as_ref() { if w.shown { let _ = w.wv.evaluate_script(CHK); } } } }); } wake(); } })
             .build_as_child(win)
             .map_err(|e| format!("không mở được trình duyệt nhúng: {e}"))?;
         Ok(Web { wv, host: host.to_string(), last: Instant::now(), shown: false })
@@ -123,7 +130,7 @@ mod imp {
         let (bw, bh) = ((ww - 160.0).clamp(400.0, 1100.0), (hh - 200.0).clamp(300.0, 700.0));
         if on { let _ = w.wv.set_bounds(wry::Rect { position: wry::dpi::LogicalPosition::new(80.0f64, 90.0f64).into(), size: wry::dpi::LogicalSize::new(bw, bh).into() }); }
         let _ = w.wv.set_visible(on);
-        if !on { let _ = w.wv.focus_parent(); } // ẩn khung: trả bàn phím về cửa sổ app
+        if !on { let _ = w.wv.focus_parent(); LOGIN.store(false, Ordering::Relaxed); GEN.fetch_add(1, Ordering::Relaxed); wake(); } // v1.2.20: đóng ở mọi trang, báo trang COMIC tải lại // ẩn khung: trả bàn phím về cửa sổ app
     }
 
     fn set_shown(on: bool) {
@@ -162,7 +169,7 @@ mod imp {
             w.last = Instant::now();
             let (lg, rest): (Vec<Job>, Vec<Job>) = std::mem::take(wait).into_iter().partition(|j| j.path == "__login__"); // v0.6.20: yêu cầu hiện khung để đăng nhập (không cần chờ trang tải xong)
             *wait = rest;
-            for j in lg { apply(w, true); answer(j.id, Ok(String::new())); }
+            for j in lg { LOGIN.store(true, Ordering::Relaxed); apply(w, true); answer(j.id, Ok(String::new())); }
             if wait.is_empty() { return; }
             if !w.shown { let _ = w.wv.focus_parent(); } // khung ẩn không được giữ bàn phím
             if !READY.load(Ordering::Relaxed) { return; }
@@ -200,4 +207,5 @@ mod imp {
     pub fn pump(_w: &winit::window::Window) {}
     pub fn hide() {}
     pub fn shown() -> bool { false }
+    pub fn closed_gen() -> u64 { 0 }
 }

@@ -68,6 +68,7 @@ impl FollowPage {
     pub fn ui(&mut self, ui: &mut Ui, pal: &Palette, covers: &mut Covers, cu: &ComicUi, dcu: &ComicUi) {
         covers.poll(ui.ctx());
         self.poll_sync(covers);
+        { let g = crate::platform::webfetch::closed_gen(); let k = ui.id().with("fw_wvgen"); let old: u64 = ui.data(|d| d.get_temp(k)).unwrap_or(0); if g != old { ui.data_mut(|d| d.insert_temp(k, g)); if !self.msg.is_empty() && self.started { self.msg.clear(); self.start_sync(); } } } // v1.2.20: khung website vừa đóng => bỏ lỗi cũ, đồng bộ lại
         if !self.started { self.items = cache::follows_load(); self.started = true; for it in self.items.iter().take(60) { covers.warm(&it.cover); } self.start_sync(); } // vào trang là đồng bộ ngay
         if ui.input(|i| i.key_pressed(crate::input::keymap::REFRESH_KEY)) { // F5
             let b = self.busy;

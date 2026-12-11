@@ -203,7 +203,7 @@ impl InfoPanel {
                 });
                 ui.horizontal(|ui| {
                     if tip(ui.add(gb("Tìm bìa Online")), "Tìm ảnh bìa trên Apple Music và Deezer rồi chọn ghi vào file").clicked() { online = true; }
-                    if tip(ui.add(gb("Tìm lyric")), "Tìm lời bài này trên LRCLIB, NetEase và trong tag; Áp dụng sẽ lưu file .lrc cạnh bài nhạc").clicked() { lyric = true; }
+                    if tip(ui.add(gb("Tìm lyric")), "Tìm lời bài này trên LRCLIB, NetEase, Lời Việt và trong tag; Áp dụng sẽ lưu file .lrc cạnh bài nhạc").clicked() { lyric = true; }
                 });
             });
             if !self.loaded && self.rx_load.is_some() { ui.add_space(8.0); ui.label(RichText::new("Đang đọc tag...").font(plain(12.0)).color(pal.dim)); return; }
